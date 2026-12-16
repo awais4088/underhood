@@ -30,6 +30,8 @@ TOO_MANY_REQUESTS = 429
 FIRST_SERVER_ERROR = 500
 ERROR_TEXT_PREVIEW_CHARS = 300
 JSON_PARSE_ATTEMPTS = 2
+# Providers say how long to wait, in a Retry-After header or in the error text (Groq: "try again in 6.7s").
+RETRY_AFTER_IN_TEXT = re.compile(r"try again in ([0-9.]+)s", re.IGNORECASE)
 
 
 class LLMClient(Protocol):
@@ -50,6 +52,7 @@ class OpenAICompatibleClient:
         *,
         max_retries: int = 2,
         backoff_seconds: float = 1.0,
+        max_retry_wait_seconds: float = 30.0,
         http: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -59,6 +62,7 @@ class OpenAICompatibleClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
+        self.max_retry_wait_seconds = max_retry_wait_seconds
         self._http = http  # None: a one-off connection per request
         self._sleep = sleep
 
@@ -76,17 +80,28 @@ class OpenAICompatibleClient:
             # Some providers or models don't support response_format: ask again without it.
             payload.pop("response_format")
             res = self._post_with_retries(payload)
+        if res.status_code == TOO_MANY_REQUESTS:
+            raise AIError(
+                "The AI provider's rate limit was reached. Wait a minute and try again, or use a model "
+                f"or plan with higher limits. Details: {res.text[:ERROR_TEXT_PREVIEW_CHARS]}"
+            )
         if res.status_code >= BAD_REQUEST:
             raise AIError(f"AI provider returned {res.status_code}: {res.text[:ERROR_TEXT_PREVIEW_CHARS]}")
         return _reply_text(res)
 
     def _post_with_retries(self, payload: dict[str, Any]) -> httpx.Response:
-        """POST, retrying rate limits and provider errors with exponential backoff."""
+        """POST, retrying rate limits and provider errors.
+
+        Waits as long as the provider asks (Retry-After), or with exponential backoff when it
+        doesn't say, never longer than max_retry_wait_seconds per retry.
+        """
         res = self._post(payload)
         for retry in range(self.max_retries):
             if not _is_retryable(res.status_code):
                 break
-            self._sleep(self.backoff_seconds * 2**retry)
+            backoff = self.backoff_seconds * 2**retry
+            wait = max(backoff, _requested_wait_seconds(res) or 0.0)
+            self._sleep(min(wait, self.max_retry_wait_seconds))
             res = self._post(payload)
         return res
 
@@ -101,6 +116,18 @@ class OpenAICompatibleClient:
             )
         except httpx.HTTPError as exc:
             raise AIError(f"Could not reach the AI provider: {exc}") from exc
+
+
+def _requested_wait_seconds(res: httpx.Response) -> float | None:
+    """How long the provider asked us to wait before retrying, if it said."""
+    header = res.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass  # an HTTP date; fall back to the error text or backoff
+    match = RETRY_AFTER_IN_TEXT.search(res.text)
+    return float(match.group(1)) if match else None
 
 
 def _is_retryable(status_code: int) -> bool:
@@ -171,4 +198,5 @@ def get_llm() -> LLMClient:
         s.llm_timeout_seconds,
         max_retries=s.llm_max_retries,
         backoff_seconds=s.llm_retry_backoff_seconds,
+        max_retry_wait_seconds=s.llm_max_retry_wait_seconds,
     )

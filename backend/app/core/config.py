@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 90.0
     llm_max_retries: int = 2  # extra tries after a rate limit (429) or provider error (5xx)
     llm_retry_backoff_seconds: float = 1.0  # wait before the first retry; doubles on each retry
+    llm_max_retry_wait_seconds: float = 30.0  # cap on one wait, even if the provider asks for longer
 
     # Learning rules
     assessment_pass_threshold: float = 90.0  # percent

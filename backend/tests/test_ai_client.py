@@ -79,6 +79,33 @@ def test_retries_rate_limits_and_server_errors_with_backoff():
     assert provider.sleeps == [0.5, 1.0]
 
 
+def test_waits_as_long_as_the_retry_after_header_asks():
+    provider = Provider(httpx.Response(429, headers={"Retry-After": "7"}), reply("ok"))
+    assert provider.client().complete(MESSAGES) == "ok"
+    assert provider.sleeps == [7.0]
+
+
+def test_waits_as_long_as_the_error_text_asks():
+    groq_style = '{"error": {"message": "Rate limit reached ... Please try again in 6.6975s."}}'
+    provider = Provider(httpx.Response(429, text=groq_style), reply("ok"))
+    assert provider.client().complete(MESSAGES) == "ok"
+    assert provider.sleeps == [6.6975]
+
+
+def test_requested_wait_is_capped():
+    provider = Provider(httpx.Response(429, headers={"Retry-After": "3600"}), reply("ok"))
+    client = provider.client()
+    client.max_retry_wait_seconds = 20
+    assert client.complete(MESSAGES) == "ok"
+    assert provider.sleeps == [20]
+
+
+def test_rate_limit_that_persists_gives_a_clear_message():
+    provider = Provider(*[httpx.Response(429, text="slow down")] * 3)
+    with pytest.raises(AIError, match="rate limit was reached"):
+        provider.client(max_retries=2).complete(MESSAGES)
+
+
 def test_gives_up_after_max_retries():
     provider = Provider(*[httpx.Response(500, text="boom")] * 3)
     with pytest.raises(AIError, match="500"):

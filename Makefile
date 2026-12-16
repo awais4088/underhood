@@ -39,8 +39,8 @@ up: setup ## Start the app in the background (builds images if needed)
 down: ## Stop the app (the database is kept)
 	$(COMPOSE) down
 
-restart: ## Restart all services, or one with s=backend
-	$(COMPOSE) restart $(s)
+restart: ## Restart all services, or one with s=backend (also applies .env changes)
+	$(COMPOSE) up -d --force-recreate $(s)
 
 logs: ## Follow logs of all services, or one with s=backend
 	$(COMPOSE) logs -f --tail=100 $(s)
