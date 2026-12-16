@@ -119,6 +119,20 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Everything clickable shows the hand (Tailwind v4 resets buttons to the default arrow). */
+  a[href],
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select,
+  summary,
+  label[for],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  [role='checkbox'],
+  [role='switch'] {
+    cursor: pointer;
+  }
 }
 
 /* Code editor fills its container and follows the theme. */
