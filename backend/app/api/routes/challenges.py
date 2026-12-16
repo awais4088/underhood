@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Track, UserId, require_owned
+from app.core.deps import DB, LLM, AppSettings, Registry, Track, UserId, require_owned, require_track
 from app.models import ChallengeAttempt
 from app.schemas import api
 from app.services import challenges as svc
@@ -30,9 +30,14 @@ def get_challenge(attempt_id: int, db: DB, user_id: UserId):
 
 
 @router.post("/challenges/{attempt_id}/submit", response_model=api.ChallengeOut)
-def submit_challenge(attempt_id: int, body: api.ChallengeSubmit, db: DB, user_id: UserId):
+def submit_challenge(
+    attempt_id: int, body: api.ChallengeSubmit, db: DB, llm: LLM, user_id: UserId, registry: Registry
+):
     attempt = require_owned(db, ChallengeAttempt, attempt_id, user_id)
-    return ser.challenge(svc.submit_challenge(db, attempt, body.code, body.tests_passed, body.tests_total))
+    track = require_track(registry, attempt.language_id)
+    return ser.challenge(
+        svc.submit_challenge(db, llm, track, attempt, body.code, body.tests_passed, body.tests_total)
+    )
 
 
 @router.post("/challenges/{attempt_id}/abandon", response_model=api.ChallengeOut)

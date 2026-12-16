@@ -1,11 +1,10 @@
 import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { CATEGORY_LABELS } from '../constants';
 import { earlyEstimateDetails } from '../utils';
 
 // "Early estimate" next to a track score that still rests on little data (API `provisional`); the
-// tooltip says what it is based on so far.
-export function EarlyEstimateBadge({ evaluation }) {
+// tooltip says what it is based on so far. `labels`: categoryLabels(track kind).
+export function EarlyEstimateBadge({ evaluation, labels }) {
   if (!evaluation.provisional) return null;
   return (
     <Tooltip>
@@ -20,7 +19,7 @@ export function EarlyEstimateBadge({ evaluation }) {
       <TooltipContent className="max-w-xs space-y-1">
         <p>Based on only a few topics so far. It settles as you do more.</p>
         <ul>
-          {earlyEstimateDetails(evaluation, CATEGORY_LABELS).map((line) => (
+          {earlyEstimateDetails(evaluation, labels).map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>

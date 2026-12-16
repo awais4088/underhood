@@ -15,6 +15,9 @@ from app.core.limits import (
     MAX_SHORT_ANSWER_CHARS,
 )
 
+TrackKindOut = Literal["language", "skill"]
+PracticeFormatOut = Literal["function", "query", "review"]
+
 # ---------------------------------------------------------------- shared
 
 
@@ -31,6 +34,9 @@ class ConceptOut(BaseModel):
     level: str
     summary: str
     subtopics: list[str]
+    hands_on: bool  # practice exercises and code-based questions; false for a conceptual topic
+    # This topic's practice format (the track's, or the topic's override); null if not hands-on.
+    practice_format: PracticeFormatOut | None
     module_id: str
     module_title: str
     index: int
@@ -58,6 +64,9 @@ class CategoryScoreOut(BaseModel):
     contribution: float
     concepts_evaluated: int
     attempts: int
+    # Topics that can be scored in this category; null means every topic. Coding (Practice in
+    # skill tracks) only has hands-on topics.
+    topics_available: int | None
 
 
 class EvaluationOut(BaseModel):
@@ -79,6 +88,10 @@ class EditorOut(BaseModel):
 
 class LanguageSummaryOut(BaseModel):
     id: str
+    kind: TrackKindOut  # "language" (a programming language) or "skill" (DevOps, databases...)
+    # What practice looks like, from editor.runner: run a function's tests, run a query against a
+    # database (both in the browser), or have the AI review a written task (no runner).
+    practice_format: PracticeFormatOut
     name: str
     track_name: str
     tagline: str
@@ -237,14 +250,64 @@ class ChallengeTest(BaseModel):
     expected: Any
 
 
-class ChallengeSpec(BaseModel):
+class _ChallengeSpecBase(BaseModel):
     title: str
     description: str
-    function_name: str
     starter_code: str
-    tests: list[ChallengeTest]
     hints: list[str]
     solution_explanation: str | None = None  # hidden until submitted
+
+
+class FunctionChallengeSpec(_ChallengeSpecBase):
+    """Implement `function_name`; the tests call it with JSON args in the browser."""
+
+    format: Literal["function"] = "function"
+    function_name: str
+    tests: list[ChallengeTest]
+
+
+class QueryTest(BaseModel):
+    name: str
+    setup_sql: str  # run after the challenge's setup_sql; may be empty
+    check_sql: str  # when not empty, its result is compared instead of the learner's last statement
+    expected_columns: list[str]
+    expected_rows: list[list[Any]]
+
+
+class QueryChallengeSpec(_ChallengeSpecBase):
+    """Write SQL against a database seeded with `setup_sql`; result rows are compared in the browser."""
+
+    format: Literal["query"]
+    setup_sql: str
+    ordered: bool  # rows must come in the expected order
+    tests: list[QueryTest]
+    solution: str | None = None  # hidden until submitted
+
+
+class ReviewTaskSpec(_ChallengeSpecBase):
+    """A hands-on task the AI reviews against a rubric (no runner)."""
+
+    format: Literal["review"]
+    answer_syntax: str | None  # editor highlighting hint, e.g. "yaml"; null means the track's mode
+    rubric: list[str] | None = None  # hidden until submitted
+    reference_answer: str | None = None  # hidden until submitted
+
+
+ChallengeSpec = Annotated[
+    FunctionChallengeSpec | QueryChallengeSpec | ReviewTaskSpec, Field(discriminator="format")
+]
+
+
+class TaskReviewPoint(BaseModel):
+    requirement: str
+    score: float  # 0-1
+    feedback: str | None
+
+
+class TaskReviewOut(BaseModel):
+    points: list[TaskReviewPoint]
+    summary: str
+    improved_answer: str | None
 
 
 class ChallengeOut(BaseModel):
@@ -257,14 +320,17 @@ class ChallengeOut(BaseModel):
     tests_passed: int | None
     tests_total: int | None
     score: float | None
+    review: TaskReviewOut | None  # the AI review of a completed "review" task
     created_at: datetime
     completed_at: datetime | None
 
 
 class ChallengeSubmit(BaseModel):
     code: str = Field(max_length=MAX_CHALLENGE_CODE_CHARS)
-    tests_passed: int
-    tests_total: int
+    # The browser's test result, for challenges with tests. Left out for an AI-reviewed task, whose
+    # score comes from the review.
+    tests_passed: int | None = None
+    tests_total: int | None = None
 
 
 # ---------------------------------------------------------------- interviews
@@ -314,7 +380,7 @@ class MentorMessage(BaseModel):
 class MentorRequest(BaseModel):
     topic_id: str | None = None
     compare_with: str | None = Field(
-        default=None, description="Another language id, for an explicit comparison."
+        default=None, description="Another language track's id, for an explicit comparison."
     )
     messages: list[MentorMessage] = Field(min_length=1, max_length=MAX_MENTOR_MESSAGES)
 

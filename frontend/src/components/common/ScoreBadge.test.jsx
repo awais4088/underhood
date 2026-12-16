@@ -12,7 +12,7 @@ describe('ScoreBadge', () => {
 
   it('colors a score below the pass mark as not passed', () => {
     render(<ScoreBadge score={85} goodScore={90} />);
-    expect(screen.getByText('85%').className).toContain('text-warning');
+    expect(screen.getByText('85%').className).toContain('text-track-ink');
   });
 
   it('keeps a decimal just under the pass mark', () => {

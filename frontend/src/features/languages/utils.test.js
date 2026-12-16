@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ROADMAP_FILTERS } from './constants';
 import {
+  categoryFilters,
+  groupTracksByKind,
   filterCurriculum,
   findTopicModule,
   groupModulesBySection,
@@ -29,7 +30,7 @@ const modules = [
   { id: 'arrays', category: 'dsa', topics: [topic('arr', 'Arrays and loops')] },
   { id: 'misc', category: 'brand-new', topics: [topic('x', 'Something')] },
 ];
-const byId = (id) => ROADMAP_FILTERS.find((filter) => filter.id === id);
+const byId = (id) => categoryFilters(modules).find((filter) => filter.id === id);
 
 describe('filterCurriculum', () => {
   it('keeps every module with its position for "All" and no search', () => {
@@ -56,12 +57,65 @@ describe('filterCurriculum', () => {
 
 describe('groupModulesBySection', () => {
   it('groups modules like the filters, with unknown categories in "Other"', () => {
-    const groups = groupModulesBySection(modules, ROADMAP_FILTERS);
+    const groups = groupModulesBySection(modules, categoryFilters(modules));
     expect(groups.map((group) => [group.label, group.modules.map((entry) => entry.position)])).toEqual([
       ['Core', [1]],
       ['Objects', [2]],
       ['Algorithms', [3]],
-      ['Other', [4]],
+      ['Brand New', [4]],
+    ]);
+  });
+});
+
+describe('categoryFilters', () => {
+  it('offers only the categories a track uses, grouped, in learning order', () => {
+    const track = [
+      { category: 'foundations' },
+      { category: 'version-control' },
+      { category: 'containers' },
+      { category: 'internals' },
+      { category: 'interview-prep' },
+      { category: 'containers' },
+    ];
+    expect(categoryFilters(track).map((filter) => [filter.id, filter.label, filter.categories])).toEqual([
+      ['all', 'All', null],
+      ['core', 'Core', ['foundations', 'internals']],
+      ['version-control', 'Version control', ['version-control']],
+      ['containers', 'Containers', ['containers']],
+      ['interview-prep', 'Interview prep', ['interview-prep']],
+    ]);
+  });
+
+  it('has a human label for every skill-track category', () => {
+    const skillCategories = ['networking', 'ci-cd', 'cloud', 'sql', 'data-modeling', 'nosql', 'caching'];
+    expect(skillCategories.map(moduleCategoryLabel)).toEqual([
+      'Networking',
+      'CI/CD',
+      'Cloud',
+      'SQL',
+      'Data modeling',
+      'NoSQL',
+      'Caching',
+    ]);
+    expect(moduleCategoryLabel('system-design')).toBe('System design');
+  });
+});
+
+describe('groupTracksByKind', () => {
+  it('lists languages, then skills, then unknown kinds', () => {
+    const tracks = [
+      { id: 'a', kind: 'skill' },
+      { id: 'b', kind: 'language' },
+      { id: 'c', kind: 'hobby' },
+      { id: 'd', kind: 'language' },
+    ];
+    expect(groupTracksByKind(tracks).map((group) => [group.label, group.tracks.map((t) => t.id)])).toEqual([
+      ['Languages', ['b', 'd']],
+      ['Skills', ['a']],
+      ['Hobby', ['c']],
+    ]);
+    expect(groupTracksByKind([{ id: 'a', kind: 'language' }]).map((group) => group.kind)).toEqual([
+      'language',
     ]);
   });
 });

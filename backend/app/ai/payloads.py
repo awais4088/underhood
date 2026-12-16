@@ -7,6 +7,7 @@ anything else raises AIError so the user gets a 502 and can retry, instead of a
 broken record that fails on every later read.
 """
 
+import re
 from collections.abc import Collection, Iterable
 from typing import Annotated, Any, Literal
 
@@ -182,6 +183,129 @@ class ChallengeReply(Payload):
 
 def parse_challenge(data: dict[str, Any]) -> ChallengeReply:
     return _validate(ChallengeReply, data, "coding challenge")
+
+
+# ---------------------------------------------------------------- query challenges
+
+MAX_QUERY_TESTS = 8
+MAX_RUBRIC_POINTS = 8
+SYNTAX_HINT = re.compile(r"[a-z0-9+#-]{1,32}")
+
+
+def _to_bool(value: Any) -> bool:
+    """true/false, or the strings "true"/"false" (models sometimes quote booleans)."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() in {"true", "false"}:
+        return value.strip().lower() == "true"
+    if value is None:
+        return False
+    raise ValueError("expected a boolean")
+
+
+Flag = Annotated[bool, BeforeValidator(_to_bool)]
+
+
+class QueryTestCase(Payload):
+    name: Text = ""
+    setup_sql: Text = ""
+    check_sql: Text = ""
+    expected_columns: TextList = []
+    expected_rows: list[Any]
+
+    @model_validator(mode="after")
+    def _rows_are_arrays(self) -> "QueryTestCase":
+        """Rows may come as objects keyed by column: they become arrays in column order. Every
+        row must have one value per expected column."""
+        rows = []
+        for row in self.expected_rows:
+            if isinstance(row, dict):
+                if not self.expected_columns:
+                    self.expected_columns = list(row.keys())
+                row = [row.get(column) for column in self.expected_columns]
+            if not isinstance(row, list):
+                raise ValueError("a row must be an array of values")
+            if self.expected_columns and len(row) != len(self.expected_columns):
+                raise ValueError("a row has the wrong number of values")
+            rows.append(row)
+        self.expected_rows = rows
+        return self
+
+
+class QueryChallengeReply(Payload):
+    title: Text = ""
+    description: RequiredText
+    setup_sql: RequiredText
+    starter_query: Text = ""
+    ordered: Flag = False
+    tests: list[QueryTestCase] = Field(min_length=1)
+    hints: TextList = []
+    solution: RequiredText
+    solution_explanation: Text = ""
+
+
+def parse_query_challenge(data: dict[str, Any]) -> QueryChallengeReply:
+    reply = _validate(QueryChallengeReply, data, "query challenge")
+    reply.tests = reply.tests[:MAX_QUERY_TESTS]
+    return reply
+
+
+# ---------------------------------------------------------------- AI-reviewed tasks
+
+
+def _rubric_text(value: Any) -> Any:
+    """A rubric point is a string, or an object with the text under a usual key."""
+    if isinstance(value, dict):
+        for key in ("requirement", "criterion", "point", "description", "text"):
+            if key in value:
+                return value[key]
+    return value
+
+
+def _syntax_hint(value: Any) -> str:
+    """Syntax highlighting hint for the editor; anything unexpected becomes empty (the track default)."""
+    text = _to_text(value).strip().lower()
+    return text if SYNTAX_HINT.fullmatch(text) else ""
+
+
+RubricList = Annotated[
+    list[str], BeforeValidator(lambda v: _to_text_list([_rubric_text(p) for p in v or []]))
+]
+
+
+class ReviewTaskReply(Payload):
+    title: Text = ""
+    description: RequiredText
+    answer_syntax: Annotated[str, BeforeValidator(_syntax_hint)] = ""
+    starter: Text = ""
+    rubric: RubricList = Field(min_length=1)
+    hints: TextList = []
+    reference_answer: RequiredText
+
+
+def parse_review_task(data: dict[str, Any]) -> ReviewTaskReply:
+    reply = _validate(ReviewTaskReply, data, "practice task")
+    reply.rubric = reply.rubric[:MAX_RUBRIC_POINTS]
+    return reply
+
+
+class TaskReviewReply(Payload):
+    grades: list[GradeItem]
+    summary: Text = ""
+    improved_answer: Text = ""
+
+
+def parse_task_review(data: dict[str, Any], rubric_size: int) -> TaskReviewReply:
+    """Every rubric point must be scored: a missing score is an error, never a silent 0, so the
+    attempt stays in progress and the answer can be submitted again."""
+    reply = _validate(TaskReviewReply, data, "review")
+    by_index = {g.index: g for g in reply.grades if 0 <= g.index < rubric_size}
+    if missing := set(range(rubric_size)) - by_index.keys():
+        raise AIError(
+            f"The AI did not score every requirement (missing {sorted(missing)}). Please try again."
+        )
+    reply.grades = [by_index[i] for i in range(rubric_size)]
+    return reply
 
 
 # ---------------------------------------------------------------- interview evaluation

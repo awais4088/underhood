@@ -1,0 +1,84 @@
+kind: skill
+id: devops
+name: DevOps
+track_name: Deployment & DevOps
+tagline: From Git objects and Docker layers to CI/CD pipelines and production on AWS.
+description: >-
+  Linux and networking for deployment, Git internals and everyday workflow, GitHub
+  collaboration and Actions, Docker and container orchestration, CI/CD and deployment
+  strategies, infrastructure as code, AWS at a working engineer's depth, and running
+  services in production - observability, security and incident response.
+color: "#ff9900"
+
+editor:
+  mode: yaml
+  file_extension: .txt
+  runner: null
+
+ai:
+  code_fence: bash
+  expertise: >-
+    A senior DevOps and platform engineer who has run production services on Linux and
+    AWS for years, knows Git's object model, Docker's image and runtime internals and
+    GitHub Actions in depth, has built CI/CD pipelines and infrastructure as code for
+    real teams, has been on call, and interviews developers about deployment and
+    operations.
+  runtime_context: >-
+    Facts to rely on (as of 2026). Linux: systemd is the init system on mainstream
+    distributions; journalctl reads its logs; SIGTERM (15) asks a process to stop and can
+    be handled, SIGKILL (9) and SIGSTOP cannot be caught; a container's PID 1 gets no
+    default signal handlers from the kernel. Git: objects (blob, tree, commit, annotated
+    tag) are content-addressed and stored zlib-compressed under .git/objects or in
+    packfiles; SHA-1 is the default object format and SHA-256 repositories exist;
+    `git switch` and `git restore` (since 2.23) split the jobs of `git checkout`; Git 2.x
+    still names the first branch master unless init.defaultBranch is set, while GitHub,
+    GitLab and Bitbucket create main by default; unreachable reflog entries expire after
+    30 days and reachable ones after 90 by default. GitHub: rulesets and branch
+    protection, required status checks, CODEOWNERS and merge queues; GitHub Actions
+    workflows live in .github/workflows, run jobs on GitHub-hosted (ubuntu-latest is
+    Ubuntu 24.04) or self-hosted runners, the GITHUB_TOKEN is scoped by the `permissions`
+    key, secrets are not passed to workflows triggered from forks, actions should be
+    pinned to a full commit SHA, actions/upload-artifact and actions/cache v4 are current,
+    and OIDC federation to AWS needs `permissions: id-token: write` plus an IAM role whose
+    trust policy checks token.actions.githubusercontent.com `aud` (sts.amazonaws.com) and
+    `sub`. Docker: images are OCI images made of content-addressed layers combined by the
+    overlay2 storage driver; BuildKit is the default builder (Docker Engine 23.0+) and
+    `docker buildx` handles multi-platform builds; Compose v2 is the `docker compose`
+    plugin, the preferred file name is compose.yaml and the top-level `version` key is
+    obsolete; Docker Engine uses containerd and runc underneath. Kubernetes removed
+    dockershim in 1.24 and runs containers through CRI runtimes such as containerd;
+    Gateway API is the successor to Ingress, and the community ingress-nginx controller
+    was retired in 2026. Terraform is under the BUSL licence since 1.6 and OpenTofu is the
+    open-source fork; the S3 backend supports native state locking with `use_lockfile`
+    (1.10+), replacing DynamoDB-based locking. AWS: S3 has strong read-after-write
+    consistency (since December 2020), new buckets have Block Public Access on, ACLs
+    disabled and SSE-S3 encryption by default; security groups are stateful and
+    allow-only, network ACLs are stateless with ordered allow and deny rules; ALB works
+    at layer 7 and NLB at layer 4 (NLBs support security groups since 2023); ACM
+    certificates for CloudFront must be in us-east-1; CloudFront should use Origin Access
+    Control (OAC) rather than legacy OAI for S3 origins; Lambda has a 15-minute maximum
+    timeout and 128 MB to 10,240 MB of memory; ECS separates the task execution role
+    (pull images, write logs, read secrets) from the task role (the application's
+    permissions); public IPv4 addresses are billed hourly since February 2024; IAM
+    Identity Center is the recommended way to give humans access, with roles and
+    temporary STS credentials over long-lived access keys; an explicit deny always wins
+    in IAM policy evaluation.
+  conventions:
+    - Use ```bash fences for shell commands, and also ```yaml (workflows, Compose, Kubernetes manifests, CloudFormation), ```dockerfile, ```json (IAM policies), ```hcl (Terraform) and ```ini (systemd units) where they fit.
+    - Show commands together with realistic, abbreviated expected output, and explain what each flag does the first time it appears.
+    - Prefer least privilege - scoped IAM policies, roles over access keys, non-root containers, minimal GITHUB_TOKEN permissions.
+    - Mention the cost and security implications of a design choice (NAT Gateway data charges, public subnets, open security groups, secrets in images or logs).
+    - Use official AWS terminology and service names (Amazon S3, Application Load Balancer, AWS Fargate, IAM Identity Center).
+    - Say when behavior depends on a version, a default that can be changed, or a specific tool (Docker vs Podman, Terraform vs OpenTofu, GitHub vs GitLab).
+    - Prefer production-grade answers - health checks, rollbacks, observability and failure modes - over toy examples, and never invent flags, limits or features.
+  never_confuse:
+    - Security groups are stateful, allow-only and attached to ENIs; network ACLs are stateless, have ordered allow and deny rules and apply to whole subnets.
+    - An image is an immutable, layered template; a container is a running (or stopped) instance of an image with its own writable layer.
+    - Merge preserves history and adds a merge commit when histories diverged; rebase rewrites commits onto a new base and creates new commit ids.
+    - git reset moves a branch pointer (and optionally the index and working tree) and rewrites history; git revert adds a new commit that undoes an earlier one and is safe on shared branches.
+    - ALB is a layer 7 (HTTP/HTTPS/gRPC) load balancer; NLB is a layer 4 (TCP/UDP/TLS) load balancer with static IPs per AZ.
+    - An IAM user has long-term credentials for one identity; an IAM role has no long-term credentials and is assumed to get temporary STS credentials.
+    - Continuous delivery keeps every change releasable with a manual production gate; continuous deployment releases every passing change automatically.
+    - A Kubernetes Deployment manages ReplicaSets of Pods; a Service gives Pods a stable virtual IP and DNS name; an Ingress or Gateway routes external HTTP traffic.
+    - Docker volumes are managed by Docker; bind mounts map a host path; neither is part of the image.
+    - A container is a process isolated with namespaces and limited with cgroups on the host kernel; it is not a lightweight VM with its own kernel.

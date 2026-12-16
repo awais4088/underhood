@@ -2,11 +2,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLanguages } from '@/features/languages/hooks';
 import { NO_COMPARISON } from '../constants';
+import { comparisonTargets } from '../utils';
 
-// Choose another language for an explicit cross-language comparison.
-export function MentorCompareSelect({ languageId, value, onChange }) {
+// Choose another language track for an explicit cross-language comparison. Hidden in skill tracks
+// (comparisonTargets).
+export function MentorCompareSelect({ language, value, onChange }) {
   const { data: languages } = useLanguages();
-  const otherLanguages = languages?.filter((language) => language.id !== languageId) ?? [];
+  const otherLanguages = comparisonTargets(language, languages);
   if (otherLanguages.length === 0) return null;
 
   return (
@@ -23,14 +25,14 @@ export function MentorCompareSelect({ languageId, value, onChange }) {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_COMPARISON}>No other language</SelectItem>
-          {otherLanguages.map((language) => (
-            <SelectItem key={language.id} value={language.id}>
+          {otherLanguages.map((other) => (
+            <SelectItem key={other.id} value={other.id}>
               <span
                 className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: language.color }}
+                style={{ backgroundColor: other.color }}
                 aria-hidden
               />
-              {language.name}
+              {other.name}
             </SelectItem>
           ))}
         </SelectContent>

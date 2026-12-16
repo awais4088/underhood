@@ -1,6 +1,7 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Markdown } from '@/components/common/Markdown';
 import { ScoreBadge } from '@/components/common/ScoreBadge';
+import { ATTENTION_BOX_CLASSES, ATTENTION_ICON_CLASSES } from '@/components/common/tones';
 import { cn } from '@/lib/utils';
 import { QUESTION_TYPES } from '../constants';
 import { QuestionHeader } from './QuestionHeader';
@@ -17,13 +18,13 @@ function MultipleChoiceReview({ question, answer }) {
             className={cn(
               'flex items-start gap-2 rounded-md border px-3 py-2 text-sm',
               isCorrect && 'border-success/50 bg-success/10',
-              isChosen && !isCorrect && 'border-destructive/50 bg-destructive/10',
+              isChosen && !isCorrect && ATTENTION_BOX_CLASSES,
             )}
           >
             {isCorrect ? (
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
             ) : isChosen ? (
-              <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+              <XCircle className={cn('mt-0.5 size-4 shrink-0', ATTENTION_ICON_CLASSES)} aria-hidden />
             ) : (
               <span className="size-4 shrink-0" />
             )}

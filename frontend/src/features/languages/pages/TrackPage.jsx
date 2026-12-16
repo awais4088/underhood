@@ -41,9 +41,7 @@ export function TrackPage() {
               <HowItWorksSteps language={language} />
             </section>
           )}
-          {!isNew && (
-            <TrackScoreSummary evaluation={language.evaluation} detailsTo={routes.progress(languageId)} />
-          )}
+          {!isNew && <TrackScoreSummary language={language} detailsTo={routes.progress(languageId)} />}
           <NeedsAttentionList language={language} limit={5} moreTo={routes.progress(languageId)} />
           <InterviewStartStatus languageId={languageId} />
           <ModuleGrid languageId={languageId} modules={language.modules} />

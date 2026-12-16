@@ -2,6 +2,7 @@ import { MessageCircleQuestion } from 'lucide-react';
 import { useLanguages } from '@/features/languages/hooks';
 import { useAiStatus } from '@/features/system/hooks';
 import { COMPARE_PROMPT, GENERAL_PROMPTS, TOPIC_PROMPTS } from '../constants';
+import { comparisonTargets } from '../utils';
 
 const fill = (text, languageName) => text.replaceAll('{language}', languageName);
 
@@ -9,7 +10,7 @@ const fill = (text, languageName) => text.replaceAll('{language}', languageName)
 export function MentorSuggestions({ language, hasTopic, onAsk }) {
   const { data: languages } = useLanguages();
   const { isAiMissing } = useAiStatus();
-  const otherLanguages = languages?.filter((other) => other.id !== language.id) ?? [];
+  const otherLanguages = comparisonTargets(language, languages);
   const prompts = (hasTopic ? TOPIC_PROMPTS : GENERAL_PROMPTS).map((prompt) => ({
     label: fill(prompt.label, language.name),
     message: fill(prompt.message, language.name),

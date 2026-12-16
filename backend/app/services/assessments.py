@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.client import AIError, LLMClient, complete_json
 from app.ai.payloads import parse_grades, parse_questions
-from app.ai.prompts import QUESTION_KINDS, assessment_messages, grading_messages
+from app.ai.prompts import assessment_messages, grading_messages, question_kinds
 from app.content.registry import LanguageTrack, TopicRef
 from app.core.config import Settings
 from app.core.db import utcnow
@@ -38,7 +38,7 @@ def start_assessment(
 
 def _generate_questions(llm: LLMClient, track: LanguageTrack, ref: TopicRef, count: int) -> list[dict]:
     data = complete_json(llm, assessment_messages(track, ref, count))
-    questions = parse_questions(data, QUESTION_KINDS)
+    questions = parse_questions(data, question_kinds(ref))
     if len(questions) < max(MIN_USABLE_QUESTIONS, int(count * MIN_USABLE_SHARE)):
         raise AIError("The AI did not produce a usable assessment. Please try again.")
     return questions

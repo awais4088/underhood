@@ -17,8 +17,8 @@ export const READINESS_LABELS = {
 // StatusBadge tone for each readiness verdict.
 export const READINESS_TONES = {
   ready: 'success',
-  almost_ready: 'warning',
-  not_ready: 'danger',
+  almost_ready: 'caution',
+  not_ready: 'attention',
 };
 
 export const COMPETENCY_LABELS = {

@@ -4,6 +4,7 @@ import { TopicAssessmentPanel } from '@/features/assessments/components/TopicAss
 import { PracticePanel } from '@/features/challenges/components/PracticePanel';
 import { TopicInterviewPanel } from '@/features/interviews/components/TopicInterviewPanel';
 import { TOPIC_TABS } from '../constants';
+import { hasPractice } from '../utils';
 import { LessonTab } from './LessonTab';
 
 function TabLabel({ label, isLocked }) {
@@ -20,7 +21,8 @@ function TabLabel({ label, isLocked }) {
   );
 }
 
-// Lesson, quiz, practice and interview tabs, in the order of the learning loop. The lesson is always
+// Lesson, quiz, practice (hands-on topics only; a practice link to a conceptual topic explains why there
+// is none) and interview tabs, in the order of the learning loop. The lesson is always
 // open; the other tabs show a lock while they can't be used yet and explain why inside. The open tab is
 // kept in the URL (useTopicTab). The tab bar sticks below the app header while scrolling.
 export function TopicTabs({ languageId, concept, activeTab, onOpenTab }) {
@@ -33,9 +35,11 @@ export function TopicTabs({ languageId, concept, activeTab, onOpenTab }) {
           <TabsTrigger value={TOPIC_TABS.QUIZ}>
             <TabLabel label="Quiz" isLocked={isQuizLocked} />
           </TabsTrigger>
-          <TabsTrigger value={TOPIC_TABS.PRACTICE}>
-            <TabLabel label="Practice" isLocked={isQuizLocked} />
-          </TabsTrigger>
+          {hasPractice(concept) && (
+            <TabsTrigger value={TOPIC_TABS.PRACTICE}>
+              <TabLabel label="Practice" isLocked={isQuizLocked} />
+            </TabsTrigger>
+          )}
           <TabsTrigger value={TOPIC_TABS.INTERVIEW}>
             <TabLabel label="Interview" isLocked={!concept.assessment_passed} />
           </TabsTrigger>

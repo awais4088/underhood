@@ -1,4 +1,7 @@
-"""Test setup: a temporary database, two small fake languages and a fake LLM.
+"""Test setup: a temporary database, small fake tracks and a fake LLM.
+
+Tracks: two languages (alpha, beta) and two skill tracks: one whose runner executes queries
+(gamma) and one without a runner (delta), whose practice is AI-reviewed tasks.
 
 API tests use fake content so they don't depend on the real curriculum files;
 test_content.py checks the real ones.
@@ -49,6 +52,7 @@ modules:
         level: beginner
         summary: The first thing.
         subtopics: [a, b]
+        hands_on: true
       - id: second
         title: Second Topic
         level: intermediate
@@ -64,7 +68,70 @@ modules:
         level: advanced
         summary: The third thing.
         subtopics: [d]
+        hands_on: true
 """
+
+SKILL_YAML = """\
+id: {id}
+kind: skill
+name: {name}
+track_name: {name} and Friends
+tagline: Test skill track.
+description: A fake skill track for tests.
+color: "#654321"
+editor:
+  mode: {mode}
+  file_extension: .{mode}
+  runner: {runner}
+ai:
+  code_fence: {mode}
+  expertise: An expert in {name}.
+  runtime_context: {name} works on test machines.
+  conventions: [Be precise.]
+  never_confuse: [Do not mix tools.]
+"""
+
+SKILL_CURRICULUM_YAML = """\
+modules:
+  - id: basics
+    title: Basics
+    category: foundations
+    description: The basics.
+    topics:
+      - id: first
+        title: First Skill Topic
+        level: beginner
+        summary: The first thing.
+        subtopics: [a, b]
+        hands_on: true
+      - id: second
+        title: Second Skill Topic
+        level: intermediate
+        summary: The second thing.
+        subtopics: [c]
+      - id: reviewed
+        title: Reviewed Skill Topic
+        level: intermediate
+        summary: A hands-on topic that the runner can't check.
+        subtopics: [e]
+        hands_on: true
+        practice: review
+  - id: containers
+    title: Containers
+    category: containers
+    description: Shipping things.
+    topics:
+      - id: third
+        title: Third Skill Topic
+        level: advanced
+        summary: The third thing.
+        subtopics: [d]
+        hands_on: true
+"""
+
+# (id, name, editor mode, runner) of the skill tracks
+SKILL_TRACKS = [("gamma", "Gamma", "query", "sql"), ("delta", "Delta", "conf", "null")]
+QUERY_TRACK, REVIEW_TRACK = "gamma", "delta"
 
 MC_COUNT, SHORT_COUNT = 7, 3
 
@@ -78,6 +145,7 @@ class FakeLLM:
         self.calls: list[str] = []  # kind of each call
         self.short_answer_score = 1.0
         self.competency_score = 85.0
+        self.task_point_score = 0.5
         self.configured = True
         self.last_messages: list[dict] = []
         self.overrides: dict[str, str] = {}  # call kind -> raw reply to return instead
@@ -129,6 +197,55 @@ class FakeLLM:
                     "grades": [
                         {"index": i, "score": self.short_answer_score, "feedback": "ok"} for i in indices
                     ]
+                }
+            )
+        if "Create one SQL query challenge" in last:
+            self.calls.append("query_challenge")
+            return json.dumps(
+                {
+                    "title": "Top customers",
+                    "description": "List customers.",
+                    "setup_sql": "CREATE TABLE c (id int, name text); INSERT INTO c VALUES (1, 'a');",
+                    "starter_query": "SELECT",
+                    "ordered": "false",
+                    "tests": [
+                        {"name": "Base", "expected_columns": ["id", "name"], "expected_rows": [[1, "a"]]},
+                        {
+                            "name": "As objects",
+                            "setup_sql": "INSERT INTO c VALUES (2, 'b');",
+                            "expected_rows": [{"id": 1, "name": "a"}, {"id": 2, "name": "b"}],
+                        },
+                    ],
+                    "hints": "Use SELECT.",
+                    "solution": "SELECT id, name FROM c;",
+                    "solution_explanation": "Select both columns.",
+                }
+            )
+        if "Create one hands-on practice task" in last:
+            self.calls.append("review_task")
+            return json.dumps(
+                {
+                    "title": "Write a config",
+                    "description": "Write a config that does X.",
+                    "answer_syntax": "YAML",
+                    "starter": "# config",
+                    "rubric": ["Sets X", {"requirement": "Pins versions"}, "No secrets"],
+                    "hints": ["Think about X."],
+                    "reference_answer": "x: 1",
+                }
+            )
+        if "Review this answer to a hands-on task" in last:
+            self.calls.append("task_review")
+            count = len(
+                json.loads(last.split("(JSON data):\n", 1)[1].split("\n\nReturn only JSON")[0])["rubric"]
+            )
+            return json.dumps(
+                {
+                    "grades": [
+                        {"index": i, "score": self.task_point_score, "feedback": "ok"} for i in range(count)
+                    ],
+                    "summary": "Decent.",
+                    "improved_answer": "x: 2",
                 }
             )
         if "Create one coding challenge" in last:
@@ -196,6 +313,11 @@ def content_dir(tmp_path: Path) -> Path:
         d.mkdir(parents=True)
         (d / "language.yaml").write_text(LANGUAGE_YAML.format(id=lang_id, name=name))
         (d / "curriculum.yaml").write_text(CURRICULUM_YAML)
+    for track_id, name, mode, runner in SKILL_TRACKS:
+        d = root / track_id
+        d.mkdir(parents=True)
+        (d / "language.yaml").write_text(SKILL_YAML.format(id=track_id, name=name, mode=mode, runner=runner))
+        (d / "curriculum.yaml").write_text(SKILL_CURRICULUM_YAML)
     return root
 
 

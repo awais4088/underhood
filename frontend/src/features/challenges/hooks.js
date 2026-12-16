@@ -28,8 +28,9 @@ export function useStartChallenge(languageId, topicId) {
   });
 }
 
-// Records the result of tests that ran in the browser. The submitted code is saved on the server,
-// so the local draft is no longer needed.
+// Records the result of tests that ran in the browser, or (without test counts) sends a hands-on task's
+// answer for the AI review. The submitted code is saved on the server, so the local draft is no longer
+// needed.
 export function useSubmitChallenge() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -66,23 +67,23 @@ export function useChallengeCode(challenge) {
 
 const IDLE_RUN = { status: 'idle', statusText: '', output: null, code: null };
 
-// Runs a challenge's tests in the browser with the runner for `runnerId` (the language's
-// `editor.runner`). The last run of each challenge is remembered for the session (./store.js).
+// Runs a challenge's tests in the browser with the runner for `runnerId` (the track's `editor.runner`).
+// `runTests({ code, ...runRequest(spec) })` (utils.js) sends what the runner's format needs. The last
+// run of each challenge is remembered for the session (./store.js).
 // run: { status: 'idle' | 'running' | 'done', statusText, output: { results, stdout, error }, code }
 export function useTestRunner(runnerId, challengeId) {
   const runner = getRunner(runnerId);
   const [run, setRun] = useState(() => getLastRun(challengeId) ?? IDLE_RUN);
 
   const runTests = useCallback(
-    async ({ code, functionName, tests }) => {
+    async ({ code, ...request }) => {
       if (!runner) return;
       setRun({ status: 'running', statusText: 'Running tests…', output: null, code });
       let output;
       try {
         output = await runner.run({
+          ...request,
           code,
-          functionName,
-          tests,
           onStatus: (statusText) => setRun((current) => ({ ...current, statusText })),
         });
       } catch (error) {

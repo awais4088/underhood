@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, BookOpen } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, RotateCcw } from 'lucide-react';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { InterviewStartStatus } from '@/features/interviews/components/InterviewStartStatus';
@@ -33,7 +33,7 @@ export function QuizOutcome({ ref, languageId, assessment, missedCount, topic, i
         <span className="text-4xl font-semibold tabular-nums">
           {formatScoreAgainst(assessment.score, passMark)}
         </span>
-        <StatusBadge tone={passed ? 'success' : 'danger'} icon={passed ? Award : undefined}>
+        <StatusBadge tone={passed ? 'success' : 'attention'} icon={passed ? Award : RotateCcw}>
           {passed ? 'Passed' : 'Not passed'}
         </StatusBadge>
       </div>

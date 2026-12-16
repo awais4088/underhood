@@ -1,6 +1,15 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useLanguages } from '@/features/languages/hooks';
+import { groupTracksByKind } from '@/features/languages/utils';
 import { routes } from '@/lib/routes';
 import { getLastTopic } from '@/lib/storage';
 import { cn } from '@/lib/utils';
@@ -17,7 +26,7 @@ function switchTarget(currentPath, targetLanguageId) {
   return routes.track(targetLanguageId);
 }
 
-// Track picker showing each track's language name and accent dot. Sizes to its content unless a width is
+// Track picker showing each track's name and accent dot, grouped into Languages and Skills. Sizes to its content unless a width is
 // given (the track sidebar makes it full width).
 export function LanguageSwitcher({ currentLanguageId, className }) {
   const { data: languages } = useLanguages();
@@ -38,15 +47,20 @@ export function LanguageSwitcher({ currentLanguageId, className }) {
         <SelectValue placeholder="Open a track" />
       </SelectTrigger>
       <SelectContent>
-        {languages.map((language) => (
-          <SelectItem key={language.id} value={language.id}>
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: language.color }}
-              aria-hidden
-            />
-            {language.name}
-          </SelectItem>
+        {groupTracksByKind(languages).map((group) => (
+          <SelectGroup key={group.kind}>
+            <SelectLabel>{group.label}</SelectLabel>
+            {group.tracks.map((language) => (
+              <SelectItem key={language.id} value={language.id}>
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: language.color }}
+                  aria-hidden
+                />
+                {language.name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         ))}
       </SelectContent>
     </Select>

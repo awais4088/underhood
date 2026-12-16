@@ -1,5 +1,9 @@
 """Acceptance criteria for the real curriculum: it loads, and every language track
-has comparable breadth (no language is a reduced add-on to another)."""
+has comparable breadth (no language is a reduced add-on to another).
+
+Breadth, category coverage and the aligned OOP/DSA sections are rules among language tracks
+(kind: language). Skill tracks (kind: skill) have their own, smaller minimums and are not
+compared with languages; the structural checks (loading, levels, hands-on topics) apply to all."""
 
 import ast
 import io
@@ -9,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from app.content.registry import ContentRegistry
-from app.content.schemas import ALIGNED_CATEGORIES, ModuleCategory
+from app.content.schemas import ALIGNED_CATEGORIES, LANGUAGE_CATEGORIES, QUERY_RUNNERS, ModuleCategory
 
 BACKEND = Path(__file__).resolve().parents[1]
 CONTENT = BACKEND / "content" / "languages"
@@ -17,6 +21,8 @@ APP = BACKEND / "app"
 
 MIN_MODULES = 20
 MIN_TOPICS = 100
+MIN_SKILL_MODULES = 8
+MIN_SKILL_TOPICS = 40
 PARITY_RATIO = 0.85  # smallest / largest count, per measure
 
 missing = [d.name for d in CONTENT.iterdir() if d.is_dir() and not (d / "curriculum.yaml").is_file()]
@@ -26,6 +32,16 @@ pytestmark_skip = pytest.mark.skipif(bool(missing), reason=f"curriculum.yaml not
 @pytest.fixture(scope="module")
 def registry() -> ContentRegistry:
     return ContentRegistry.load(CONTENT)
+
+
+@pytest.fixture(scope="module")
+def language_tracks(registry):
+    return [t for t in registry.languages if t.is_language]
+
+
+@pytest.fixture(scope="module")
+def skill_tracks(registry):
+    return [t for t in registry.languages if not t.is_language]
 
 
 def counts(track):
@@ -44,38 +60,55 @@ def test_content_loads(registry):
 
 
 @pytestmark_skip
-def test_each_language_is_comprehensive(registry):
-    for track in registry.languages:
+def test_each_language_is_comprehensive(language_tracks):
+    for track in language_tracks:
         c = counts(track)
         assert c["modules"] >= MIN_MODULES, f"{track.id}: {c}"
         assert c["topics"] >= MIN_TOPICS, f"{track.id}: {c}"
 
 
 @pytestmark_skip
-def test_each_language_covers_every_category(registry):
-    for track in registry.languages:
+def test_each_skill_track_is_substantial(skill_tracks):
+    for track in skill_tracks:
+        c = counts(track)
+        assert c["modules"] >= MIN_SKILL_MODULES, f"{track.id}: {c}"
+        assert c["topics"] >= MIN_SKILL_TOPICS, f"{track.id}: {c}"
+
+
+@pytestmark_skip
+def test_each_language_covers_every_category(language_tracks):
+    for track in language_tracks:
         used = {m.category for m in track.curriculum.modules}
-        assert used == set(ModuleCategory), f"{track.id} is missing {set(ModuleCategory) - used}"
+        assert used >= LANGUAGE_CATEGORIES, f"{track.id} is missing {LANGUAGE_CATEGORIES - used}"
+
+
+@pytestmark_skip
+def test_every_track_has_hands_on_and_conceptual_topics(registry):
+    """Practice and code questions only come from hands-on topics; a track without any would never
+    get a coding/practice score, and one with only hands-on topics forces code everywhere."""
+    for track in registry.languages:
+        hands_on = sum(1 for ref in track.topics if ref.topic.hands_on)
+        assert 0 < hands_on < len(track.topics), f"{track.id}: {hands_on} of {len(track.topics)} hands-on"
 
 
 @pytestmark_skip
 @pytest.mark.parametrize("measure", ["modules", "topics", "subtopics"])
-def test_languages_have_comparable_breadth(registry, measure):
-    values = {t.id: counts(t)[measure] for t in registry.languages}
+def test_languages_have_comparable_breadth(language_tracks, measure):
+    values = {t.id: counts(t)[measure] for t in language_tracks}
     ratio = min(values.values()) / max(values.values())
     assert ratio >= PARITY_RATIO, f"{measure} not at parity: {values} (ratio {ratio:.2f})"
 
 
 @pytestmark_skip
 @pytest.mark.parametrize("category", sorted(ALIGNED_CATEGORIES))
-def test_aligned_sections_match_across_languages(registry, category):
+def test_aligned_sections_match_across_languages(language_tracks, category):
     """OOP and DSA sections have the same modules and topics (same ids, same order) in every
     language, so learners can compare them side by side. Subtopics may differ per language."""
 
     def outline(track):
         return [(m.id, [t.id for t in m.topics]) for m in track.curriculum.modules if m.category == category]
 
-    outlines = {t.id: outline(t) for t in registry.languages}
+    outlines = {t.id: outline(t) for t in language_tracks}
     reference_id, reference = next(iter(outlines.items()))
     assert reference, f"{reference_id} has no '{category}' modules"
     for lang_id, other in outlines.items():
@@ -124,12 +157,27 @@ def test_language_reference_detector_catches_literals_and_identifiers():
     assert [line for line, _ in language_references(source, forbidden)] == [1, 2, 3]
 
 
+# The content schema defines the vocabulary content files use: module category values (a skill
+# track's file extension can equal one, e.g. a query track and the category of its SQL modules)
+# and the runner ids with their own practice format. Naming them there is not branching on a track.
+SCHEMA_FILE = APP / "content" / "schemas.py"
+SCHEMA_VOCABULARY = {c.value for c in ModuleCategory} | {c.name for c in ModuleCategory} | QUERY_RUNNERS
+
+
+def _is_schema_vocabulary(path: Path, token: str) -> bool:
+    if path != SCHEMA_FILE:
+        return False
+    value = ast.literal_eval(token) if token[0] in "\"'" else token
+    return value in SCHEMA_VOCABULARY
+
+
 def test_backend_code_has_no_language_specific_branching(registry):
-    """All language knowledge lives in content/; code must treat every language the same."""
+    """All track knowledge lives in content/; code must treat every track the same."""
     forbidden = forbidden_language_words(registry)
     offenders = [
         f"{path.relative_to(BACKEND)}:{line}: {token}"
         for path in APP.rglob("*.py")
         for line, token in language_references(path.read_text(), forbidden)
+        if not _is_schema_vocabulary(path, token)
     ]
     assert not offenders, "\n".join(offenders)

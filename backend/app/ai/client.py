@@ -58,6 +58,8 @@ class OpenAICompatibleClient:
         max_retries: int = 2,
         backoff_seconds: float = 1.0,
         max_retry_wait_seconds: float = 30.0,
+        max_output_tokens: int | None = None,
+        reasoning_effort: str | None = None,
         http: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -68,6 +70,8 @@ class OpenAICompatibleClient:
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
         self.max_retry_wait_seconds = max_retry_wait_seconds
+        self.max_output_tokens = max_output_tokens  # None: the provider's default
+        self.reasoning_effort = reasoning_effort  # None: not sent (only reasoning models accept it)
         self._http = http  # None: a one-off connection per request
         self._sleep = sleep
 
@@ -77,6 +81,10 @@ class OpenAICompatibleClient:
         if not self.api_key:
             raise AINotConfiguredError("No AI provider configured. Set LLM_API_KEY in backend/.env.")
         payload: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": temperature}
+        if self.max_output_tokens:
+            payload["max_tokens"] = self.max_output_tokens
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
         if json_output:
             payload["response_format"] = {"type": "json_object"}
 
@@ -211,4 +219,6 @@ def get_llm() -> LLMClient:
         max_retries=s.llm_max_retries,
         backoff_seconds=s.llm_retry_backoff_seconds,
         max_retry_wait_seconds=s.llm_max_retry_wait_seconds,
+        max_output_tokens=s.llm_max_output_tokens,
+        reasoning_effort=s.llm_reasoning_effort,
     )

@@ -1,6 +1,6 @@
 # How scores work
 
-Every language is scored on its own. A JavaScript result never affects a Python
+Every track is scored on its own. A JavaScript result never affects a Python
 score, and the other way round. All numbers are percentages (0–100). The defaults
 below can be changed in `backend/.env` (see `backend/.env.example`).
 
@@ -18,12 +18,29 @@ stopped = `abandoned`, track score = `overall`, early estimate = `provisional`.
 |---|---|---|
 | **Quizzes** | Topic quizzes | Average of the question scores: multiple choice is 0 or 1, short answers are graded 0–1 by the AI against a rubric |
 | **Interviews** | Mock interviews | One score per topic: the average of the 7 competency scores for a single-topic interview, the evaluator's per-topic score for a multi-topic one (see [Interviews](#interviews)) |
-| **Coding** | Coding challenges (self-checked: tests run in your browser) | Tests passed ÷ tests total |
+| **Coding** (called **Practice** in skill tracks) | Practice exercises on hands-on topics: coding or SQL challenges (self-checked: tests run in your browser), or hands-on tasks reviewed by the AI | Challenges: tests passed ÷ tests total. Reviewed tasks: the average of the AI's 0–1 score for each rubric requirement, × 100 |
+
+### Coding and Practice
+
+The API calls the third category `coding` in every track; the app names it **Coding** in
+language tracks and **Practice** in skill tracks. Only **hands-on topics** (`hands_on: true`
+in the curriculum) have practice exercises, so:
+
+- this category only ever has scores for hands-on topics. The Progress page shows it as
+  "N of M hands-on topics", and the API returns that M as `topics_available` on the category
+  (`null` for quizzes and interviews, which every topic has);
+- the early-estimate rule (below) asks for at most as many evaluated topics as there are
+  hands-on topics, and a track with no hands-on topics never shows the category as missing.
+
+Scores of challenges whose tests run in your browser are **self-reported**: the app sends the
+number of passing tests. AI-reviewed tasks are **graded by the server**: you send only your
+answer, and the AI scores every requirement of the hidden rubric. If the review fails (or misses
+a requirement), nothing is recorded and the task stays in progress, so you can submit again.
 
 Only **completed** attempts count:
 
 - A quiz counts once it is submitted and graded.
-- A challenge counts once it is submitted.
+- A challenge counts once it is submitted (a reviewed task once the AI's review is stored).
 - An interview counts only after its last question is answered and the evaluation
   is produced.
 - **Stopped attempts never count**, though they stay in the history. You can
@@ -59,7 +76,7 @@ completed attempt in that category. Topics with no attempts are not included.
 |---|---:|
 | Quizzes | 35% |
 | Interviews | 35% |
-| Coding | 30% |
+| Coding / Practice | 30% |
 
 The track score is the weighted average of the categories **that have data**. If
 a category has no completed attempts yet, it is left out and the remaining weights
@@ -75,7 +92,9 @@ separately, and the contributions add up to the track score. The app shows it in
 ### Early estimates
 
 The track score is marked **early estimate** while any category has no data, or has
-fewer than **3** evaluated topics. The reasons are listed alongside the score.
+fewer than **3** evaluated topics (for Coding/Practice: fewer than 3, or than the number of
+hands-on topics if the track has fewer). A category no topic of the track can have is never
+counted as missing. The reasons are listed alongside the score.
 With no completed attempts at all, there is no track score (it shows as empty,
 not 0% or 100%).
 
@@ -146,4 +165,4 @@ order, and the app shows a topic whose quiz is still locked as **Quiz locked**.
 | Interview-ready (`interview_ready`) | Quiz passed and interview score of at least **80** |
 
 A topic is listed under **Needs work** when its quiz hasn't been
-passed after an attempt, or its interview or coding score is below **70**.
+passed after an attempt, or its interview or coding (practice) score is below **70**.

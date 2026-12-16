@@ -1,18 +1,44 @@
 import { Award, BookOpen, CheckCircle2, Circle, Lock, MessagesSquare } from 'lucide-react';
 
-// UI names of the score categories (API values: assessments, interviews, coding). One term per concept:
-// see the glossary in frontend/README.md.
+// UI names of the score categories (API values: assessments, interviews, coding) in a language track.
+// One term per concept: see the glossary in frontend/README.md. Use `categoryLabels(track.kind)`
+// (utils.js), which names the coding category "Practice" in skill tracks.
 export const CATEGORY_LABELS = {
   assessments: 'Quizzes',
   interviews: 'Interviews',
   coding: 'Coding',
 };
 
-// Where each category's scores come from, for the score details.
+// Category names per track kind (API `kind`); unknown kinds use CATEGORY_LABELS.
+export const TRACK_KIND_CATEGORY_LABELS = {
+  language: CATEGORY_LABELS,
+  skill: { ...CATEGORY_LABELS, coding: 'Practice' },
+};
+
+// Category names when talking about every track at once (the "How it works" guide).
+export const ANY_TRACK_CATEGORY_LABELS = { ...CATEGORY_LABELS, coding: 'Coding or practice' };
+
+// Where each category's scores come from, for the score details. The coding category depends on the
+// track's practice format (API `practice_format`): PRACTICE_SOURCES.
 export const CATEGORY_SOURCES = {
   assessments: 'Topic quizzes',
   interviews: 'Mock interviews',
-  coding: 'Coding challenges (self-checked in your browser)',
+};
+
+export const PRACTICE_SOURCES = {
+  function: 'Coding challenges on hands-on topics (self-checked in your browser)',
+  query: 'Query challenges (self-checked in your browser) and AI-reviewed tasks on hands-on topics',
+  review: 'Hands-on tasks, reviewed by the AI',
+};
+
+// How practice scores are produced, per practice format, for the score details.
+export const PRACTICE_SCORE_NOTES = {
+  function:
+    'Coding scores are self-checked: your code runs in your browser and the number of passing tests is recorded as reported. Treat them as practice, not proof.',
+  query:
+    'Query challenges are self-checked: your SQL runs against a real PostgreSQL database in your browser and the number of passing tests is recorded as reported. Tasks without a runner are scored by the AI against a rubric.',
+  review:
+    'Practice tasks are scored by the AI: it checks your answer against a hidden list of requirements and explains each point.',
 };
 
 // A topic whose quiz can't be taken yet. Not a mastery status from the API (`unlocked` is false); its
@@ -45,7 +71,7 @@ export const MASTERY_STATUS_STYLES = {
   not_started: { tone: 'neutral', icon: Circle },
   learned: { tone: 'neutral', icon: BookOpen },
   assessment_passed: { tone: 'success', icon: CheckCircle2 },
-  interview_attempted: { tone: 'warning', icon: MessagesSquare },
+  interview_attempted: { tone: 'caution', icon: MessagesSquare },
   interview_ready: { tone: 'success', icon: Award },
   [LOCKED_STATUS]: { tone: 'neutral', icon: Lock },
 };

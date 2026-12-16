@@ -31,7 +31,7 @@ export function LanguageCard({ language }) {
           score={language.progress_percent}
           hint={`${language.completed_topics} of ${language.total_topics} topics complete`}
         />
-        <TrackScoreLine evaluation={language.evaluation} />
+        <TrackScoreLine language={language} />
       </CardContent>
       <CardFooter className="flex flex-wrap items-end justify-between gap-3">
         {nextTopic ? (

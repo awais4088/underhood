@@ -12,6 +12,10 @@ export const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VE
 // Shown when a test run is stopped by RUN_TIMEOUT_MS.
 export const RUN_TIMEOUT_MESSAGE = `Stopped after ${RUN_TIMEOUT_MS / 1000}s. Check for an infinite loop or very slow code.`;
 
+// SQL runs start a fresh PostgreSQL database each time, so they get longer than a function's tests.
+export const SQL_RUN_TIMEOUT_MS = 20000;
+export const SQL_RUN_TIMEOUT_MESSAGE = `Stopped after ${SQL_RUN_TIMEOUT_MS / 1000}s. Check for a query that never ends (e.g. a recursive CTE without a stop condition).`;
+
 // Shown when a runtime can't be downloaded or started.
 export const runtimeLoadErrorMessage = (runtimeName) =>
   `Couldn't load the ${runtimeName} runtime — check your network connection and run the tests again.`;

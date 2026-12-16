@@ -165,3 +165,21 @@ def test_malformed_provider_response_is_an_ai_error(body):
 
 def test_null_content_is_an_empty_reply():
     assert Provider(reply(None)).client().complete(MESSAGES) == ""
+
+
+def test_optional_output_cap_and_reasoning_effort_are_sent_only_when_set():
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
+        )
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    OpenAICompatibleClient("https://ai.test/v1", "key", "model", 1, http=http).complete(MESSAGES)
+    OpenAICompatibleClient(
+        "https://ai.test/v1", "key", "model", 1, max_output_tokens=4000, reasoning_effort="low", http=http
+    ).complete(MESSAGES)
+    assert "max_tokens" not in sent[0] and "reasoning_effort" not in sent[0]
+    assert sent[1]["max_tokens"] == 4000 and sent[1]["reasoning_effort"] == "low"

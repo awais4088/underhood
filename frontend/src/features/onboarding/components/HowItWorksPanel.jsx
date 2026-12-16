@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { groupTracksByKind } from '@/features/languages/utils';
 import { routes } from '@/lib/routes';
 import { HowItWorksSteps } from './HowItWorksSteps';
 
@@ -26,24 +27,26 @@ export function HowItWorksPanel({ languages, onDismiss }) {
           How Underhood works
         </h2>
         <p className="text-sm text-muted-foreground">
-          Pick a language track. Each track is a complete course, scored on its own. Every topic follows the
-          same four steps:
+          Pick a track: a programming language or an engineering skill. Each track is a complete course,
+          scored on its own. Every topic follows the same steps:
         </p>
       </div>
       <HowItWorksSteps language={languages[0]} />
       <div className="flex flex-wrap items-center gap-2">
-        {languages.map((language) => (
-          <Button key={language.id} asChild variant="outline">
-            <Link to={routes.track(language.id)} onClick={onDismiss}>
-              <span
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: language.color }}
-                aria-hidden
-              />
-              Start with {language.name} <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-        ))}
+        {groupTracksByKind(languages)
+          .flatMap((group) => group.tracks)
+          .map((language) => (
+            <Button key={language.id} asChild variant="outline">
+              <Link to={routes.track(language.id)} onClick={onDismiss}>
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: language.color }}
+                  aria-hidden
+                />
+                Start with {language.name} <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          ))}
         <Button variant="ghost" onClick={onDismiss}>
           Got it
         </Button>

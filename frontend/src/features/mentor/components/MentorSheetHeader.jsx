@@ -42,7 +42,7 @@ export function MentorSheetHeader({
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <MentorCompareSelect
-            languageId={language.id}
+            language={language}
             value={compareWithLanguageId}
             onChange={onCompareWithChange}
           />

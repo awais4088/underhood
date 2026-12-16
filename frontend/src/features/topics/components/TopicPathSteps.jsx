@@ -46,12 +46,19 @@ function StepMarker({ state, number }) {
   );
 }
 
-// The four steps of a topic (Read, Quiz, Practice, Interview) with their state and a short detail
-// (`details[key]`). Each step opens its tab.
+// The steps of a topic (Read, Quiz, Practice, Interview; Practice only when `steps` has it, i.e. for
+// hands-on topics) with their state and a short detail (`details[key]`). Each step opens its tab.
 export function TopicPathSteps({ steps, details, activeTab, onOpenTab }) {
+  const visibleSteps = STEPS.filter((step) => step.key in steps);
   return (
-    <ol className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Steps of this topic">
-      {STEPS.map((step, index) => {
+    <ol
+      className={cn(
+        'grid grid-cols-2 gap-1',
+        visibleSteps.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3',
+      )}
+      aria-label="Steps of this topic"
+    >
+      {visibleSteps.map((step, index) => {
         const state = steps[step.key];
         return (
           <li key={step.key}>

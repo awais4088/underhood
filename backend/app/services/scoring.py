@@ -10,6 +10,8 @@
    weights renormalized over those categories. Missing categories count neither
    as 0 nor as 100. The result is "provisional" while any category has no data
    or fewer than `min_concepts` evaluated concepts. With no data at all it is None.
+   A category only some topics can have (coding: hands-on topics only) needs at most as many
+   concepts as can have it, and one no topic can have is left out instead of marked missing.
 """
 
 from dataclasses import dataclass, field
@@ -37,6 +39,7 @@ class CategoryResult:
     score: float | None = None
     concepts_evaluated: int = 0
     attempts: int = 0
+    topics_available: int | None = None  # topics that can be scored in this category (None: all)
     effective_weight: float = 0.0  # weight after renormalizing over categories with data
     contribution: float = 0.0  # points this category adds to the overall score
 
@@ -56,8 +59,11 @@ def evaluate_language(
     recent_attempts: int,
     decay: float,
     min_concepts: int,
+    available: dict[str, int] | None = None,
 ) -> LanguageEvaluation:
-    """attempts: category -> topic_id -> completed attempt scores (0-100), newest first."""
+    """attempts: category -> topic_id -> completed attempt scores (0-100), newest first.
+    available: category -> how many topics can be scored in it, for categories not every topic has."""
+    available = available or {}
     results: list[CategoryResult] = []
     for category in CATEGORIES:
         per_topic = attempts.get(category, {})
@@ -73,6 +79,7 @@ def evaluate_language(
                 score=sum(concept_scores) / len(concept_scores) if concept_scores else None,
                 concepts_evaluated=len(concept_scores),
                 attempts=sum(len(v) for v in per_topic.values()),
+                topics_available=available.get(category),
             )
         )
 
@@ -87,11 +94,14 @@ def evaluate_language(
 
     reasons = []
     for r in results:
+        needed = min_concepts if r.topics_available is None else min(min_concepts, r.topics_available)
+        if needed == 0:
+            continue  # no topic can be scored in this category, so it is never missing
         if r.score is None:
             reasons.append(f"No completed {r.category} yet.")
-        elif r.concepts_evaluated < min_concepts:
+        elif r.concepts_evaluated < needed:
             reasons.append(
-                f"Only {r.concepts_evaluated} concept(s) evaluated in {r.category} (need {min_concepts})."
+                f"Only {r.concepts_evaluated} concept(s) evaluated in {r.category} (need {needed})."
             )
 
     return LanguageEvaluation(overall=overall, provisional=bool(reasons), reasons=reasons, categories=results)

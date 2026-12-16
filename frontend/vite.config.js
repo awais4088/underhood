@@ -8,6 +8,11 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  // PGlite (in-browser PostgreSQL for SQL challenges) loads its .wasm and .data files with
+  // new URL(..., import.meta.url); pre-bundling would break those paths, so Vite serves it as is.
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
+  // The SQL worker imports PGlite, which splits into chunks: only ES module workers support that.
+  worker: { format: 'es' },
   build: {
     // The shared vendor chunk (React, Router, React Query, Radix, the track layout) is ~590 kB; pages and the
     // mentor chat are split lazily.

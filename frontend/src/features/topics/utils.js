@@ -114,11 +114,15 @@ export function findUnlockBlocker(modules, topicId) {
   return { reason: 'topic', topic: topic ?? null, module, missingModules: [] };
 }
 
+// Whether a topic has practice exercises: only hands-on topics do (code, commands, configuration).
+// Conceptual topics are learned with the lesson, the quiz and interviews.
+export const hasPractice = (concept) => concept.hands_on !== false;
+
 // Where a learner stands on a topic and the one thing to do next (the topic path):
 // - `state`: quiz_locked_unread, quiz_locked_read, not_started, ready_for_quiz, quiz_in_progress,
 //   quiz_failed, complete, interviewed or interview_ready.
 // - `steps`: the state of each step, { read, quiz, practice, interview }, each 'done', 'current',
-//   'todo', 'optional' or 'locked'.
+//   'todo', 'optional' or 'locked'. A conceptual topic (hasPractice false) has no `practice` step.
 // - `action`: the primary action: read, go_to_blocker, start_quiz, continue_quiz, retake_quiz,
 //   start_interview, interview_again or next_topic.
 // - `inProgressAttempt` / `lastAttempt`: the unfinished quiz, and the latest finished one.
@@ -128,7 +132,15 @@ export function topicNextStep(concept, attempts = [], { nextTopic = null } = {})
   const inProgressAttempt = attempts.find((attempt) => attempt.status === ATTEMPT_STATUS.IN_PROGRESS) ?? null;
   const lastAttempt = attempts.find((attempt) => attempt.status === ATTEMPT_STATUS.COMPLETED) ?? null;
   const read = concept.learned ? 'done' : 'todo';
-  const result = (state, action, steps) => ({ state, action, inProgressAttempt, lastAttempt, steps });
+  const withoutPractice = ({ practice, ...steps }) =>
+    practice && hasPractice(concept) ? { ...steps, practice } : steps;
+  const result = (state, action, steps) => ({
+    state,
+    action,
+    inProgressAttempt,
+    lastAttempt,
+    steps: withoutPractice(steps),
+  });
 
   if (!concept.unlocked) {
     const steps = { read, quiz: 'locked', practice: 'locked', interview: 'locked' };

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,6 +34,10 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2  # extra tries after a rate limit (429) or provider error (5xx)
     llm_retry_backoff_seconds: float = 1.0  # wait before the first retry; doubles on each retry
     llm_max_retry_wait_seconds: float = 30.0  # cap on one wait, even if the provider asks for longer
+    # Optional. Reasoning models (e.g. gpt-oss, o-series) spend output tokens on hidden reasoning,
+    # which can cut a long reply short: a lower effort and/or a higher output cap prevent that.
+    llm_max_output_tokens: int | None = None
+    llm_reasoning_effort: Literal["low", "medium", "high"] | None = None
 
     # Learning rules
     assessment_pass_threshold: float = 90.0  # percent

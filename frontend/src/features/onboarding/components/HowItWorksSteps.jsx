@@ -1,5 +1,5 @@
 import { BookOpen, ClipboardCheck, Code2, MessagesSquare } from 'lucide-react';
-import { CATEGORY_LABELS } from '@/features/evaluation/constants';
+import { ANY_TRACK_CATEGORY_LABELS } from '@/features/evaluation/constants';
 import { describeCategoryWeights } from '@/features/evaluation/utils';
 import { formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ export function HowItWorksSteps({ language, layout = 'grid' }) {
     {
       icon: Code2,
       title: 'Practice (optional)',
-      text: 'Coding challenges run in your browser and count toward your Coding score.',
+      text: 'Hands-on topics have exercises: code and SQL run in your browser, other tasks (configs, commands) are reviewed by the AI. Conceptual topics skip this step.',
     },
     {
       icon: MessagesSquare,
@@ -49,7 +49,7 @@ export function HowItWorksSteps({ language, layout = 'grid' }) {
       </ol>
       <p className="text-sm text-muted-foreground">
         Your <span className="font-medium text-foreground">track score</span> combines{' '}
-        {describeCategoryWeights(language.evaluation.categories, CATEGORY_LABELS)}. Stuck? Ask the{' '}
+        {describeCategoryWeights(language.evaluation.categories, ANY_TRACK_CATEGORY_LABELS)}. Stuck? Ask the{' '}
         <span className="font-medium text-foreground">mentor</span> on any track page (press{' '}
         <kbd className="rounded border px-1 font-mono text-xs">/</kbd>).
       </p>

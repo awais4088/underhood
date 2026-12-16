@@ -1,4 +1,4 @@
-import { MAX_MESSAGE_LENGTH } from './constants';
+import { COMPARABLE_TRACK_KIND, MAX_MESSAGE_LENGTH } from './constants';
 
 // Puts a failed message back in the box, before anything typed since it was sent.
 export const restoreDraft = (failedMessage, typedSince) =>
@@ -25,3 +25,15 @@ export function isTypingTarget(target) {
   if (!target || !(target instanceof Element)) return false;
   return Boolean(target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
 }
+
+// Tracks the mentor can compare `track` with: other programming-language tracks, and only from a language
+// track. Skill tracks (DevOps, databases...) have no comparisons (the API refuses them).
+export function comparisonTargets(track, tracks = []) {
+  if (track?.kind !== COMPARABLE_TRACK_KIND) return [];
+  return tracks.filter((other) => other.kind === COMPARABLE_TRACK_KIND && other.id !== track.id);
+}
+
+// The comparison to send with a message: the chosen track if it is still a valid target, else none (e.g.
+// after switching to a skill track).
+export const effectiveComparison = (track, tracks, compareWithId) =>
+  comparisonTargets(track, tracks).some((other) => other.id === compareWithId) ? compareWithId : null;

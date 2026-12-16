@@ -64,7 +64,7 @@ function stepMessage(state, { concept, passMark, readyMark, nextTopic, isNextUnl
   }
 }
 
-// Under the topic title: the four steps of the topic, where the learner is, and exactly one primary
+// Under the topic title: the steps of the topic (three for a conceptual topic, which has no practice), where the learner is, and exactly one primary
 // button for what to do next. A topic whose quiz is locked keeps its lesson open and says what unlocks
 // the quiz.
 export function TopicPath({ languageId, topic, activeTab, onOpenTab }) {

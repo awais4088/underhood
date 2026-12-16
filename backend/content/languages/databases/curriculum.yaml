@@ -1,0 +1,1538 @@
+modules:
+  # ---------------------------------------------------------------- foundations
+  - id: db-fundamentals
+    title: Database Fundamentals
+    category: foundations
+    description: The relational model, keys and constraints, ACID, workload types, and what a database
+      actually does between receiving a query and returning rows.
+    prerequisites: []
+    topics:
+      - id: relational-model
+        title: The Relational Model
+        level: beginner
+        summary: Tables as relations of rows and typed columns, why the relational model won for business
+          data, and the vocabulary interviewers expect.
+        subtopics:
+          - Relations, tuples and attributes vs tables, rows and columns
+          - Schemas, data types and the idea of declaring structure up front
+          - Set-based thinking - SQL describes the result, not the loop that produces it
+          - Rows have no inherent order - ORDER BY is the only ordering guarantee
+          - Databases vs DBMS vs schemas (PostgreSQL database, schema and search_path)
+      - id: keys-and-constraints
+        title: Keys and Constraints
+        level: beginner
+        hands_on: true
+        summary: Primary, foreign, unique, natural and surrogate keys, and the constraints that let the
+          database enforce data integrity instead of application code.
+        subtopics:
+          - Primary keys, candidate keys and natural vs surrogate keys
+          - Foreign keys, referential integrity and ON DELETE CASCADE / RESTRICT / SET NULL
+          - UNIQUE, NOT NULL, CHECK and DEFAULT constraints
+          - Composite keys and when they make sense (join tables)
+          - Integer identity vs UUID primary keys - size, index locality and exposure in URLs
+          - Why constraints in the database beat validation only in the application (race conditions)
+      - id: acid-properties
+        title: ACID Properties
+        level: beginner
+        summary: What atomicity, consistency, isolation and durability each guarantee, and which database
+          mechanism provides each one.
+        subtopics:
+          - Atomicity - all or nothing, rollback on error, and the undo of a failed transaction
+          - Consistency - constraints and invariants hold after every committed transaction
+          - Isolation - concurrent transactions do not see each other's partial work (levels vary)
+          - Durability - committed data survives a crash, provided by the write-ahead log and fsync
+          - Autocommit mode and what happens to a single statement outside BEGIN/COMMIT
+          - Where ACID guarantees end - external side effects such as emails and API calls
+      - id: oltp-vs-olap
+        title: OLTP vs OLAP Workloads
+        level: beginner
+        summary: Transactional and analytical workloads, why they want different storage layouts, and where
+          data warehouses fit next to the application database.
+        subtopics:
+          - OLTP - many small reads and writes by key, low latency, high concurrency
+          - OLAP - large scans and aggregations over many rows and few columns
+          - Row-oriented vs column-oriented storage and compression
+          - Warehouses and analytical engines (ClickHouse, BigQuery, Snowflake, DuckDB) at a high level
+          - ETL/ELT and change data capture feeding analytics from the primary database
+          - Why heavy reporting queries on the primary database hurt the application
+      - id: query-execution-pipeline
+        title: How a Database Executes a Query
+        level: intermediate
+        summary: The path of a SQL statement through parser, rewriter, planner and executor, and how the
+          executor pulls rows through a tree of plan nodes.
+        subtopics:
+          - Client connection, protocol message and the backend process that serves it
+          - Parsing into a syntax tree, analysis against the catalog, and the rewriter (views, rules)
+          - The cost-based planner - enumerating plans and choosing the cheapest by estimated cost
+          - The executor's tree of nodes (scan, join, sort, aggregate) pulling rows one at a time
+          - Prepared statements and plan caching (generic vs custom plans)
+          - Why the same query can get a different plan as data and statistics change
+      - id: storage-pages-and-buffers
+        title: Storage - Pages, Heap Files and the Buffer Cache
+        level: intermediate
+        summary: How rows are physically stored in fixed-size pages, how the buffer cache avoids disk reads,
+          and why I/O is the cost that query tuning is mostly about.
+        subtopics:
+          - 8 kB pages in PostgreSQL, page header, line pointers and tuples
+          - Heap files with rows in no particular order, and the ctid (page, offset) tuple address
+          - TOAST for large values stored out of line and compressed
+          - shared_buffers, the OS page cache and the cost of a cache miss
+          - Sequential vs random I/O and why the planner models them differently
+          - Row width, fill factor and how many rows fit in a page
+
+  # ---------------------------------------------------------------- sql
+  - id: sql-fundamentals
+    title: SQL Fundamentals
+    category: sql
+    description: Creating and changing tables and data, the anatomy and logical order of SELECT, filtering,
+      sorting and the three-valued logic of NULL.
+    prerequisites: []
+    topics:
+      - id: sql-ddl-data-types
+        title: DDL and Data Types
+        level: beginner
+        hands_on: true
+        summary: CREATE, ALTER and DROP for tables, and choosing PostgreSQL column types correctly.
+        subtopics:
+          - CREATE TABLE with constraints, ALTER TABLE ADD/DROP/ALTER COLUMN, DROP and TRUNCATE
+          - Integer types, numeric for money, and why float is wrong for currency
+          - text vs varchar(n) vs char(n) in PostgreSQL (no performance difference between text and varchar)
+          - timestamp vs timestamptz, date, interval and storing times in UTC
+          - boolean, uuid, jsonb and enum types at a glance
+          - GENERATED ALWAYS AS IDENTITY vs serial
+      - id: sql-dml
+        title: Inserting, Updating and Deleting Data
+        level: beginner
+        hands_on: true
+        summary: INSERT, UPDATE and DELETE including multi-row inserts, joins in updates, and returning the
+          changed rows.
+        subtopics:
+          - INSERT with column lists, multi-row VALUES and INSERT ... SELECT
+          - UPDATE ... SET ... WHERE and the danger of a missing WHERE
+          - UPDATE ... FROM and DELETE ... USING (PostgreSQL syntax for joined updates)
+          - RETURNING to get generated ids and changed rows without a second query
+          - DELETE vs TRUNCATE - row-by-row with triggers vs fast table reset
+          - COPY for bulk loading
+      - id: sql-select-logical-order
+        title: SELECT and Its Logical Order of Evaluation
+        level: beginner
+        hands_on: true
+        summary: The clauses of SELECT and the logical order FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT,
+          ORDER BY, LIMIT, and the errors that order explains.
+        subtopics:
+          - Logical processing order vs the order clauses are written
+          - Why a column alias from SELECT cannot be used in WHERE but can be used in ORDER BY
+          - "Expressions, CASE, COALESCE, NULLIF and type casts (:: and CAST)"
+          - DISTINCT and PostgreSQL's DISTINCT ON
+          - Avoiding SELECT * in application queries
+      - id: sql-filtering-sorting
+        title: Filtering, Sorting and Limiting
+        level: beginner
+        hands_on: true
+        summary: WHERE predicates, pattern matching, ORDER BY and LIMIT/OFFSET, including the pitfalls with
+          ties and text comparison.
+        subtopics:
+          - Comparison operators, BETWEEN, IN and AND/OR precedence
+          - LIKE, ILIKE and pattern matching with % and _
+          - Date range filters with half-open intervals (>= start AND < end)
+          - ORDER BY multiple columns, ASC/DESC and NULLS FIRST/LAST
+          - LIMIT/OFFSET and FETCH FIRST, and nondeterministic results without a unique sort key
+      - id: sql-null-semantics
+        title: NULL and Three-Valued Logic
+        level: intermediate
+        hands_on: true
+        summary: How NULL propagates through comparisons, aggregates, joins and constraints, and the bugs
+          interviewers like to plant.
+        subtopics:
+          - TRUE, FALSE and UNKNOWN, and why WHERE keeps only TRUE rows
+          - IS NULL, IS DISTINCT FROM and why = NULL never matches
+          - NOT IN with a NULL in the subquery returning no rows
+          - Aggregates ignore NULLs; COUNT(*) vs COUNT(col); SUM over no rows is NULL
+          - NULLs in UNIQUE constraints and PostgreSQL 15+ NULLS NOT DISTINCT
+          - NULL sorting order and COALESCE for defaults
+
+  - id: sql-joins-aggregation
+    title: Joins, Aggregation and Subqueries
+    category: sql
+    description: Combining tables with every kind of join, how the database executes those joins, grouping
+      and aggregating, subqueries, CTEs and set operations.
+    topics:
+      - id: sql-join-types
+        title: Join Types
+        level: beginner
+        hands_on: true
+        summary: INNER, LEFT, RIGHT, FULL OUTER, CROSS and self joins, and the classic mistakes that change
+          their results.
+        subtopics:
+          - INNER JOIN vs LEFT JOIN and finding rows with no match (anti-join via LEFT JOIN ... IS NULL)
+          - Putting a filter in ON vs WHERE in an outer join
+          - FULL OUTER JOIN and CROSS JOIN (Cartesian product)
+          - Self joins (employees and managers) and joining on multiple columns
+          - Row multiplication from one-to-many joins and why it breaks SUM/COUNT
+          - USING, NATURAL JOIN and why NATURAL JOIN is risky
+      - id: sql-join-algorithms
+        title: How Joins Are Executed
+        level: intermediate
+        hands_on: true
+        summary: Nested loop, hash join and merge join, when the planner picks each, and how to recognize
+          them in EXPLAIN.
+        subtopics:
+          - Nested loop - cheap for a small outer side with an index on the inner side
+          - Hash join - build a hash table on the smaller input, probe with the larger; work_mem and batches
+          - Merge join - both inputs sorted on the join key
+          - Semi-joins and anti-joins from EXISTS and NOT EXISTS
+          - Join order and how bad row estimates lead to a slow nested loop
+          - Indexes on foreign key columns (PostgreSQL does not create them automatically)
+      - id: sql-aggregation-grouping
+        title: Aggregation, GROUP BY and HAVING
+        level: beginner
+        hands_on: true
+        summary: Aggregate functions, grouping rules, filtering groups and conditional aggregation.
+        subtopics:
+          - COUNT, SUM, AVG, MIN, MAX and COUNT(DISTINCT)
+          - The rule that non-aggregated SELECT columns must be grouped (and the primary key exception)
+          - WHERE vs HAVING with examples
+          - Conditional aggregation with FILTER (WHERE ...) and SUM(CASE ...)
+          - string_agg, array_agg and jsonb_agg
+          - GROUPING SETS, ROLLUP and CUBE for subtotals
+      - id: sql-subqueries
+        title: Subqueries
+        level: intermediate
+        hands_on: true
+        summary: Scalar, row, table and correlated subqueries, EXISTS vs IN, and LATERAL joins.
+        subtopics:
+          - Scalar subqueries in SELECT and WHERE and the error when they return more than one row
+          - Derived tables in FROM
+          - Correlated subqueries and how the planner may turn them into joins
+          - EXISTS vs IN vs JOIN, and NOT EXISTS vs NOT IN with NULLs
+          - LATERAL joins for per-row subqueries (top-N per parent row)
+      - id: sql-ctes
+        title: Common Table Expressions and Recursive Queries
+        level: intermediate
+        hands_on: true
+        summary: WITH queries for readable multi-step logic, recursive CTEs for hierarchies and series, and
+          how PostgreSQL inlines or materializes them.
+        subtopics:
+          - WITH for naming steps and reusing a result
+          - PostgreSQL 12+ inlining of side-effect-free CTEs and MATERIALIZED / NOT MATERIALIZED
+          - Recursive CTEs - anchor member, recursive member, UNION vs UNION ALL
+          - Walking an org chart or category tree and computing depth and paths
+          - Preventing infinite recursion (cycle detection, CYCLE clause, depth limits)
+          - Data-modifying CTEs (WITH ... DELETE ... RETURNING)
+      - id: sql-set-operations
+        title: Set Operations
+        level: beginner
+        hands_on: true
+        summary: UNION, UNION ALL, INTERSECT and EXCEPT, their column rules and their cost.
+        subtopics:
+          - UNION vs UNION ALL and the deduplication cost of UNION
+          - INTERSECT and EXCEPT for comparing result sets
+          - Column count, order and type compatibility rules
+          - ORDER BY and LIMIT applied to the combined result
+          - Using EXCEPT to diff two tables in data checks
+
+  - id: sql-advanced-queries
+    title: Window Functions, Upserts and Views
+    category: sql
+    description: Window functions for rankings and running calculations, upserts and MERGE, views and
+      materialized views, and server-side functions and triggers.
+    topics:
+      - id: sql-window-ranking
+        title: Window Functions - Ranking and Offsets
+        level: intermediate
+        hands_on: true
+        summary: OVER with PARTITION BY and ORDER BY, ranking functions and accessing neighboring rows.
+        subtopics:
+          - Window functions vs GROUP BY - rows are kept, not collapsed
+          - ROW_NUMBER vs RANK vs DENSE_RANK on ties
+          - NTILE and PERCENT_RANK
+          - LAG and LEAD for comparing with the previous or next row
+          - FIRST_VALUE and LAST_VALUE (and the default frame surprise)
+          - Filtering on a window result with a subquery or CTE (window functions are not allowed in WHERE)
+      - id: sql-window-aggregates-frames
+        title: Window Functions - Aggregates and Frames
+        level: intermediate
+        hands_on: true
+        summary: Running totals, moving averages and share-of-total calculations, and how frame clauses
+          control which rows a window sees.
+        subtopics:
+          - SUM() OVER (ORDER BY ...) for running totals
+          - ROWS vs RANGE vs GROUPS frames and the default RANGE UNBOUNDED PRECEDING frame
+          - Moving averages with ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+          - Percent of total with SUM() OVER (PARTITION BY ...)
+          - Named windows with the WINDOW clause
+      - id: sql-upserts-merge
+        title: Upserts and MERGE
+        level: intermediate
+        hands_on: true
+        summary: INSERT ... ON CONFLICT for atomic insert-or-update, MERGE for multi-branch syncs, and why
+          select-then-insert races.
+        subtopics:
+          - The race in SELECT then INSERT, and why a unique constraint is the real guard
+          - ON CONFLICT (cols) DO NOTHING and DO UPDATE SET ... = EXCLUDED.col
+          - Conflict targets need a unique index or constraint (ON CONSTRAINT name)
+          - Counters and idempotent writes with upserts
+          - MERGE (PostgreSQL 15+, RETURNING in 17) and how it differs from ON CONFLICT under concurrency
+          - MySQL's INSERT ... ON DUPLICATE KEY UPDATE for comparison
+      - id: sql-views-materialized-views
+        title: Views and Materialized Views
+        level: intermediate
+        hands_on: true
+        summary: Views as stored queries, materialized views as stored results, and the refresh trade-offs.
+        subtopics:
+          - Views as named queries expanded by the rewriter (no stored data)
+          - Updatable views and WITH CHECK OPTION
+          - Materialized views and REFRESH MATERIALIZED VIEW
+          - REFRESH ... CONCURRENTLY and its unique index requirement
+          - Staleness, refresh scheduling and when a summary table is better
+      - id: sql-functions-triggers
+        title: Functions, Procedures and Triggers
+        level: intermediate
+        hands_on: true
+        summary: Server-side logic in PostgreSQL with SQL and PL/pgSQL functions, procedures and triggers,
+          and when logic belongs in the database.
+        subtopics:
+          - SQL vs PL/pgSQL functions and volatility (IMMUTABLE, STABLE, VOLATILE)
+          - Procedures with CALL and transaction control
+          - BEFORE/AFTER, row/statement triggers and NEW/OLD
+          - An updated_at trigger and an audit-log trigger
+          - Hidden costs of triggers - invisible side effects, debugging and write amplification
+          - When business logic belongs in the application instead
+
+  # ---------------------------------------------------------------- data modeling
+  - id: data-modeling
+    title: Data Modeling and Schema Design
+    category: data-modeling
+    description: Turning requirements into tables - relationships, normalization and deliberate
+      denormalization, common production patterns, and evolving a schema with migrations.
+    prerequisites: []
+    topics:
+      - id: dm-er-relationships
+        title: ER Modeling and Relationships
+        level: beginner
+        hands_on: true
+        summary: Identifying entities and relationships and implementing one-to-one, one-to-many and
+          many-to-many relationships in tables.
+        subtopics:
+          - Entities, attributes and relationships from a requirements description
+          - Cardinality and optionality in ER diagrams
+          - One-to-many with a foreign key on the many side
+          - Many-to-many with a join table and a composite primary key
+          - Join tables with their own attributes (enrollment with grade, order line items)
+          - One-to-one relationships and when to just use one table
+      - id: dm-normalization
+        title: Normalization - 1NF to BCNF
+        level: intermediate
+        summary: Functional dependencies and the normal forms, explained through the update, insert and
+          delete anomalies they prevent.
+        subtopics:
+          - Update, insert and delete anomalies in a single wide table
+          - 1NF - atomic values and no repeating groups (comma-separated ids in a column)
+          - 2NF - no partial dependency on part of a composite key
+          - 3NF - no transitive dependencies between non-key columns
+          - BCNF - every determinant is a candidate key, with an example where 3NF is not enough
+          - Normalizing a messy spreadsheet-style table step by step
+      - id: dm-denormalization
+        title: Denormalization Trade-offs
+        level: intermediate
+        summary: When and how to duplicate data on purpose for read performance, and what it costs in
+          consistency and write complexity.
+        subtopics:
+          - Read-heavy workloads and the cost of many joins
+          - Cached counters and totals (comment_count) and keeping them correct
+          - Copying values that must not change later (price at time of order)
+          - Summary tables and materialized views instead of denormalizing the source tables
+          - JSONB columns as semi-structured data vs proper columns
+          - Who keeps the duplicate in sync - triggers, application code or async jobs
+      - id: dm-common-patterns
+        title: Common Schema Patterns
+        level: intermediate
+        hands_on: true
+        summary: Production patterns for deletes, auditing, status fields, hierarchies and multi-tenancy, with
+          their pitfalls.
+        subtopics:
+          - Soft deletes with deleted_at - partial unique indexes and filtering every query
+          - Audit columns (created_at, updated_at, created_by) and history/audit tables
+          - Status columns - text with CHECK vs enum type vs lookup table
+          - Storing hierarchies - adjacency list, materialized path and closure table
+          - Multi-tenancy - tenant_id column, schema per tenant, database per tenant
+          - Polymorphic associations and why they break foreign keys
+      - id: dm-designing-a-schema
+        title: Designing a Schema from Requirements
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Walking through schema design for a typical product feature, as asked in interviews, from
+          entities to indexes driven by access patterns.
+        subtopics:
+          - Listing entities, relationships and the queries the feature must serve
+          - Choosing keys, types, NOT NULL and constraints
+          - Adding indexes for the main access paths
+          - Worked examples - e-commerce orders, a blog with tags, a booking system that prevents double booking
+          - Exclusion constraints with ranges for non-overlapping bookings (PostgreSQL)
+          - Explaining the trade-offs you chose out loud
+      - id: dm-schema-migrations
+        title: Schema Migrations
+        level: intermediate
+        hands_on: true
+        summary: Versioned, reviewable schema changes with migration tools, and the rules that keep them
+          safe across environments and deployments.
+        subtopics:
+          - Versioned migration files and the schema version table
+          - Tools - Flyway, Liquibase, Alembic, Django migrations, Prisma Migrate, Rails migrations
+          - Up and down migrations and why rollbacks of data changes are hard
+          - Separating schema changes from data backfills
+          - Transactional DDL in PostgreSQL (and its exceptions such as CREATE INDEX CONCURRENTLY)
+          - Keeping application code compatible with the schema before and after a migration
+
+  # ---------------------------------------------------------------- transactions (sql)
+  - id: transactions-concurrency
+    title: Transactions and Concurrency Control
+    category: sql
+    description: Using transactions correctly, the anomalies isolation levels allow, how PostgreSQL locks
+      rows and tables, deadlocks, and optimistic vs pessimistic concurrency.
+    prerequisites: [sql-fundamentals]
+    topics:
+      - id: tx-transactions-in-practice
+        title: Transactions in Practice
+        level: beginner
+        hands_on: true
+        summary: BEGIN, COMMIT, ROLLBACK and savepoints, and how application code and ORMs manage
+          transaction boundaries.
+        subtopics:
+          - BEGIN/COMMIT/ROLLBACK and the aborted-transaction state after an error in PostgreSQL
+          - SAVEPOINT and ROLLBACK TO SAVEPOINT
+          - Transaction boundaries in ORMs and frameworks (one transaction per request vs explicit blocks)
+          - Keeping transactions short - no network calls or user waits inside them
+          - idle in transaction sessions and idle_in_transaction_session_timeout
+      - id: tx-isolation-anomalies
+        title: Isolation Levels and Anomalies
+        level: intermediate
+        summary: The read phenomena and write anomalies, which isolation level prevents which, and how
+          PostgreSQL's levels map to the SQL standard.
+        subtopics:
+          - Dirty reads, non-repeatable reads and phantom reads with timelines of two sessions
+          - Lost updates from read-modify-write in application code
+          - Write skew - the on-call doctors example
+          - The SQL standard levels vs what PostgreSQL implements (READ UNCOMMITTED acts as READ COMMITTED)
+          - READ COMMITTED per-statement snapshots vs REPEATABLE READ transaction snapshots
+          - SERIALIZABLE (SSI) serialization failures (40001) and retrying transactions
+          - MySQL InnoDB defaults (REPEATABLE READ, gap locks) for comparison
+      - id: tx-locking
+        title: Row and Table Locks
+        level: intermediate
+        hands_on: true
+        summary: The locks PostgreSQL takes for reads, writes and DDL, explicit row locks, and how to see
+          who is blocking whom.
+        subtopics:
+          - Readers do not block writers and writers do not block readers under MVCC
+          - Row locks from UPDATE/DELETE and SELECT ... FOR UPDATE / FOR SHARE / FOR NO KEY UPDATE
+          - Table lock modes and why ALTER TABLE takes ACCESS EXCLUSIVE
+          - NOWAIT and SKIP LOCKED (job queue in a table)
+          - Advisory locks for application-level mutual exclusion
+          - Inspecting pg_locks and pg_stat_activity, pg_blocking_pids
+      - id: tx-deadlocks
+        title: Deadlocks
+        level: intermediate
+        summary: How deadlocks form, how PostgreSQL detects and resolves them, and how to design them away.
+        subtopics:
+          - Two transactions locking rows in opposite order
+          - deadlock_timeout and the deadlock detector aborting one transaction
+          - Reading the deadlock error in the server log
+          - Consistent lock ordering and locking all needed rows up front
+          - Lock queues - how a waiting ALTER TABLE blocks all later queries
+          - lock_timeout and statement_timeout as safety nets
+      - id: tx-optimistic-pessimistic
+        title: Optimistic vs Pessimistic Concurrency
+        level: intermediate
+        hands_on: true
+        summary: Preventing lost updates with locks or with version checks, and choosing between them by
+          contention level.
+        subtopics:
+          - Pessimistic - SELECT ... FOR UPDATE then UPDATE
+          - Optimistic - version column and UPDATE ... WHERE id = $1 AND version = $2, checking affected rows
+          - Atomic updates (SET stock = stock - 1 WHERE stock > 0) as the simplest fix
+          - ORM support for optimistic locking (JPA @Version, Rails lock_version)
+          - Choosing by contention, retry cost and user experience
+          - Preventing double booking and overselling inventory
+      - id: tx-idempotency-and-retries
+        title: Retries and Idempotent Writes
+        level: intermediate
+        hands_on: true
+        summary: Retrying transactions safely after serialization failures, deadlocks and timeouts without
+          duplicating effects.
+        subtopics:
+          - Which errors are safe to retry (40001, 40P01) and which are not
+          - The unknown-outcome problem when a COMMIT times out
+          - Idempotency keys stored with a unique constraint
+          - Retry with backoff and jitter
+          - Keeping side effects outside the transaction or after commit
+
+  # ---------------------------------------------------------------- indexing (sql)
+  - id: indexing
+    title: Indexing
+    category: sql
+    description: How B-tree indexes make lookups fast, how to design composite, covering, partial and
+      expression indexes, the other PostgreSQL index types, and what indexes cost.
+    prerequisites: [sql-fundamentals]
+    topics:
+      - id: idx-btree-internals
+        title: B-tree Index Internals
+        level: intermediate
+        summary: The structure of a B-tree index and why it turns a full scan into a few page reads for
+          equality, range and ORDER BY queries.
+        subtopics:
+          - Root, internal and leaf pages, high fan-out and shallow depth
+          - Sorted keys with tuple pointers (ctid) to heap rows
+          - Leaf pages linked for range scans in both directions
+          - O(log n) lookup and why depth stays 3-4 levels for millions of rows
+          - Page splits on insert and why random UUIDv4 keys cause scattered writes
+          - PostgreSQL B-tree deduplication (13+) for repeated values
+      - id: idx-scan-types
+        title: How Indexes Are Used - Scan Types
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Sequential, index, index-only and bitmap scans, and why the planner sometimes ignores an
+          index on purpose.
+        subtopics:
+          - Seq Scan and why it wins when a query returns a large fraction of rows
+          - Index Scan - index lookups plus random heap fetches
+          - Bitmap Index Scan and Bitmap Heap Scan, combining indexes with BitmapAnd/BitmapOr
+          - Selectivity and cardinality as the deciding factor
+          - Indexes serving ORDER BY ... LIMIT without a sort
+          - random_page_cost and SSD-era tuning
+      - id: idx-composite-covering
+        title: Composite and Covering Indexes
+        level: intermediate
+        hands_on: true
+        summary: Multi-column index design - column order, the leftmost prefix rule, and covering indexes
+          for index-only scans.
+        subtopics:
+          - Leftmost prefix - an index on (a, b) serves a and a+b, not b alone (skip scan only in PostgreSQL 18+)
+          - Column order - equality columns first, then range or sort columns
+          - Indexes that satisfy WHERE and ORDER BY together
+          - Covering indexes with INCLUDE (PostgreSQL 11+)
+          - Index-only scans and the visibility map (Heap Fetches in EXPLAIN)
+          - One composite index vs several single-column indexes
+      - id: idx-partial-expression
+        title: Partial, Expression and Unique Indexes
+        level: intermediate
+        hands_on: true
+        summary: Indexing a subset of rows or a computed value, and enforcing uniqueness with indexes.
+        subtopics:
+          - Partial indexes (WHERE status = 'pending', WHERE deleted_at IS NULL)
+          - Partial unique indexes for soft-deleted rows and one active row per user
+          - Expression indexes such as lower(email) and the requirement that the query matches the expression
+          - Unique indexes vs unique constraints
+          - Text pattern search with text_pattern_ops for LIKE 'prefix%'
+      - id: idx-other-index-types
+        title: Hash, GIN, GiST and BRIN Indexes
+        level: intermediate
+        hands_on: true
+        summary: The non-B-tree index types in PostgreSQL and the data and operators each one is for.
+        subtopics:
+          - Hash indexes - equality only, WAL-logged since PostgreSQL 10, rarely better than B-tree
+          - GIN for jsonb containment (@>), arrays and full-text search (tsvector)
+          - GiST for ranges, geometry (PostGIS), nearest-neighbor and exclusion constraints
+          - BRIN for huge append-only tables ordered by time - tiny index, block-range summaries
+          - pg_trgm trigram indexes for LIKE '%substring%'
+          - Vector indexes (pgvector HNSW and IVFFlat) at awareness level
+      - id: idx-costs-maintenance
+        title: The Cost of Indexes
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: What every extra index costs on writes, storage and memory, and how to find and remove the
+          ones that do not pay for themselves.
+        subtopics:
+          - Write amplification - every INSERT and most UPDATEs touch every index
+          - HOT updates and why indexing a frequently updated column disables them
+          - Index bloat and REINDEX CONCURRENTLY
+          - Finding unused and duplicate indexes with pg_stat_user_indexes
+          - CREATE INDEX CONCURRENTLY, its slower build and invalid indexes after failure
+          - Indexing foreign keys and the columns you actually filter on, not every column
+
+  - id: query-optimization
+    title: Query Optimization
+    category: sql
+    description: Reading execution plans, how statistics drive the planner, writing index-friendly queries,
+      fixing N+1 queries from ORMs and paginating efficiently.
+    prerequisites: [indexing, sql-joins-aggregation]
+    topics:
+      - id: opt-reading-explain
+        title: Reading EXPLAIN and EXPLAIN ANALYZE
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Reading a PostgreSQL plan node by node, comparing estimates with actual numbers, and
+          spotting the node that costs the most.
+        subtopics:
+          - EXPLAIN cost numbers (startup..total), rows and width
+          - EXPLAIN ANALYZE actually runs the query - beware with writes (wrap in BEGIN ... ROLLBACK)
+          - Actual time, rows and loops, and multiplying per-loop numbers by loops
+          - BUFFERS - shared hit vs read and what they say about caching
+          - Red flags - estimated vs actual row mismatch, Rows Removed by Filter, sorts spilling to disk
+          - Visual plan tools (explain.dalibo.com, pgMustard) at awareness level
+      - id: opt-statistics-planner
+        title: Statistics and the Planner
+        level: advanced
+        hands_on: true
+        practice: review
+        summary: The statistics PostgreSQL keeps about columns, how they become row estimates, and what to
+          do when estimates are wrong.
+        subtopics:
+          - ANALYZE, autovacuum's auto-analyze and pg_stats (n_distinct, most common values, histograms)
+          - Why stale statistics after a bulk load produce bad plans
+          - Correlated columns and CREATE STATISTICS for extended statistics
+          - default_statistics_target and per-column SET STATISTICS
+          - Generic vs custom plans for prepared statements
+          - Why PostgreSQL has no query hints (and the pg_hint_plan extension)
+      - id: opt-sargability
+        title: Sargable Queries and Query Rewrites
+        level: intermediate
+        hands_on: true
+        summary: Writing predicates an index can use, and common rewrites that turn slow queries into fast
+          ones.
+        subtopics:
+          - Functions on indexed columns (WHERE date(created_at) = ...) and the range rewrite
+          - Implicit casts and type mismatches that prevent index use
+          - Leading wildcards in LIKE and OR across different columns
+          - EXISTS instead of COUNT(*) > 0 and avoiding unnecessary DISTINCT
+          - Fetching only needed columns and rows
+          - Large IN lists vs = ANY($1) with an array parameter
+      - id: opt-n-plus-one-orms
+        title: N+1 Queries and ORMs
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Recognizing the N+1 pattern ORMs produce, fixing it with joins or batched loading, and
+          other ORM performance traps.
+        subtopics:
+          - One query for the list plus one per row - how it appears in logs and APM traces
+          - Eager loading - JOIN fetch vs a second IN query (select_related/prefetch_related, include)
+          - Writing the equivalent single SQL query by hand
+          - Over-fetching whole entities and lazy-loading surprises
+          - Batching writes instead of saving rows one at a time
+          - When to drop to raw SQL from an ORM
+      - id: opt-pagination
+        title: Pagination - Offset vs Keyset
+        level: intermediate
+        hands_on: true
+        summary: Why OFFSET gets slower with depth and drifts under writes, and how keyset (cursor) pagination
+          fixes both.
+        subtopics:
+          - LIMIT/OFFSET reading and discarding all skipped rows
+          - Duplicated and missing items when rows are inserted between page loads
+          - Keyset pagination with WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC
+          - Row-value comparison and the matching composite index
+          - Opaque cursors in APIs and the loss of jump-to-page
+          - Counting totals cheaply (estimates vs COUNT(*))
+
+  - id: postgresql-internals
+    title: PostgreSQL Internals and Features
+    category: sql
+    description: MVCC, VACUUM and the WAL that interviewers probe, PostgreSQL-specific data types and
+      extensions, connection handling and pooling, configuration basics and partitioning.
+    prerequisites: [transactions-concurrency, indexing]
+    topics:
+      - id: pg-mvcc
+        title: MVCC in PostgreSQL
+        level: intermediate
+        summary: How PostgreSQL keeps multiple row versions so that readers and writers do not block each
+          other, and what snapshots see.
+        subtopics:
+          - Tuple versions with xmin and xmax, and UPDATE as insert-new plus mark-old
+          - Snapshots - which transaction ids are visible to a statement or transaction
+          - Why readers never block writers and the price paid in dead tuples
+          - The commit log (pg_xact) and hint bits
+          - Comparison with undo-log MVCC in MySQL InnoDB and Oracle
+          - Long-running transactions holding back cleanup for the whole database
+      - id: pg-vacuum
+        title: VACUUM, Autovacuum and Bloat
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Why PostgreSQL needs VACUUM, what autovacuum does, transaction id wraparound, and how bloat
+          builds up in heavily updated tables.
+        subtopics:
+          - Dead tuples, VACUUM reclaiming space for reuse, and VACUUM FULL rewriting the table (with a lock)
+          - Autovacuum thresholds and scale factors, and tuning them per table
+          - The visibility map, the free space map and index-only scans
+          - 32-bit transaction ids, freezing and wraparound protection
+          - Table and index bloat, and pg_repack as an online alternative to VACUUM FULL
+          - Monitoring n_dead_tup and last_autovacuum in pg_stat_user_tables
+      - id: pg-wal
+        title: Write-Ahead Log and Checkpoints
+        level: intermediate
+        summary: How the WAL makes commits durable and fast, what checkpoints do, and how the same log powers
+          replication and point-in-time recovery.
+        subtopics:
+          - Log first, data pages later - sequential WAL writes vs random page writes
+          - Commit durability via WAL flush, and synchronous_commit = off trade-offs
+          - Checkpoints, max_wal_size and full-page writes after a checkpoint
+          - Crash recovery by replaying WAL from the last checkpoint
+          - WAL as the source for streaming replication, logical decoding and archiving
+          - fsync must stay on - what turning it off risks
+      - id: pg-jsonb-arrays
+        title: JSONB and Arrays
+        level: intermediate
+        hands_on: true
+        summary: Storing and querying semi-structured data in PostgreSQL with jsonb and arrays, indexing them,
+          and knowing when a real column is better.
+        subtopics:
+          - json vs jsonb - text vs decomposed binary storage, key order and duplicate keys
+          - "Operators ->, ->>, #>, @>, ? and jsonb_path_query"
+          - Building JSON in SQL with jsonb_build_object and jsonb_agg (API-shaped results)
+          - GIN indexes (jsonb_ops vs jsonb_path_ops) and expression indexes on a JSON field
+          - Arrays, ANY(), unnest and array containment
+          - Updating jsonb with jsonb_set and the cost of rewriting the whole value
+      - id: pg-sequences-extensions
+        title: Sequences, Identity Columns and Extensions
+        level: intermediate
+        hands_on: true
+        summary: How PostgreSQL generates ids, why sequences have gaps, and the extension ecosystem.
+        subtopics:
+          - Sequences, nextval and why they are non-transactional (gaps after rollbacks)
+          - serial vs GENERATED ALWAYS/BY DEFAULT AS IDENTITY
+          - UUID generation - gen_random_uuid() (v4) and time-ordered UUIDv7 (uuidv7() is PostgreSQL 18+)
+          - CREATE EXTENSION and popular extensions - pg_stat_statements, pg_trgm, pgcrypto, PostGIS, pgvector
+          - Managed providers and which extensions they allow
+      - id: pg-connections-pooling
+        title: Connections and PgBouncer
+        level: intermediate
+        summary: The process-per-connection model, why too many connections hurt, and how connection pooling
+          in the application and in PgBouncer works.
+        subtopics:
+          - The postmaster forking one backend process per connection, and per-connection memory
+          - max_connections (default 100) and why raising it is not the answer
+          - Application-side pools (HikariCP, SQLAlchemy, pgx, node-postgres) and pool sizing
+          - PgBouncer session, transaction and statement pooling modes
+          - What breaks in transaction mode - SET, session advisory locks, LISTEN, and prepared statements (supported since PgBouncer 1.21 with max_prepared_statements)
+          - Serverless and many-instance deployments exhausting connections
+      - id: pg-configuration-basics
+        title: Configuration Basics
+        level: intermediate
+        summary: The handful of PostgreSQL settings every backend developer should recognize, and what each
+          trades off.
+        subtopics:
+          - postgresql.conf, ALTER SYSTEM, SET per session and pg_settings
+          - shared_buffers and effective_cache_size
+          - work_mem per sort/hash node and why a high value can exhaust memory
+          - maintenance_work_mem for VACUUM and index builds
+          - statement_timeout, lock_timeout and idle_in_transaction_session_timeout
+          - Settings that need a restart vs a reload
+      - id: pg-partitioning
+        title: Table Partitioning
+        level: advanced
+        hands_on: true
+        summary: Declarative range, list and hash partitioning, partition pruning, and when partitioning helps
+          or hurts.
+        subtopics:
+          - PARTITION BY RANGE (time), LIST and HASH and creating partitions
+          - Partition pruning at plan time and run time
+          - Dropping or detaching old partitions instead of mass DELETE
+          - Primary keys and unique constraints must include the partition key
+          - Too many partitions and queries that cannot prune
+          - Partitioning (one server) vs sharding (many servers)
+
+  # ---------------------------------------------------------------- nosql
+  - id: nosql-databases
+    title: NoSQL Databases and Distributed Consistency
+    category: nosql
+    description: The NoSQL families and when to pick them over a relational database, MongoDB and DynamoDB
+      modeling, Cassandra and Elasticsearch at awareness level, and CAP, PACELC and consistency models.
+    prerequisites: []
+    topics:
+      - id: nosql-categories
+        title: NoSQL Categories
+        level: beginner
+        summary: Document, key-value, wide-column, graph and search engines, what each data model is good at,
+          and well-known examples.
+        subtopics:
+          - Document stores (MongoDB, Couchbase) - nested JSON-like documents
+          - Key-value stores (Redis, DynamoDB, etcd) - lookups by key
+          - Wide-column stores (Cassandra, ScyllaDB, HBase, Bigtable) - partitioned rows sorted by clustering keys
+          - Graph databases (Neo4j) - nodes, edges and traversals
+          - Search engines (Elasticsearch, OpenSearch) and time-series databases
+          - Schema-on-read vs schema-on-write
+      - id: nosql-sql-vs-nosql
+        title: Choosing SQL vs NoSQL
+        level: intermediate
+        summary: A reasoned way to choose a database in an interview or a project, based on data shape, access
+          patterns, consistency and scale rather than hype.
+        subtopics:
+          - Relational strengths - joins, constraints, transactions, ad-hoc queries
+          - When a document or key-value model fits access patterns better
+          - Scale claims vs reality - a single PostgreSQL server handles a lot
+          - Query flexibility vs designing tables around known queries (DynamoDB, Cassandra)
+          - Polyglot persistence and its operational cost
+          - Answering "why did you choose X" in an interview
+      - id: nosql-mongodb-modeling
+        title: MongoDB Data Modeling
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Documents and collections, embedding vs referencing, and modeling for the application's
+          read and write patterns.
+        subtopics:
+          - Documents, collections, BSON and the _id field
+          - Embed when data is read together and bounded; reference when it grows unbounded or is shared
+          - The 16 MB document limit and unbounded arrays as an anti-pattern
+          - One-to-many patterns - embedded array, child references, parent reference
+          - Schema validation with $jsonSchema
+          - Multi-document transactions exist (replica sets) but the model should rarely need them
+      - id: nosql-mongodb-queries-indexes
+        title: MongoDB Queries, Indexes and Aggregation
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Querying and indexing MongoDB collections and the basics of the aggregation pipeline.
+        subtopics:
+          - find with filters, projections, sort and limit
+          - Single-field, compound and multikey indexes, and the ESR (Equality, Sort, Range) rule
+          - explain() and COLLSCAN vs IXSCAN
+          - Aggregation pipeline stages - $match, $group, $project, $sort, $unwind, $lookup
+          - Putting $match early so it can use an index
+          - Read and write concerns at awareness level
+      - id: nosql-dynamodb
+        title: DynamoDB Keys and Access Patterns
+        level: intermediate
+        summary: An overview of DynamoDB's partition and sort keys, designing for known access patterns, and
+          the limits that shape the design.
+        subtopics:
+          - Partition key hashing, sort keys and item collections
+          - Query vs Scan and why Scan is a red flag
+          - Global and local secondary indexes (LSIs only at table creation)
+          - Single-table design and listing access patterns first
+          - Hot partitions, on-demand vs provisioned capacity
+          - Eventually consistent vs strongly consistent reads, conditional writes, 400 KB item limit
+      - id: nosql-cassandra
+        title: Cassandra and Wide-Column Stores
+        level: intermediate
+        summary: An awareness-level view of Cassandra's leaderless, write-optimized design and query-first
+          modeling.
+        subtopics:
+          - Partition keys, clustering columns and one table per query
+          - LSM trees - commit log, memtable, SSTables and compaction
+          - Leaderless replication, replication factor and tunable consistency (ONE, QUORUM, LOCAL_QUORUM)
+          - Quorums - why R + W > N gives overlapping reads and writes
+          - Tombstones and why deletes are expensive
+          - Good fits (time series, high write volume) and bad fits (ad-hoc queries, joins)
+      - id: nosql-elasticsearch
+        title: Elasticsearch and Search Engines
+        level: intermediate
+        summary: An awareness-level view of how search engines index text and why they sit next to, not
+          instead of, the primary database.
+        subtopics:
+          - The inverted index - terms mapped to document lists
+          - Analyzers - tokenizing, lowercasing, stemming
+          - Relevance scoring with BM25
+          - Shards, replicas and near-real-time refresh (1 second by default)
+          - Syncing from the primary database (dual writes vs change data capture)
+          - PostgreSQL full-text search as a simpler alternative for small needs
+      - id: nosql-cap-pacelc
+        title: CAP and PACELC
+        level: intermediate
+        summary: What the CAP theorem actually says, the common misreadings, and how PACELC adds the latency
+          trade-off that exists even without partitions.
+        subtopics:
+          - Consistency (linearizability), availability and partition tolerance defined precisely
+          - During a network partition you choose consistency or availability, not "pick two of three"
+          - CP and AP examples and why most systems are tunable rather than purely one
+          - PACELC - else, latency vs consistency in normal operation
+          - CAP consistency vs ACID consistency
+      - id: nosql-consistency-models
+        title: Consistency Models
+        level: intermediate
+        summary: Strong, eventual and session-level guarantees, and the user-visible bugs that weaker models
+          cause.
+        subtopics:
+          - Strong consistency (linearizability) - reads see the latest write
+          - Eventual consistency and convergence
+          - Read-your-writes, monotonic reads and consistent prefix
+          - How replica reads cause "my comment disappeared" bugs
+          - Getting stronger guarantees - read from leader, quorum reads, session tokens
+
+  # ---------------------------------------------------------------- caching
+  - id: redis
+    title: Redis
+    category: caching
+    description: Redis data structures and what they are used for, expiry and eviction, persistence, the
+      single-threaded execution model, messaging, locks, rate limiting and high availability.
+    prerequisites: []
+    topics:
+      - id: redis-data-structures
+        title: Redis Data Structures
+        level: beginner
+        hands_on: true
+        practice: review
+        summary: Strings, hashes, lists, sets, sorted sets and the more specialized types, with the commands
+          and complexity of each.
+        subtopics:
+          - Strings - GET, SET, INCR, MGET and storing serialized objects
+          - Hashes - HSET, HGET, HGETALL for object fields
+          - Lists - LPUSH, RPOP, LRANGE and blocking BRPOP
+          - Sets - SADD, SISMEMBER, SINTER for tags and uniqueness
+          - Sorted sets - ZADD, ZRANGE, ZRANK for leaderboards and time-ordered data
+          - Bitmaps, HyperLogLog (PFADD, PFCOUNT) and geospatial indexes
+          - Key naming conventions and why KEYS is dangerous in production (use SCAN)
+      - id: redis-use-cases
+        title: Common Redis Use Cases
+        level: beginner
+        hands_on: true
+        practice: review
+        summary: The practical jobs Redis does in web backends and the data structure that fits each.
+        subtopics:
+          - Caching query results and rendered fragments
+          - Session storage with TTLs
+          - Leaderboards with sorted sets
+          - Counters and unique counts (INCR, HyperLogLog)
+          - Simple queues with lists vs Streams vs a real message broker
+          - What not to use Redis for - data you cannot afford to lose, large blobs, complex queries
+      - id: redis-ttl-eviction
+        title: TTL, Expiration and Eviction
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: How keys expire, what happens when Redis hits maxmemory, and choosing an eviction policy.
+        subtopics:
+          - EXPIRE, SET ... EX/PX, TTL and PERSIST
+          - Lazy expiration on access plus active expiration sampling
+          - maxmemory and the policies - noeviction (default), allkeys-lru, allkeys-lfu, volatile-lru, volatile-lfu, volatile-ttl, random variants
+          - Approximated LRU/LFU by sampling
+          - Choosing allkeys-* for a pure cache vs noeviction for data that must not vanish
+          - Hash field expiration (HEXPIRE, Redis 7.4+)
+      - id: redis-persistence
+        title: Redis Persistence - RDB and AOF
+        level: intermediate
+        summary: How Redis writes data to disk, how much it can lose, and why it is usually not the system of
+          record.
+        subtopics:
+          - RDB snapshots with fork() and copy-on-write, and the memory spike during BGSAVE
+          - AOF with appendfsync always, everysec and no, and AOF rewrite
+          - Using RDB and AOF together, and multi-part AOF in Redis 7
+          - How much data each option can lose on crash
+          - Running Redis as a pure cache with persistence off
+          - Async replication can lose acknowledged writes on failover
+      - id: redis-execution-model
+        title: Single-Threaded Execution, Pipelining and Atomicity
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Why one command thread is fast, what it means for atomicity and latency, and the tools for
+          running several commands together.
+        subtopics:
+          - One main thread executing commands, with optional I/O threads for networking
+          - Every single command is atomic; slow commands (KEYS, big DEL, HGETALL on huge hashes) block everyone
+          - Pipelining to cut round trips
+          - MULTI/EXEC transactions and WATCH for optimistic checks (no rollback)
+          - Lua scripts (EVAL) and Functions for atomic read-modify-write
+          - Big keys, UNLINK and SLOWLOG
+      - id: redis-pubsub-streams
+        title: Pub/Sub and Streams
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Fire-and-forget Pub/Sub versus persistent Streams with consumer groups, and choosing between
+          them.
+        subtopics:
+          - PUBLISH/SUBSCRIBE and pattern subscriptions
+          - Pub/Sub delivers only to connected subscribers - no persistence, no replay
+          - Streams - XADD, XRANGE, XREAD and entry ids
+          - Consumer groups - XREADGROUP, XACK, the pending entries list and XAUTOCLAIM
+          - Trimming streams with MAXLEN
+          - Streams vs Kafka for durable event processing
+      - id: redis-locks-rate-limiting
+        title: Distributed Locks and Rate Limiting
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Implementing a lock and a rate limiter with Redis, and the failure modes that make locks
+          subtle.
+        subtopics:
+          - SET key token NX PX ttl to acquire, and releasing only your own lock with a Lua compare-and-delete
+          - Lock expiry while the holder is paused (GC, network) and fencing tokens
+          - Redlock and the debate about its safety
+          - When to use a database lock (row lock, advisory lock) instead
+          - Fixed window counters with INCR and EXPIRE
+          - Sliding window with sorted sets and token bucket with Lua
+      - id: redis-high-availability
+        title: Replication, Sentinel and Cluster
+        level: intermediate
+        summary: An awareness-level view of how Redis scales and fails over, and the operational ecosystem.
+        subtopics:
+          - Asynchronous primary-replica replication and replica reads
+          - Sentinel for monitoring and automatic failover
+          - Redis Cluster - 16384 hash slots, client redirection (MOVED/ASK) and hash tags {user:1}
+          - Multi-key commands must hit one slot in Cluster
+          - Managed offerings (ElastiCache, MemoryDB) and Valkey, the open-source fork
+          - Redis licensing changes (2024 source-available, AGPL option in Redis 8) at awareness level
+
+  - id: caching-strategies
+    title: Caching Strategies
+    category: caching
+    description: Where caches sit, the read and write patterns, invalidation, stampedes and hot keys, and
+      HTTP caching with CDNs.
+    prerequisites: []
+    topics:
+      - id: cache-layers
+        title: Why and Where to Cache
+        level: beginner
+        summary: The layers at which a web system can cache, what each saves, and the questions to ask before
+          adding a cache.
+        subtopics:
+          - Browser, CDN, reverse proxy, application in-process, distributed cache, database buffer cache
+          - Hit ratio, latency saved and load removed from the database
+          - In-process vs shared cache (consistency across instances)
+          - What makes data cacheable - read-heavy, expensive, tolerant of staleness
+          - When not to cache - fix the slow query first, highly personalized or write-heavy data
+      - id: cache-patterns
+        title: Cache-Aside, Read-Through, Write-Through and Write-Behind
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: The standard caching patterns, who is responsible for loading and writing, and the
+          consistency each one gives.
+        subtopics:
+          - Cache-aside - read from cache, on miss load from DB and populate
+          - Read-through caches that load on miss themselves
+          - Write-through - write to cache and DB together
+          - Write-behind (write-back) - async DB writes and the risk of loss
+          - Write-around and deleting vs updating the cache on writes
+          - The race between a stale read repopulating and a delete
+      - id: cache-invalidation-ttl
+        title: Invalidation and TTLs
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Keeping cached data acceptably fresh with TTLs, explicit invalidation and versioned keys.
+        subtopics:
+          - TTL-based expiry and choosing a TTL from staleness tolerance
+          - Explicit invalidation on write and invalidating derived keys
+          - Versioned or namespaced keys instead of mass deletion
+          - Event-driven invalidation with change data capture
+          - Negative caching (caching "not found") and its risks
+          - Serialization formats and schema changes in cached values
+      - id: cache-stampede-hot-keys
+        title: Cache Stampede, Hot Keys and Failure Modes
+        level: intermediate
+        summary: What happens when a popular key expires or a cache fails, and the techniques that keep the
+          database alive.
+        subtopics:
+          - Thundering herd - many misses for the same key hitting the database at once
+          - Request coalescing and locks so only one request recomputes (singleflight)
+          - TTL jitter to avoid synchronized expiry
+          - Probabilistic early refresh and stale-while-revalidate
+          - Hot keys - local in-process caches and key replication
+          - Cold caches after restart, cache warming, and degrading when the cache is down
+      - id: cache-http-headers
+        title: HTTP Caching Headers
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: How Cache-Control, ETag and related headers make browsers and shared caches reuse responses
+          correctly.
+        subtopics:
+          - Cache-Control max-age, s-maxage, public and private
+          - no-cache (revalidate) vs no-store (never store)
+          - ETag with If-None-Match and Last-Modified with If-Modified-Since, and 304 Not Modified
+          - Vary and caching per encoding or language
+          - Immutable fingerprinted assets (app.3f9a.js) with long max-age
+          - stale-while-revalidate and stale-if-error
+      - id: cache-cdns
+        title: CDNs
+        level: intermediate
+        summary: How content delivery networks cache at the edge, what they can cache, and how to invalidate.
+        subtopics:
+          - Edge locations, origin and cache hit/miss at the edge
+          - Static assets vs cacheable API responses
+          - Cache keys - URL, query string, headers and cookies
+          - Purging and invalidation vs versioned URLs
+          - Origin shielding and protecting the origin from load
+          - Other CDN roles - TLS, DDoS protection, edge compute
+
+  # ---------------------------------------------------------------- scaling
+  - id: web-servers-load-balancing
+    title: Nginx and Load Balancing
+    category: scaling
+    description: Nginx as a reverse proxy, static file server, cache, rate limiter and TLS terminator, then
+      load balancing algorithms, L4 vs L7, health checks and scaling stateless services.
+    prerequisites: []
+    topics:
+      - id: nginx-architecture
+        title: Nginx Architecture and Configuration
+        level: beginner
+        hands_on: true
+        practice: review
+        summary: The master and worker process model, the event loop that lets one worker handle thousands
+          of connections, and the structure of nginx.conf.
+        subtopics:
+          - Master process (config, reloads) and worker processes (connections)
+          - Event-driven non-blocking I/O with epoll/kqueue vs thread-per-connection servers
+          - worker_processes auto and worker_connections
+          - Contexts - main, events, http, server, location, upstream
+          - server_name matching and location matching order (exact, ^~ prefix, regex, longest prefix)
+          - nginx -t and graceful reload with nginx -s reload
+      - id: nginx-reverse-proxy
+        title: Reverse Proxy and Upstreams
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Proxying requests to application servers, forwarding client information, and keeping
+          upstream connections efficient.
+        subtopics:
+          - proxy_pass and the trailing-slash URI rewriting rule
+          - Forwarding headers - Host, X-Forwarded-For, X-Forwarded-Proto, X-Real-IP
+          - upstream blocks with multiple servers
+          - Upstream keepalive (keepalive, proxy_http_version 1.1, clearing Connection)
+          - WebSocket proxying with Upgrade and Connection headers
+          - Reverse proxy vs forward proxy vs API gateway
+      - id: nginx-static-compression-caching
+        title: Static Files, Compression and Proxy Caching
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Serving static assets efficiently, compressing responses and caching upstream responses in
+          Nginx.
+        subtopics:
+          - root vs alias, try_files and SPA fallback to index.html
+          - sendfile and expires/Cache-Control headers for assets
+          - gzip and gzip_types; Brotli via the third-party ngx_brotli module; pre-compressed files with gzip_static
+          - proxy_cache_path, proxy_cache and proxy_cache_valid
+          - proxy_cache_use_stale and proxy_cache_lock against stampedes
+          - Cache keys and bypassing the cache for logged-in users
+      - id: nginx-tls-rate-limiting
+        title: TLS Termination and Rate Limiting
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Terminating HTTPS at Nginx and protecting backends with request and connection limits.
+        subtopics:
+          - ssl_certificate, ssl_protocols (TLS 1.2 and 1.3) and redirecting HTTP to HTTPS
+          - HTTP/2 (http2 on) and HTTP/3 over QUIC at awareness level
+          - Let's Encrypt and certificate renewal
+          - limit_req_zone and limit_req - leaky bucket, burst and nodelay
+          - limit_conn for concurrent connections and the 503/429 status choice (limit_req_status)
+          - Keying limits by client IP behind another proxy (real_ip module)
+      - id: nginx-timeouts-buffering
+        title: Timeouts, Buffering and Common Errors
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: The timeouts and buffers between client, Nginx and upstream, and diagnosing 502, 504 and 413
+          errors.
+        subtopics:
+          - proxy_connect_timeout, proxy_read_timeout (60s default) and proxy_send_timeout
+          - client_body_timeout, keepalive_timeout and client_max_body_size (1m default, 413 errors)
+          - proxy_buffering - protecting app workers from slow clients vs streaming responses (SSE)
+          - 502 Bad Gateway vs 504 Gateway Timeout and what each points to
+          - Access and error logs, log formats with upstream_response_time
+      - id: lb-algorithms
+        title: Load Balancing Algorithms
+        level: intermediate
+        summary: How load balancers pick a backend, and which algorithm suits which traffic.
+        subtopics:
+          - Round robin and weighted round robin
+          - Least connections and least response time
+          - IP hash and hashing on a key for affinity
+          - Consistent hashing - the ring, virtual nodes and minimal remapping when servers change
+          - Power of two random choices
+          - Open-source Nginx methods - round robin, least_conn, ip_hash, hash ... consistent, random
+      - id: lb-l4-l7-health-checks
+        title: L4 vs L7, Health Checks and Sticky Sessions
+        level: intermediate
+        summary: Transport-level vs application-level load balancing, how unhealthy backends are detected,
+          and why sticky sessions are a smell.
+        subtopics:
+          - L4 (TCP/UDP) vs L7 (HTTP) balancing - what each can see and do
+          - Examples - AWS NLB vs ALB, HAProxy and Nginx in both modes (stream vs http)
+          - Active vs passive health checks (open-source Nginx is passive - max_fails, fail_timeout)
+          - Liveness vs readiness endpoints and connection draining
+          - Sticky sessions - cookie or IP affinity, and their effect on balance and failover
+          - Load balancer redundancy and DNS-based balancing
+      - id: lb-horizontal-scaling
+        title: Horizontal Scaling and Stateless Services
+        level: intermediate
+        summary: Scaling up vs scaling out, making services stateless so any instance can serve any request,
+          and where the bottleneck moves next.
+        subtopics:
+          - Vertical scaling limits and its simplicity
+          - Horizontal scaling and the requirements it puts on the application
+          - Moving state out - sessions in Redis or signed tokens, files in object storage
+          - Autoscaling on CPU, latency or queue depth
+          - The database as the next bottleneck when app servers scale out
+          - Graceful shutdown and zero-downtime deploys behind a load balancer
+
+  - id: scaling-data
+    title: Scaling the Data Layer
+    category: scaling
+    description: Replication and read replicas, replication lag, sharding strategies and their costs,
+      connection pooling at scale, and CQRS.
+    prerequisites: [db-fundamentals]
+    topics:
+      - id: scale-replication
+        title: Replication - Primary and Replicas
+        level: intermediate
+        summary: How a primary streams changes to replicas, synchronous vs asynchronous replication, and
+          failover.
+        subtopics:
+          - Single-leader replication and why writes go only to the primary
+          - PostgreSQL streaming (physical) replication from WAL vs logical replication
+          - Asynchronous vs synchronous replication - latency vs data loss on failover
+          - Failover, promotion and split-brain (Patroni, managed services)
+          - Multi-leader and leaderless replication at awareness level
+          - Replication is not a backup - deletes replicate too
+      - id: scale-read-replicas-lag
+        title: Read Replicas and Replication Lag
+        level: intermediate
+        summary: Scaling reads with replicas, and the user-visible bugs that replication lag causes and how
+          to avoid them.
+        subtopics:
+          - Routing reads to replicas and writes to the primary
+          - Replication lag and measuring it
+          - Read-after-write - read your own writes from the primary for a while after writing
+          - Monotonic reads with sticky replica selection
+          - Long queries on replicas and replication conflicts (hot_standby_feedback)
+          - When caching is better than adding replicas
+      - id: scale-sharding
+        title: Sharding Strategies
+        level: intermediate
+        summary: Splitting data across multiple databases by a shard key, the main strategies, and what
+          becomes hard after sharding.
+        subtopics:
+          - Vertical partitioning (by feature) vs horizontal sharding (by row)
+          - Range, hash and directory-based sharding
+          - Choosing a shard key - even distribution and queries that stay on one shard
+          - Hot shards and celebrity problems
+          - Cross-shard joins, transactions and globally unique ids (Snowflake ids, UUIDs)
+          - Resharding and consistent hashing; Citus and Vitess at awareness level
+          - Why to postpone sharding - vertical scaling, replicas, caching and partitioning first
+      - id: scale-connection-pooling
+        title: Connection Pooling at Scale
+        level: intermediate
+        summary: Managing database connections when many application instances share one database.
+        subtopics:
+          - Total connections = instances x pool size, and the database limit
+          - Pool sizing - small pools often outperform large ones
+          - Server-side poolers (PgBouncer, RDS Proxy, pgcat) in front of the database
+          - Connection timeouts, pool exhaustion and queueing for a connection
+          - Long transactions holding connections hostage
+      - id: scale-cqrs
+        title: CQRS and Read Models
+        level: advanced
+        summary: An awareness-level view of separating write and read models, and how it relates to
+          replicas, caches and event sourcing.
+        subtopics:
+          - Commands vs queries and separate models for each
+          - Building read models from change events (projections)
+          - Eventual consistency between write and read sides
+          - Event sourcing as a related but separate idea
+          - When CQRS is overkill for a typical CRUD service
+
+  - id: messaging-async
+    title: Message Queues and Async Processing
+    category: scaling
+    description: Moving work out of the request path with queues and logs, delivery guarantees, idempotent
+      consumers and the transactional outbox.
+    topics:
+      - id: mq-why-queues
+        title: Why Async Processing
+        level: beginner
+        summary: What queues are for in a web backend and the new problems they introduce.
+        subtopics:
+          - Offloading slow work (emails, image processing, webhooks) from requests
+          - Decoupling producers and consumers and absorbing traffic spikes
+          - Background job systems (Celery, Sidekiq, BullMQ) vs brokers
+          - Back-pressure, queue depth and consumer autoscaling
+          - Failure handling - retries, dead-letter queues, poison messages
+      - id: mq-kafka-rabbitmq-sqs
+        title: Kafka, RabbitMQ and SQS Concepts
+        level: intermediate
+        summary: The core model of a log (Kafka) vs a queue broker (RabbitMQ, SQS) and how to pick one.
+        subtopics:
+          - Kafka - topics, partitions, offsets, consumer groups, retention and replay; ordering per partition only
+          - Kafka partition keys and parallelism limited by partition count; KRaft replacing ZooKeeper
+          - RabbitMQ - exchanges, bindings, queues, acknowledgements and prefetch
+          - SQS - visibility timeout, standard vs FIFO queues, dead-letter queues
+          - Log vs queue - replay and multiple independent consumers vs per-message work distribution
+      - id: mq-delivery-semantics
+        title: Delivery Guarantees and Idempotent Consumers
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: At-most-once, at-least-once and "exactly-once", and making consumers safe to run twice.
+        subtopics:
+          - At-most-once vs at-least-once and where duplicates come from (ack after processing)
+          - What exactly-once really means (effectively-once processing)
+          - Idempotent consumers - processed-message table with a unique constraint
+          - Natural idempotency (upserts, SET status) vs deduplication
+          - Ordering guarantees and handling out-of-order messages
+      - id: mq-outbox-pattern
+        title: The Transactional Outbox
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Solving the dual-write problem when a service must update its database and publish an event.
+        subtopics:
+          - The dual-write problem - DB commit succeeds, publish fails (or the reverse)
+          - Writing the event to an outbox table in the same transaction
+          - Relaying the outbox by polling (FOR UPDATE SKIP LOCKED) or change data capture (Debezium)
+          - Consumers still need idempotency
+          - Sagas for multi-service workflows at awareness level
+      - id: mq-postgres-as-queue
+        title: Using PostgreSQL as a Job Queue
+        level: intermediate
+        hands_on: true
+        summary: Building a reliable job queue in a table with SKIP LOCKED, and knowing when a real broker
+          is needed.
+        subtopics:
+          - A jobs table with status, run_at and attempts
+          - Claiming jobs with UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED LIMIT n) RETURNING
+          - Retries with backoff and visibility via locked_until
+          - LISTEN/NOTIFY to wake workers
+          - Table bloat from churn and when to move to a broker
+
+  # ---------------------------------------------------------------- system design
+  - id: system-design-basics
+    title: System Design for Backend Interviews
+    category: system-design
+    description: A repeatable approach to system design rounds at junior-to-mid level, estimation, API design,
+      and worked designs for classic prompts.
+    prerequisites: []
+    topics:
+      - id: sd-interview-approach
+        title: Approaching a System Design Interview
+        level: beginner
+        summary: A step-by-step structure for a 45-minute design round and what interviewers grade at the
+          junior-to-mid level.
+        subtopics:
+          - Clarifying functional and non-functional requirements
+          - Estimating scale, then the API, then the data model, then the high-level design
+          - Deep-diving one or two components and naming bottlenecks
+          - Talking through trade-offs instead of naming technologies
+          - Common mistakes - jumping to microservices, Kafka and sharding for small scale
+      - id: sd-back-of-envelope
+        title: Back-of-the-Envelope Estimation
+        level: beginner
+        summary: Quickly estimating QPS, storage and bandwidth with round numbers to decide what the design
+          needs.
+        subtopics:
+          - Daily active users to requests per second (about 100,000 seconds in a day)
+          - Peak vs average traffic and read/write ratios
+          - Storage per record x records per day x retention
+          - Latency numbers - memory vs SSD vs network round trips
+          - What one PostgreSQL server or one Redis node can roughly handle, stated as assumptions
+      - id: sd-api-design
+        title: API Design - REST, Pagination and Idempotency Keys
+        level: intermediate
+        summary: Designing clean HTTP APIs as part of a system design answer, including the reliability
+          features interviewers ask about.
+        subtopics:
+          - Resources, HTTP methods and status codes
+          - Safe and idempotent methods (GET, PUT, DELETE vs POST)
+          - Idempotency-Key headers for POST and how the server stores and replays results
+          - Cursor pagination, filtering and sorting parameters
+          - Versioning, error formats and rate limit headers (429, Retry-After)
+          - REST vs GraphQL vs gRPC at a high level
+      - id: sd-url-shortener
+        title: Designing a URL Shortener
+        level: intermediate
+        summary: A full junior-to-mid level design of a URL shortener covering id generation, storage, caching
+          and redirects.
+        subtopics:
+          - Requirements, read-heavy ratio and capacity estimate
+          - Short code generation - base62 of a sequence, hashing with collision checks, pre-generated keys
+          - Schema and the unique index on the code
+          - 301 vs 302 redirects and analytics
+          - Caching hot links and scaling reads
+          - Expiry, abuse and custom aliases
+      - id: sd-rate-limiter
+        title: Designing a Rate Limiter
+        level: intermediate
+        summary: Designing a distributed rate limiter - algorithms, where it runs, shared state in Redis, and
+          failure behavior.
+        subtopics:
+          - Token bucket, leaky bucket, fixed window, sliding log and sliding window counter
+          - Where to enforce - API gateway, Nginx, middleware
+          - Shared counters in Redis and atomicity with Lua
+          - Limits per user, IP and API key, and response headers
+          - Fail open vs fail closed when Redis is unavailable
+      - id: sd-news-feed-notifications
+        title: Designing a News Feed and Notifications
+        level: intermediate
+        summary: A junior-to-mid level design of a social feed and a notification system - fan-out choices,
+          caching and async delivery.
+        subtopics:
+          - Feed data model - posts, follows and the timeline query
+          - Fan-out on write vs fan-out on read, and the hybrid for celebrity accounts
+          - Caching timelines in Redis sorted sets or lists
+          - Notification pipeline - events, queue, workers, channels (push, email, in-app)
+          - Deduplication, user preferences and retry with idempotency
+          - Feed pagination with cursors
+      - id: sd-building-blocks-review
+        title: Building Blocks Cheat Sheet
+        level: intermediate
+        summary: Choosing among the standard components - databases, caches, queues, object storage, CDNs,
+          search - with one-line justifications.
+        subtopics:
+          - Relational DB as the default and when to add a NoSQL store
+          - Cache, CDN and object storage (S3) roles
+          - Queues for async work and fan-out
+          - Search index for text search and filtering
+          - Single points of failure and how each component is made redundant
+
+  # ---------------------------------------------------------------- production
+  - id: production-databases
+    title: Running Databases in Production
+    category: production
+    description: Backups and restores, monitoring database health, security and roles, and changing the
+      schema without downtime.
+    prerequisites: []
+    topics:
+      - id: prod-backups-pitr
+        title: Backups, Restores and Point-in-Time Recovery
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Logical and physical backups in PostgreSQL, WAL archiving for PITR, and the discipline of
+          testing restores.
+        subtopics:
+          - pg_dump/pg_restore (logical, per database) vs pg_basebackup (physical, whole cluster)
+          - WAL archiving and point-in-time recovery to a timestamp
+          - Tools - pgBackRest, Barman, WAL-G, managed snapshots
+          - RPO and RTO and how backup choices determine them
+          - A backup is only real once a restore has been tested
+          - Replicas and RAID are not backups
+      - id: prod-monitoring
+        title: Monitoring Database Health
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: The views, logs and metrics that show what a database is doing and which queries cost the
+          most.
+        subtopics:
+          - pg_stat_statements - total time, calls and mean time per normalized query (needs shared_preload_libraries)
+          - log_min_duration_statement slow query logging and auto_explain
+          - pg_stat_activity for active, waiting and idle-in-transaction sessions
+          - Cache hit ratio, connections, replication lag, disk and dead tuples as key metrics
+          - Cancelling or terminating a runaway query (pg_cancel_backend, pg_terminate_backend)
+          - Dashboards and alerts (Prometheus postgres_exporter, managed provider insights)
+      - id: prod-security
+        title: Database Security
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Preventing SQL injection, least-privilege roles, and protecting data in transit and at rest.
+        subtopics:
+          - SQL injection and parameterized queries (never string concatenation; identifiers need quoting)
+          - Roles, GRANT/REVOKE, separate roles for migrations, application and read-only access
+          - Row-level security policies for multi-tenant data
+          - TLS for connections and pg_hba.conf authentication (scram-sha-256)
+          - Encryption at rest, column-level encryption with pgcrypto, and secrets management
+          - Not exposing the database to the public internet
+      - id: prod-zero-downtime-migrations
+        title: Zero-Downtime Migrations
+        level: advanced
+        hands_on: true
+        summary: Changing a busy production schema without locking out traffic or breaking running code.
+        subtopics:
+          - Which ALTER TABLE operations rewrite the table or take long ACCESS EXCLUSIVE locks
+          - lock_timeout with retries so a blocked migration does not block everyone
+          - Adding columns with defaults (fast since PostgreSQL 11 for non-volatile defaults)
+          - CREATE INDEX CONCURRENTLY, and constraints added NOT VALID then VALIDATE CONSTRAINT
+          - Expand and contract - renaming a column in several deploys
+          - Backfilling large tables in batches
+      - id: prod-incident-playbook
+        title: Common Database Incidents
+        level: advanced
+        summary: Recognizing and handling the incidents backend engineers meet most - overload, lock pile-ups,
+          connection exhaustion and full disks.
+        subtopics:
+          - CPU at 100% - finding the top queries and the missing index or plan change
+          - Too many connections - pool leaks, missing pooler, idle in transaction
+          - Lock pile-ups behind a migration or a long transaction
+          - Disk full from WAL retention (stalled replication slot, failing archive) or bloat
+          - Replication lag spikes and their causes
+          - Writing a short postmortem with root cause and prevention
+
+  # ---------------------------------------------------------------- interview prep
+  - id: db-interview-prep
+    title: Databases and Scaling Interview Preparation
+    category: interview-prep
+    description: Targeted practice for SQL coding rounds, scenario and troubleshooting questions, schema
+      design prompts and concept explanations.
+    prerequisites: []
+    topics:
+      - id: ip-sql-ranking-problems
+        title: SQL Problems - Ranking and Top-N
+        level: intermediate
+        hands_on: true
+        summary: The most frequently asked SQL coding problems built on ranking, with several correct
+          solutions and their tie behavior.
+        subtopics:
+          - Second and Nth highest salary (DENSE_RANK, OFFSET, subquery) and returning NULL when it does not exist
+          - Top-N per group with ROW_NUMBER, and with LATERAL
+          - Employees earning more than their manager (self join)
+          - Department with the highest average salary
+          - Explaining tie handling before writing code
+      - id: ip-sql-data-problems
+        title: SQL Problems - Duplicates, Running Totals and Gaps
+        level: intermediate
+        hands_on: true
+        summary: Coding problems about duplicates, cumulative values, consecutive sequences and missing data.
+        subtopics:
+          - Finding and deleting duplicates while keeping one row (ctid or ROW_NUMBER)
+          - Running totals and month-over-month change with window functions
+          - Gaps and islands - consecutive login days with ROW_NUMBER difference
+          - Customers who never ordered (anti-join), and generate_series for missing dates
+          - Retention and funnel-style counts with conditional aggregation
+          - Pivoting rows to columns with FILTER
+      - id: ip-sql-round-strategy
+        title: SQL Coding Round Strategy
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: How to work through a live SQL exercise - clarifying, building incrementally and checking
+          edge cases.
+        subtopics:
+          - Clarifying grain, ties, NULLs and empty results before writing
+          - Building with CTEs step by step and checking intermediate results
+          - Testing against edge cases - duplicates, NULLs, no rows
+          - Discussing indexes and performance after correctness
+          - Dialect differences to mention (LIMIT vs TOP, DISTINCT ON)
+      - id: ip-performance-scenarios
+        title: Performance and Troubleshooting Scenarios
+        level: advanced
+        summary: Talking through "this query got slow" and "the DB CPU is at 100%" style questions with a
+          structured, evidence-first approach.
+        subtopics:
+          - This query used to be fast and is now slow - plan changes, stats, data growth, bloat
+          - Database CPU at 100% - pg_stat_statements, top queries, missing indexes
+          - The API is slow but the database looks idle - N+1, pool waits, network
+          - Writes got slow - too many indexes, lock contention, checkpoints
+          - The cache hit ratio dropped and the database fell over
+      - id: ip-schema-design-questions
+        title: Schema Design Questions
+        level: intermediate
+        hands_on: true
+        practice: review
+        summary: Practicing "design the schema for X" prompts end to end with tables, keys, constraints and
+          indexes.
+        subtopics:
+          - A library or course enrollment system (many-to-many with attributes)
+          - An e-commerce cart, orders and inventory without overselling
+          - A chat app with conversations, members and messages
+          - A hotel or meeting-room booking system without double booking
+          - Defending normalization and denormalization choices
+      - id: ip-concept-explanations
+        title: Concept Explanation and Trade-off Questions
+        level: intermediate
+        summary: Concise spoken answers to the conceptual questions asked in nearly every backend interview.
+        subtopics:
+          - How a B-tree index speeds up a query, and when an index makes things slower
+          - What MVCC does and why PostgreSQL needs VACUUM
+          - Isolation levels and a concrete anomaly each prevents
+          - SQL vs NoSQL, replication vs sharding, CAP in one minute
+          - Cache-aside and what happens on a cache stampede
+          - L4 vs L7 load balancing and why services should be stateless

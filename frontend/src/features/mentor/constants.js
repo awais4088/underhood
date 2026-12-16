@@ -5,6 +5,9 @@ export const MENTOR_ROLES = {
 
 export const NO_COMPARISON = 'none';
 
+// Only tracks of this kind (API `kind`) can be compared, with each other.
+export const COMPARABLE_TRACK_KIND = 'language';
+
 // Must match the backend limit in MentorMessage.content.
 export const MAX_MESSAGE_LENGTH = 8000;
 // Only the most recent messages are sent, so long conversations stay within the request limits.
@@ -16,7 +19,11 @@ export const MENTOR_INPUT_ID = 'mentor-message';
 // Suggested first questions. `message` is what gets sent; {language} is replaced with the language name.
 export const TOPIC_PROMPTS = [
   { label: 'Explain this simply', message: 'Explain this topic simply, as if I were new to it.' },
-  { label: 'Give me a code example', message: 'Give me a short, practical code example for this topic.' },
+  {
+    label: 'Give me a practical example',
+    message:
+      'Give me a short, practical example for this topic (code, commands or configuration where it fits).',
+  },
   { label: 'Common mistakes', message: 'What are the most common mistakes and misconceptions about this?' },
   { label: 'Quiz me with 3 questions', message: 'Quiz me with 3 questions on this topic, one at a time.' },
   {
@@ -38,7 +45,7 @@ export const GENERAL_PROMPTS = [
   { label: 'How do interviews go?', message: 'What do {language} technical interviews usually cover?' },
 ];
 
-// The suggestion offered for every other language; {language} is the other language's name.
+// The suggestion offered for every other language track (comparisonTargets); {language} is its name.
 export const COMPARE_PROMPT = {
   label: 'Compare with {language}',
   message: 'How does this compare with {language}? Show the differences side by side.',

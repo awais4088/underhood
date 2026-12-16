@@ -1,22 +1,32 @@
 # Underhood
 
-An engineering learning and interview-preparation platform. Every programming language is its
-own complete, equally deep track: JavaScript and Python today, with more languages added as
-content rather than code.
+An engineering learning and interview-preparation platform. Every track is a complete course,
+added as content rather than code. There are two kinds:
+
+- **Language tracks** (`kind: language`): a programming language, e.g. JavaScript and Python, each
+  equally deep, with aligned OOP and DSA sections.
+- **Skill tracks** (`kind: skill`): an engineering skill that isn't one language, e.g. DevOps or
+  databases.
 
 Each track has:
 
-- **A full curriculum.** Modules run from history and fundamentals through internals, async and
+- **A full curriculum.** In language tracks, modules run from history and fundamentals through internals, async and
   concurrency, ecosystem, frameworks and production, plus aligned **OOP** and **data structures & algorithms** sections
-  (the same topics in every language, explained for that language).
+  (the same topics in every language, explained for that language). Skill tracks use their own categories
+  (networking, containers, CI/CD, SQL, caching, system design…).
+- **Hands-on and conceptual topics.** Hands-on topics (`hands_on: true`) are taught and tested with code, commands
+  or configuration and have practice exercises; conceptual topics are explained and tested in plain words, without
+  coding.
 - **AI lessons** for every topic, generated once and cached. Hand-written lessons override them.
 - **Quizzes** with a 90% pass mark. Every lesson is open; quizzes, practice and interviews unlock in order.
-- **Coding challenges** that run in the browser: JavaScript in a Web Worker, Python in Pyodide.
+- **Practice** on hands-on topics, in the format the track's runner allows: coding challenges that run in the
+  browser (JavaScript in a Web Worker, Python in Pyodide), SQL challenges against a real PostgreSQL in the browser
+  (PGlite), or hands-on tasks (a Dockerfile, a workflow, commands…) that the AI reviews against a rubric.
 - **Mock interviews.** An AI interviewer asks one question at a time, follows up, and ends
   with a scored interview report. You can run them on a single completed topic or several at once,
   by text or voice.
-- **A language-aware AI mentor**, which can compare languages when you ask it to.
-- **Transparent scoring.** Quizzes, interviews and coding are weighted separately into a track
+- **A track-aware AI mentor**, which can compare language tracks when you ask it to.
+- **Transparent scoring.** Quizzes, interviews and coding ("Practice" in skill tracks) are weighted separately into a track
   score, explained on each track's Progress page, with topic statuses and a "Needs work" list (see [docs/SCORING.md](docs/SCORING.md)).
 
 ## Stack
@@ -25,15 +35,15 @@ Each track has:
 |---|---|
 | Backend | FastAPI, SQLAlchemy, PostgreSQL (SQLite without Docker), any OpenAI-compatible LLM API (Gemini, Groq, OpenRouter…) |
 | Frontend | React 19, Vite, React Router, TanStack Query, Tailwind CSS v4, shadcn/ui, CodeMirror |
-| Code execution | Web Worker (JavaScript), Pyodide (Python), all in the browser |
+| Code execution | Web Worker (JavaScript), Pyodide (Python), PGlite (PostgreSQL for SQL), all in the browser |
 | Infrastructure | Docker Compose, nginx, Makefile |
 
 This is a monorepo:
 
 ```
-backend/     FastAPI app, language content (content/languages/<id>/), tests
+backend/     FastAPI app, track content (content/languages/<id>/, languages and skills), tests
 frontend/    React app
-docs/        Architecture, scoring rules, adding a language
+docs/        Architecture, scoring rules, adding a track
 ```
 
 ## Quick start (Docker)
@@ -108,13 +118,14 @@ cd backend  && .venv/bin/python -m pytest && .venv/bin/ruff check app tests
 cd frontend && npm test && npm run lint && npm run format:check && npm run build
 ```
 
-The backend tests include the curriculum acceptance checks: every language uses every module
-category, the tracks have comparable breadth (within 15%), the OOP and DSA sections are aligned
-across languages, and there is no language-specific code in `backend/app/`.
+The backend tests include the curriculum acceptance checks: every language track uses every language
+category, the language tracks have comparable breadth (within 15%), the OOP and DSA sections are aligned
+across languages, skill tracks meet their own minimum size, every track has both hands-on and conceptual
+topics, and there is no track-specific code in `backend/app/`.
 
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, request flow, design decisions
 - [docs/SCORING.md](docs/SCORING.md): how scores, mastery and readiness are calculated
-- [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md): adding a new language track
+- [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md): adding a new track (a language or a skill)
 - [frontend/README.md](frontend/README.md): frontend structure and conventions

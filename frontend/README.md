@@ -30,23 +30,24 @@ src/
                         ScoreBadge, StatusBadge, AttemptStatusBadge, ScoreMeter, Sparkline, Markdown,
                         CodeSnippet, CodeEditor, CharacterCount; tones.js (badge/text classes per tone)
   features/
-    languages/          Home (track cards), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
+    languages/          Home (track cards, grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
                         with the curriculum tree, module grid
     topics/             Topic page: TopicPath (Read → Quiz → Practice → Interview, one primary action), tabs in
                         the same order, lesson reader (sections + "On this page"), QuizLockedNote, ReadToggle,
                         links to the same topic in other tracks
     assessments/        Quizzes (API name: assessments): topic quiz panel, quiz page with local drafts and a
                         sticky submit bar, results with a next step
-    challenges/         Coding practice: workspace, test results, history, drafts and test runs
+    challenges/         Practice: one workspace per format (function or SQL challenges run in the browser, AI-reviewed
+                        tasks), test results and SQL result tables, the AI review, history, drafts and test runs
     interviews/         Interviews page (topic picker, history), interview session, interview report
-    mentor/             Language-aware AI mentor: floating launcher, slide-over chat, "Ask mentor" on
+    mentor/             Track-aware AI mentor (comparisons only between language tracks): floating launcher, slide-over chat, "Ask mentor" on
                         selected lesson text
     evaluation/         Track score (summary + "How is this calculated?"), Progress page, Needs attention list,
                         topic status badges and icons
     onboarding/         "How Underhood works": first-visit panel on Home, re-openable from the header help button
     system/             Backend health: useAiStatus, AiStatusBanner, AiButton (disabled with a reason when the
                         AI isn't set up)
-  runtimes/             In-browser code runners (registry.js + one worker per language)
+  runtimes/             In-browser runners (registry.js + one worker per runner: JavaScript, Python, SQL via PGlite)
   hooks/                Generic hooks only: useLocalStorage, useMutationStatus, useSpeechRecognition, useSpeechSynthesis,
                         use-mobile (useIsMobile, named as the shadcn sidebar imports it)
   lib/                  apiClient, apiPaths, queryClient, queryKeys, routes, storage, format, constants
@@ -94,7 +95,7 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 - **Record pages:** ids from the URL go through `parseRecordId`; a non-integer id renders `NotFoundPage`, and a
   record from another track redirects (`<Navigate replace>`) to the same page under its own `language_id`.
 - **Statuses and scores:** assessments, challenges and interviews share `ATTEMPT_STATUS`
-  (`in_progress`, `completed`, `abandoned`). Color a score against the relevant threshold from the language
+  (`in_progress`, `completed`, `abandoned`). Color a score against the relevant threshold from the track
   payload (`<ScoreBadge goodScore={language.pass_threshold}>`, `interview_ready_threshold`), never a
   hard-coded number, so a failed attempt is never shown in green.
 - **Text limits:** fields with a backend length limit set `maxLength` from a constant and show a
@@ -128,9 +129,15 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 2. **Badges are for status, not metadata.** Module and level go in the breadcrumb or a muted text line. At most
    one status badge per row. Don't render a badge for a missing score (`ScoreBadge` renders nothing unless
    `showEmpty`).
-3. **Status = icon + label** with fixed tones that don't depend on the track (Quiz locked, Not started and Read
-   neutral; Complete and Interview-ready success; Interviewed warning). The track color is for brand accents
-   and progress bars, never for meaning.
+3. **Status = icon + label.** Tones live in `components/common/tones.js`: `neutral`, `info`, `success` (a
+   subtle green for passed and done), `caution` (close to the mark: a dashed outline in the track color) and
+   `attention` (well below the mark or not passed: a filled track tint). **Learning outcomes are never red**:
+   a failed quiz, a low score, a wrong answer, a failing test or a "Keep practicing" verdict use `caution` /
+   `attention` (or `ATTENTION_BOX_CLASSES` / `ATTENTION_ICON_CLASSES` for boxes and icons), told apart by icon
+   and wording. Red (`destructive`) is only for real system errors: `ErrorBanner`, a failed save, an
+   over-limit `CharacterCount`. Track-colored text always uses `text-track-ink`, which keeps 4.5:1 contrast
+   in both themes, even for yellow (JavaScript) or orange tracks. Amber (`warning`) is only for the AI
+   setup notice.
 4. **Cards** hold one idea with a title and at most one action. Hide empty widgets.
 5. **Widths:** reading column `max-w-[72ch]`; forms and quizzes `max-w-3xl`/`max-w-4xl`; tables scroll inside
    their card (`overflow-x-auto`). No page may scroll sideways at 390px.
@@ -142,22 +149,23 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 
 One word per idea in all UI copy:
 
-| Use                                    | Not                                    | Meaning                                                                  |
-| -------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
-| **Track**                              | language, roadmap                      | A complete course for one language; its page is named after the language |
-| **Module**                             | section                                | A group of topics                                                        |
-| **Topic**                              | concept                                | One lesson with its quiz, practice and interviews                        |
-| **Quiz**                               | assessment, test                       | Score 90% or more (`pass_threshold`) to complete the topic               |
-| **Complete**                           | passed, completed                      | The topic's quiz is passed                                               |
-| **Read**                               | learned                                | The learner marked the lesson as read                                    |
-| **Practice** / **Coding**              | coding performance                     | Coding challenges; the score category is "Coding"                        |
-| **Interview**, **Interview report**    | evaluation                             | A mock interview and its result                                          |
-| **Track score**                        | overall evaluation                     | Quizzes 35%, interviews 35%, coding 30% (weights from the API)           |
-| **Early estimate**                     | provisional                            | Based on little data so far; settles as you do more                      |
-| **Interview-ready**                    | —                                      | Quiz passed and latest interview score ≥ `interview_ready_threshold`     |
-| **Strong / Close / Keep practicing**   | Ready / Almost ready / Not ready       | Verdict on one interview                                                 |
-| **Needs work**, **Ready to interview** | needs improvement, awaiting interviews | Lists on the overview and Progress page                                  |
-| **Stopped**                            | abandoned                              | Left or replaced before it was finished; doesn't count                   |
+| Use                                    | Not                                    | Meaning                                                                                                                              |
+| -------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Track**                              | language, roadmap                      | A complete course: a programming language (Languages) or a skill (Skills)                                                            |
+| **Module**                             | section                                | A group of topics                                                                                                                    |
+| **Topic**                              | concept                                | One lesson with its quiz, practice and interviews                                                                                    |
+| **Quiz**                               | assessment, test                       | Score 90% or more (`pass_threshold`) to complete the topic                                                                           |
+| **Complete**                           | passed, completed                      | The topic's quiz is passed                                                                                                           |
+| **Read**                               | learned                                | The learner marked the lesson as read                                                                                                |
+| **Practice** / **Coding**              | coding performance                     | Exercises on hands-on topics; the score category is "Coding" in language tracks, "Practice" in skill tracks (`categoryLabels(kind)`) |
+| **Hands-on** / **conceptual** topic    | —                                      | Hands-on topics have practice and code questions; conceptual ones don't                                                              |
+| **Interview**, **Interview report**    | evaluation                             | A mock interview and its result                                                                                                      |
+| **Track score**                        | overall evaluation                     | Quizzes 35%, interviews 35%, coding/practice 30% (weights from the API)                                                              |
+| **Early estimate**                     | provisional                            | Based on little data so far; settles as you do more                                                                                  |
+| **Interview-ready**                    | —                                      | Quiz passed and latest interview score ≥ `interview_ready_threshold`                                                                 |
+| **Strong / Close / Keep practicing**   | Ready / Almost ready / Not ready       | Verdict on one interview                                                                                                             |
+| **Needs work**, **Ready to interview** | needs improvement, awaiting interviews | Lists on the overview and Progress page                                                                                              |
+| **Stopped**                            | abandoned                              | Left or replaced before it was finished; doesn't count                                                                               |
 
 ## Track layout
 
@@ -165,7 +173,9 @@ Every `/:languageId/...` route renders inside `TrackLayout` (`features/languages
 
 - **App header** (full width) with the sidebar toggle. Dashboard and 404 pages use `AppLayout` instead.
 - **Track sidebar** (shadcn `sidebar`): the track switcher and progress, Overview / Interviews / Progress, and the
-  curriculum tree (modules → topics with status icons, search, category filters from `ROADMAP_FILTERS`). The
+  curriculum tree (modules → topics with status icons, search, and category filters built from the categories the
+  track uses: `categoryFilters(modules)`, labels in `MODULE_CATEGORY_LABELS`, shared groups such as "Core" in
+  `CATEGORY_FILTER_GROUPS`). The
   current topic's module opens and scrolls into view. On desktop it collapses (toggle or Ctrl/Cmd+B; remembered
   in localStorage under `track-sidebar-open`); below `md` it is an off-canvas sheet. Pages can open a module in it
   with `useCurriculumTree().revealModule(moduleId)` (module cards, locked topics, the topic breadcrumb).
@@ -180,7 +190,8 @@ The topic page keeps a compact header and a sticky tab bar. `LessonReader` split
 headings (`splitLessonSections`, text before the first one is "Introduction") and shows one section at a time
 or the whole lesson ("Show all", scroll-spy); the mode is remembered under `lesson-reading-mode`. The active tab
 is in the URL (`?tab=lesson|quiz|practice|interview`, `useTopicTab`; the old `assessment` value still works).
-Above the tabs, `TopicPath` shows the four steps and exactly one primary action for the topic's state
+Above the tabs, `TopicPath` shows the steps (Read, Quiz, Practice, Interview; conceptual topics have no Practice
+step or tab, `hasPractice(concept)`) and exactly one primary action for the topic's state
 (`topicNextStep` in `topics/utils.js`, unit-tested). When the quiz is locked, `QuizLockedNote` names what
 blocks it with `findUnlockBlocker` (prerequisite modules, or the earlier topic of the same module).
 
@@ -189,9 +200,15 @@ The **Progress** page (`/:languageId/progress`) holds the full track score: a pl
 the method in a collapsed Details), Needs attention and interview score trends per topic (from each interview's
 `topic_scores`). The overview shows only the summary with a link here.
 
-## Languages are data, not code
+## Tracks are data, not code
 
-Nothing in the UI is written for a specific language. Languages come from `GET /api/languages`:
+Nothing in the UI is written for a specific track. Tracks come from `GET /api/languages`:
+
+- `kind` is `language` or `skill`: lists and switchers group by it (`groupTracksByKind`), the coding category is
+  named by it (`categoryLabels`), and only language tracks offer comparisons (`comparisonTargets`). Never test a
+  track id.
+- `practice_format` (track) and `concept.practice_format` (topic) say what practice looks like: `function`,
+  `query` or `review` (`features/challenges/constants.js`); a challenge's own `format` picks its workspace.
 
 - Routes are `/:languageId/...`; every language gets the same pages.
 - Each track's accent color comes from the language's `color`. `TrackLayout` (and `LanguageCard` on the
@@ -204,9 +221,10 @@ Nothing in the UI is written for a specific language. Languages come from `GET /
     card background, for track-colored text and icons (`text-track-ink`). Don't use `text-track` for text.
 - The code editor picks syntax highlighting from `editor.mode` (`components/common/editorLanguages.js`), and code
   runs with the runner named by `editor.runner` (`runtimes/registry.js`). An unknown mode falls back to a
-  plain-text editor, and an unknown runner shows "Code execution isn't available for this language yet".
+  plain-text editor, and an unknown runner shows "Running code isn't available for this track yet". AI-reviewed tasks may name their own
+  syntax (`answer_syntax`, e.g. `dockerfile`), used when the editor knows it.
 
-To add a language with code execution: add its content folder in the backend, then (optionally) a CodeMirror
+To add a track with code execution: add its content folder in the backend, then (optionally) a CodeMirror
 loader in `editorLanguages.js` and a worker plus registry entry in `runtimes/`.
 
 ## Code runners
@@ -214,8 +232,11 @@ loader in `editorLanguages.js` and a worker plus registry entry in `runtimes/`.
 `runtimes/registry.js` maps a runner id to a runner with one interface:
 
 ```js
-run({ code, functionName, tests, onStatus }); // -> { results: [{ passed, actual, expected, error }], stdout, error }
+run({ code, onStatus, ...request }); // -> { results: [{ passed, actual, expected, error }], stdout, error }
 ```
+
+`request` comes from `runRequest(spec)` (`features/challenges/utils.js`): `{ functionName, tests }` for function
+challenges, `{ setup, tests, ordered }` for SQL challenges.
 
 `onStatus(text)` reports progress ("Loading the Python runtime…"). Problems with the learner's code (syntax
 errors, a run timeout) come back in `error`; a rejected promise means the runner itself failed, e.g. the runtime
@@ -232,15 +253,25 @@ id are ignored (`runtimes/workerRequest.js`).
   `None`. A load that fails or times out shows "Couldn't load the Python runtime — check your network…"; a run
   that times out (e.g. an infinite loop) replaces the worker.
 
+- **sql:** a module Web Worker running PGlite (PostgreSQL compiled to WebAssembly) from the npm package, so it works
+  offline; Vite excludes it from dependency pre-bundling and builds workers as ES modules (`vite.config.js`) so its
+  `.wasm`/`.data` files load. The first run starts PostgreSQL (~15 MB, cached by the browser); every run then uses a
+  fresh in-memory database: the challenge's `setup_sql` runs once, and each test runs in a transaction that is
+  rolled back (its own `setup_sql`, the learner's SQL, then `check_sql` if given). Rows are compared by
+  `compareQueryResult` (`runtimes/sqlResults.js`): any order unless the challenge is `ordered`, numbers by value
+  (`12.50` equals `12.5`), dates as PostgreSQL prints them, column names ignored. A run is stopped after 20 s.
+
 Code runs in the learner's browser, so **challenge scores are self-reported**: the frontend submits the number
 of tests that passed, and the backend can't verify it. That is fine for self-study, but these scores must not be
-treated as proof of skill.
+treated as proof of skill. AI-reviewed tasks (`review`) are different: the answer is sent to the backend and the
+AI scores it against a hidden rubric, so that score is server-graded.
 
 ## Tests
 
 Vitest with jsdom and Testing Library (`npm test`). Tests sit next to the code as `*.test.js(x)` and focus on
 pure logic: score tones and formatting near thresholds (`ScoreBadge`, `lib/format`), routes, color contrast, the
-JavaScript runner's comparison and console formatting, lesson sections, unlock blockers and the topic path state
+JavaScript runner's comparison and console formatting, the SQL runner's result comparison
+(`runtimes/sqlResults`), practice-format selection (`challenges/utils`), category filters and track grouping, lesson sections, unlock blockers and the topic path state
 table (`topics/utils`), curriculum filtering, grouping and unlock hints (`languages/utils`), track score summaries
 and status (`evaluation/utils`), quiz review order (`assessments/utils`), per-topic interview scores
 (`interviews/utils`) and mentor quoting (`mentor/utils`).

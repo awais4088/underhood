@@ -21,7 +21,7 @@ def test_lessons_are_open_even_when_the_topic_is_locked(client):
 
 
 def test_lists_every_language_folder_equally(client):
-    langs = client.get("/api/languages").json()
+    langs = [t for t in client.get("/api/languages").json() if t["kind"] == "language"]
     assert [lang["id"] for lang in langs] == ["alpha", "beta"]
     for lang in langs:
         assert lang["total_topics"] == 3
@@ -310,7 +310,7 @@ def test_continue_retries_after_ai_failure(client, fake_llm):
 def test_languages_are_scored_independently(client):
     pass_assessment(client, "alpha", "first")
     run_interview(client, "alpha", ["first"])
-    alpha, beta = client.get("/api/languages").json()
+    alpha, beta, *_skills = client.get("/api/languages").json()
     assert alpha["evaluation"]["overall"] is not None
     assert beta["evaluation"]["overall"] is None
     assert beta["completed_topics"] == 0

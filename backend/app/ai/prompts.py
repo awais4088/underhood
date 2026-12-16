@@ -1,5 +1,14 @@
-"""Prompt builders. All language knowledge comes from the language's manifest and
-curriculum, never from code, so every language gets the same treatment."""
+"""Prompt builders. All track knowledge comes from the track's manifest and curriculum,
+never from code, so every track gets the same treatment.
+
+Two things change the wording, both read from the content:
+
+- the track's kind: a programming language ("Python") or a skill track ("DevOps"). Skill
+  tracks talk about tools, commands, configuration and systems instead of a language, and
+  never compare with language tracks;
+- each topic's `hands_on` flag: hands-on topics are taught and tested with code, commands or
+  configuration; conceptual topics with plain-language explanations and no coding.
+"""
 
 import json
 
@@ -26,31 +35,63 @@ UNTRUSTED_CANDIDATE_RULE = (
 )
 
 QUESTION_KINDS = ["concept", "output_prediction", "debugging", "internals", "scenario", "performance"]
+# Conceptual topics are tested without code: no "what does this print" or "fix this code".
+CONCEPTUAL_QUESTION_KINDS = ["concept", "internals", "scenario", "performance"]
+
+CONCEPTUAL_STYLE = (
+    "Explain in plain words with analogies, real-world examples and diagrams drawn as text. Do not "
+    "write code; at most a tiny snippet of a few lines, and only if it truly clarifies the idea."
+)
+
+
+def question_kinds(ref: TopicRef) -> list[str]:
+    """Question kinds allowed for a topic's quiz."""
+    return QUESTION_KINDS if ref.topic.hands_on else CONCEPTUAL_QUESTION_KINDS
+
+
+def _examples(track: LanguageTrack) -> str:
+    """What "code" means in this track, for instructions such as "show <examples>"."""
+    return "code" if track.is_language else "commands, configuration, queries or code"
 
 
 def language_context(track: LanguageTrack) -> str:
+    """The system context of every prompt: who the AI is and the facts it relies on."""
     m = track.manifest
-    lines = [
-        f"You are {m.ai.expertise}",
-        f"The subject is {m.name}. Everything you say must be specific and correct for {m.name}.",
-        f"Runtime and implementation facts:\n{m.ai.runtime_context}",
-    ]
+    if track.is_language:
+        subject = f"The subject is {m.name}. Everything you say must be specific and correct for {m.name}."
+        facts = "Runtime and implementation facts"
+        never_mix = "Never mix in concepts from other languages. In particular:"
+        fences = f"Write code examples in {m.name} inside ```{m.ai.code_fence} code blocks."
+    else:
+        subject = (
+            f"The subject is {m.name} (the {m.track_name} track). Everything you say must be specific, "
+            "current and correct for it."
+        )
+        facts = "Background facts to rely on"
+        never_mix = "Never mix up tools, platforms or concepts. In particular:"
+        fences = (
+            "Put commands, configuration, queries and code inside fenced blocks tagged with their syntax "
+            f"(```{m.ai.code_fence} by default; e.g. ```bash, ```yaml or ```json when that is what you show)."
+        )
+    lines = [f"You are {m.ai.expertise}", subject, f"{facts}:\n{m.ai.runtime_context}"]
     if m.ai.conventions:
         lines.append("Conventions:\n" + "\n".join(f"- {c}" for c in m.ai.conventions))
     if m.ai.never_confuse:
-        lines.append(
-            "Never mix in concepts from other languages. In particular:\n"
-            + "\n".join(f"- {c}" for c in m.ai.never_confuse)
-        )
-    lines.append(f"Write code examples in {m.name} inside ```{m.ai.code_fence} code blocks.")
+        lines.append(never_mix + "\n" + "\n".join(f"- {c}" for c in m.ai.never_confuse))
+    lines.append(fences)
     return "\n\n".join(lines)
 
 
 def topic_context(ref: TopicRef) -> str:
     t = ref.topic
+    style = (
+        "hands-on (code, commands or configuration are part of it)"
+        if t.hands_on
+        else "conceptual (explain in plain words; no coding)"
+    )
     return (
         f"Module: {ref.module.title} ({ref.module.category.value})\n"
-        f"Topic: {t.title} (level: {t.level.value})\n"
+        f"Topic: {t.title} (level: {t.level.value}; style: {style})\n"
         f"Summary: {t.summary}\n"
         "Subtopics:\n" + "\n".join(f"- {s}" for s in t.subtopics)
     )
@@ -60,6 +101,22 @@ def topic_context(ref: TopicRef) -> str:
 
 
 def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
+    if ref.topic.hands_on:
+        produce = (
+            "runnable code examples and their output"
+            if track.is_language
+            else ("concrete examples (commands, configuration, queries or code) and what they produce")
+        )
+        per_subtopic = f"explain the mechanism, not just the definition, with {produce}"
+        length_rule = "Keep each example under 15 lines."
+    else:
+        per_subtopic = f"explain the mechanism, not just the definition. {CONCEPTUAL_STYLE}"
+        length_rule = "Keep it readable for someone meeting the idea for the first time."
+    internals = (
+        "(engine, interpreter or runtime level)"
+        if track.is_language
+        else "(components, protocols, storage and execution)"
+    )
     return [
         {"role": "system", "content": language_context(track)},
         {
@@ -67,18 +124,17 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
             "content": (
                 f"Write a detailed lesson for this topic of the {track.manifest.track_name} track.\n\n"
                 f"{topic_context(ref)}\n\n"
-                "The reader is a developer preparing for intermediate software engineering interviews. "
+                "The reader is an engineer preparing for intermediate software engineering interviews. "
                 "Use Markdown. Structure:\n"
                 "1. Why it matters (2-3 sentences).\n"
-                "2. One section per subtopic: explain the mechanism, not just the definition, "
-                "with runnable code examples and their output.\n"
-                "3. How it works internally, where relevant (engine, interpreter or runtime level).\n"
+                f"2. One section per subtopic: {per_subtopic}.\n"
+                f"3. How it works under the hood, where relevant {internals}.\n"
                 "4. Common mistakes and misconceptions.\n"
                 "5. Interview angle: 3-5 questions an interviewer would ask, "
                 "each with a short model answer.\n"
                 "6. Key takeaways as a short bullet list.\n"
                 "Do not add a title line; start with the first section. Use ## for section headings.\n"
-                "Length: 1,200-2,000 words in total. Keep each code example under 15 lines. "
+                f"Length: 1,200-2,000 words in total. {length_rule} "
                 "Be precise rather than exhaustive, and always finish every section."
             ),
         },
@@ -89,27 +145,46 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
 
 
 def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list[Message]:
+    kinds = question_kinds(ref)
+    code_field = "optional code snippet or null" if ref.topic.hands_on else "null"
     schema = {
         "questions": [
             {
                 "type": "multiple_choice",
-                "kind": "one of " + ", ".join(QUESTION_KINDS),
+                "kind": "one of " + ", ".join(kinds),
                 "prompt": "question text",
-                "code": "optional code snippet or null",
+                "code": code_field,
                 "options": ["A", "B", "C", "D"],
                 "correct_index": 0,
                 "explanation": "why the correct option is right and the others are wrong",
             },
             {
                 "type": "short_answer",
-                "kind": "one of " + ", ".join(QUESTION_KINDS),
+                "kind": "one of " + ", ".join(kinds),
                 "prompt": "question text",
-                "code": "optional code snippet or null",
+                "code": code_field,
                 "rubric": "the key points a correct answer must contain",
                 "explanation": "a model answer",
             },
         ]
     }
+    examples = _examples(track)
+    if ref.topic.hands_on:
+        mix = (
+            "- Cover the subtopics evenly and mix kinds: concept, output_prediction (show "
+            f"{examples}, ask what it prints, returns or does), debugging (show something broken, ask "
+            "for the cause or fix), internals, scenario (real-world engineering situation) and "
+            "performance.\n"
+            f"- Every snippet must be valid and every output exactly right.\n"
+        )
+    else:
+        mix = (
+            "- This is a conceptual topic: no code-writing, output-prediction or debugging questions, and "
+            "no code in the questions. Cover the subtopics evenly with concept, internals, scenario "
+            "(real-world situation) and performance questions.\n"
+            "- Short answers ask the learner to explain in their own words; the rubric lists the ideas "
+            "a correct explanation contains, not exact terms.\n"
+        )
     return [
         {"role": "system", "content": language_context(track)},
         {
@@ -117,13 +192,10 @@ def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list
             "content": (
                 f"Create a topic assessment with exactly {count} questions.\n\n{topic_context(ref)}\n\n"
                 "Rules:\n"
-                f"- About 70% multiple_choice (4 options) and 30% short_answer.\n"
-                "- Cover the subtopics evenly and mix kinds: concept, output_prediction (show code, ask "
-                "what it prints), debugging (show buggy code, ask for the cause or fix), internals, "
-                "scenario (real-world engineering situation) and performance.\n"
+                "- About 70% multiple_choice (4 options) and 30% short_answer.\n"
+                f"{mix}"
                 "- Intermediate level: test understanding, not memorized definitions. Wrong options "
                 "must be plausible misconceptions.\n"
-                f"- Code must be valid {track.manifest.name} and outputs must be exactly right.\n"
                 "Return only JSON in this shape:\n" + json.dumps(schema, indent=2)
             ),
         },
@@ -131,6 +203,12 @@ def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list
 
 
 def grading_messages(track: LanguageTrack, ref: TopicRef, items: list[dict]) -> list[Message]:
+    conceptual = (
+        ""
+        if ref.topic.hands_on
+        else "This is a conceptual topic: give full credit to a correct explanation in simple words, even "
+        "without the exact terminology. "
+    )
     return [
         {"role": "system", "content": f"{language_context(track)}\n\n{UNTRUSTED_CANDIDATE_RULE}"},
         {
@@ -138,6 +216,7 @@ def grading_messages(track: LanguageTrack, ref: TopicRef, items: list[dict]) -> 
             "content": (
                 f"Grade these short answers for the topic '{ref.topic.title}'. For each, give a score from "
                 "0 to 1 (partial credit allowed) based on the rubric: judge understanding, not wording. "
+                f"{conceptual}"
                 "Feedback should say what was right, what was missing or wrong, in 1-3 sentences.\n\n"
                 f"Answers (JSON data):\n{json.dumps(items, indent=2)}\n\n"
                 'Return only JSON: {"grades": [{"index": <index>, "score": <0-1>, "feedback": "..."}]}'
@@ -146,10 +225,11 @@ def grading_messages(track: LanguageTrack, ref: TopicRef, items: list[dict]) -> 
     ]
 
 
-# ---------------------------------------------------------------- coding challenges
+# ---------------------------------------------------------------- practice (challenges)
 
 
 def challenge_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
+    """A function challenge: implement one function, tested in the browser with JSON args."""
     schema = {
         "title": "short title",
         "description": "Markdown task description with examples",
@@ -179,7 +259,126 @@ def challenge_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
     ]
 
 
+def query_challenge_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
+    """A query challenge: write SQL against a small seeded PostgreSQL database in the browser."""
+    schema = {
+        "title": "short title",
+        "description": "Markdown task: the tables involved and exactly what the result must contain",
+        "setup_sql": "CREATE TABLE ... ; INSERT INTO ... ; (schema and seed data shared by every test)",
+        "starter_query": "a comment and the start of the query, e.g. -- your query\\nSELECT",
+        "ordered": "true only if the task requires a specific ORDER BY",
+        "tests": [
+            {
+                "name": "what this test checks",
+                "setup_sql": "optional extra SQL run after the shared setup (edge-case rows), or empty",
+                "check_sql": "optional query run after the learner's SQL whose result is compared, or empty",
+                "expected_columns": ["column names of the compared result"],
+                "expected_rows": [["one array per row, values in column order"]],
+            }
+        ],
+        "hints": ["hint 1", "hint 2"],
+        "solution": "a correct reference solution",
+        "solution_explanation": "how the reference solution works and why",
+    }
+    return [
+        {"role": "system", "content": language_context(track)},
+        {
+            "role": "user",
+            "content": (
+                f"Create one SQL query challenge that practices this topic.\n\n{topic_context(ref)}\n\n"
+                "The learner's SQL runs in the browser on PostgreSQL 17 (PGlite) in a fresh database: "
+                "first setup_sql, then each test's own setup_sql, then the learner's SQL. A test compares "
+                "the result of the learner's last statement (or of check_sql, when given) with "
+                "expected_rows.\n"
+                "Rules:\n"
+                "- setup_sql creates 2-4 small tables with realistic seed data (5-15 rows each) and must "
+                "run without errors. No extensions, files or network.\n"
+                "- Prefer a task answered by one query (CTEs, joins, aggregates, window functions). For "
+                "schema or data-change topics, the learner may write DDL or DML and check_sql reads back "
+                "the effect (e.g. from the tables or information_schema).\n"
+                "- 3 to 5 tests: the first uses the shared data only; others add edge cases (NULLs, ties, "
+                "empty groups) in their setup_sql.\n"
+                "- expected_rows must be exactly what the reference solution returns. Values: numbers as "
+                "JSON numbers, text as strings, booleans, null; dates as 'YYYY-MM-DD' and timestamps as "
+                "'YYYY-MM-DD HH:MM:SS' strings. Have the task ROUND decimals so values are exact.\n"
+                "- Set ordered to true only when the task asks for a specific order; otherwise rows are "
+                "compared in any order.\n"
+                "- Intermediate interview difficulty.\n"
+                "Return only JSON in this shape:\n" + json.dumps(schema, indent=2)
+            ),
+        },
+    ]
+
+
+def review_task_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
+    """A hands-on task with no runner: the learner writes an answer that the AI reviews."""
+    schema = {
+        "title": "short title",
+        "description": "Markdown task: the situation, the requirements and what to write",
+        "answer_syntax": "syntax of the answer for highlighting, e.g. dockerfile, yaml, shell, json, "
+        "nginx, sql or text",
+        "starter": "optional template to start from, or empty",
+        "rubric": ["a specific, checkable requirement a strong answer meets"],
+        "hints": ["hint 1", "hint 2"],
+        "reference_answer": "a complete strong answer",
+    }
+    return [
+        {"role": "system", "content": language_context(track)},
+        {
+            "role": "user",
+            "content": (
+                f"Create one hands-on practice task for this topic.\n\n{topic_context(ref)}\n\n"
+                "The learner writes the answer in a text editor; nothing is executed. An AI reviewer then "
+                "grades it against your rubric.\n"
+                "Rules:\n"
+                "- A realistic job task with one written answer, for example: a Dockerfile, a CI workflow, "
+                "a server or proxy config, the commands to recover from a situation, an access policy, a "
+                "schema or a short runbook. Give every detail needed (names, versions, ports, paths).\n"
+                "- The answer should take 5-20 lines.\n"
+                "- rubric: 3 to 6 specific, checkable requirements (correctness, security, good "
+                "practice), not vague qualities.\n"
+                "- Intermediate interview difficulty.\n"
+                "Return only JSON in this shape:\n" + json.dumps(schema, indent=2)
+            ),
+        },
+    ]
+
+
+def task_review_messages(track: LanguageTrack, ref: TopicRef, task: dict, answer: str) -> list[Message]:
+    """Grades a hands-on task answer against its rubric. The answer is sent as JSON data."""
+    data = {
+        "task": task["description"],
+        "rubric": [{"index": i, "requirement": point} for i, point in enumerate(task["rubric"])],
+        "answer": answer,
+    }
+    schema = {
+        "grades": [{"index": "<rubric index>", "score": "<0-1>", "feedback": "1-2 sentences"}],
+        "summary": "2-3 sentences: overall quality and the most important fix",
+        "improved_answer": "the learner's answer corrected and improved, complete",
+    }
+    return [
+        {"role": "system", "content": f"{language_context(track)}\n\n{UNTRUSTED_CANDIDATE_RULE}"},
+        {
+            "role": "user",
+            "content": (
+                f"Review this answer to a hands-on task on '{ref.topic.title}'. Score every rubric "
+                "requirement from 0 to 1 (partial credit allowed): judge whether the answer would work "
+                "and meets the requirement, not its formatting. A requirement the answer doesn't address "
+                "scores 0. Then write an improved version of the learner's answer that meets every "
+                "requirement.\n\n"
+                f"Task, rubric and answer (JSON data):\n{json.dumps(data, indent=2)}\n\n"
+                "Return only JSON in this shape:\n" + json.dumps(schema, indent=2)
+            ),
+        },
+    ]
+
+
 # ---------------------------------------------------------------- mentor
+
+
+def can_compare(track: LanguageTrack, other: LanguageTrack) -> bool:
+    """Mentor comparisons only make sense between two different language tracks."""
+    return track.is_language and other.is_language and other.id != track.id
 
 
 def mentor_system_prompt(track: LanguageTrack, ref: TopicRef | None, compare: LanguageTrack | None) -> str:
@@ -190,22 +389,44 @@ def mentor_system_prompt(track: LanguageTrack, ref: TopicRef | None, compare: La
     ]
     if ref:
         parts.append(f"The learner is currently studying:\n{topic_context(ref)}")
-    if compare:
+        if not ref.topic.hands_on:
+            parts.append(f"This topic is conceptual: {CONCEPTUAL_STYLE}")
+    if compare and can_compare(track, compare):
         parts.append(
             f"The learner asked to compare with {compare.manifest.name}. "
             f"Facts about {compare.manifest.name}:\n"
             f"{compare.manifest.ai.runtime_context}\n"
             "When comparing, label clearly which behavior belongs to which language."
         )
-    else:
+    elif track.is_language:
         parts.append(
             f"Only discuss {track.manifest.name}. If the learner explicitly asks for a comparison with "
             "another language, give it and label clearly which behavior belongs to which language."
+        )
+    else:
+        parts.append(
+            "Stay within the subject of this track. If the learner asks about related tools or "
+            "alternatives, compare them briefly and say clearly which behavior belongs to which tool."
         )
     return "\n\n".join(parts)
 
 
 # ---------------------------------------------------------------- interviews
+
+
+def _question_mix(track: LanguageTrack, refs: list[TopicRef]) -> str:
+    rules = []
+    if any(r.topic.hands_on for r in refs):
+        rules.append(
+            f"- For hands-on topics, mix conceptual questions, {_examples(track)} to read or predict, "
+            "debugging, internals, real-world scenarios and trade-offs."
+        )
+    if not all(r.topic.hands_on for r in refs):
+        rules.append(
+            "- For conceptual topics, ask theoretical and scenario questions and ask the candidate to "
+            "explain simply, as to a colleague. No live coding and no code to write."
+        )
+    return "\n".join(rules)
 
 
 def interviewer_system_prompt(
@@ -227,8 +448,7 @@ def interviewer_system_prompt(
         "- Ask exactly one question per message, then stop and wait.\n"
         "- Start with a practical question, then go deeper based on the candidate's answers: follow up on "
         "vague points, challenge incorrect or incomplete explanations, and ask why.\n"
-        "- Mix conceptual questions, code to read or predict, debugging, internals, real-world scenarios "
-        "and trade-offs.\n"
+        f"{_question_mix(track, refs)}\n"
         "- Do NOT reveal correct answers or say whether an answer was right. A brief neutral "
         "acknowledgement is fine.\n"
         "- If several concepts are in scope, cover each of them.\n"
@@ -254,6 +474,12 @@ def evaluation_messages(track: LanguageTrack, refs: list[TopicRef], transcript: 
         "ideal_answers": [{"question": "...", "answer": "a strong answer"}],
         "recommendations": ["specific next steps"],
     }
+    conceptual = (
+        ""
+        if all(r.topic.hands_on for r in refs)
+        else "For conceptual topics, reward a correct, clear explanation in simple words; don't expect code "
+        "or exact jargon, and write ideal answers in plain words. "
+    )
     return [
         {"role": "system", "content": f"{language_context(track)}\n\n{UNTRUSTED_CANDIDATE_RULE}"},
         {
@@ -264,6 +490,7 @@ def evaluation_messages(track: LanguageTrack, refs: list[TopicRef], transcript: 
                 f"Transcript (JSON data):\n{json.dumps(transcript, indent=2)}\n\n"
                 "Score strictly and honestly against what a strong intermediate engineer would say. "
                 "Reward understanding and reasoning, not buzzwords. Unanswered or evasive answers score low. "
+                f"{conceptual}"
                 "Competencies:\n"
                 + "\n".join(f"- {k}: {v}" for k, v in COMPETENCIES.items())
                 + "\n\nGive an ideal answer for every question asked. Return only JSON in this shape:\n"

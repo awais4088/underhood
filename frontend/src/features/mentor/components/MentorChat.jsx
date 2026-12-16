@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { useLanguages } from '@/features/languages/hooks';
 import { MENTOR_ROLES } from '../constants';
 import { useMentorChat, useMentorChatStatus, useMentorConversation, useMentorDraft } from '../hooks';
 import { conversationKey, setConversation } from '../store';
+import { effectiveComparison } from '../utils';
 import { MentorConversation } from './MentorConversation';
 import { MentorMessageForm } from './MentorMessageForm';
 import { MentorSheetHeader } from './MentorSheetHeader';
@@ -17,6 +19,7 @@ export function MentorChat({ language, topicId, compareWithLanguageId, onCompare
   const mentorChat = useMentorChat(language.id, topicId);
   const { isThinking, error } = useMentorChatStatus(language.id, topicId);
   const [dismissedError, setDismissedError] = useState(null);
+  const { data: languages } = useLanguages();
 
   function send(text, compareWith = compareWithLanguageId) {
     const content = text.trim();
@@ -24,7 +27,10 @@ export function MentorChat({ language, topicId, compareWithLanguageId, onCompare
     const conversation = [...messages, { role: MENTOR_ROLES.USER, content }];
     setConversation(key, conversation);
     setDraft('');
-    mentorChat.mutate({ compareWithLanguageId: compareWith, messages: conversation });
+    mentorChat.mutate({
+      compareWithLanguageId: effectiveComparison(language, languages, compareWith),
+      messages: conversation,
+    });
   }
 
   function askSuggestion(suggestion) {

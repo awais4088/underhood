@@ -157,6 +157,19 @@ describe('topicNextStep', () => {
     });
   });
 
+  it('leaves out the practice step for a conceptual topic', () => {
+    const conceptual = topicNextStep(concept({ hands_on: false, learned: true, status: 'learned' }));
+    expect(conceptual.steps).toEqual({ read: 'done', quiz: 'current', interview: 'locked' });
+    const locked = topicNextStep(concept({ hands_on: false, unlocked: false }));
+    expect(locked.steps).toEqual({ read: 'current', quiz: 'locked', interview: 'locked' });
+    const passed = topicNextStep(
+      concept({ hands_on: false, assessment_passed: true, status: 'assessment_passed' }),
+    );
+    expect(passed).toMatchObject({ state: 'complete', action: 'start_interview' });
+    expect(Object.keys(passed.steps)).toEqual(['read', 'quiz', 'interview']);
+    expect(topicNextStep(concept({ hands_on: true })).steps.practice).toBe('optional');
+  });
+
   it('continues an unfinished quiz instead of starting a new one', () => {
     const step = topicNextStep(concept({ learned: true }), [
       attempt('in_progress', 7),

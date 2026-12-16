@@ -11,6 +11,7 @@ MAX_INTERVIEW_TOPICS = 6  # concepts in one interview
 MAX_INTERVIEW_ANSWER_CHARS = 6000  # one interview answer
 
 MAX_CHALLENGE_CODE_CHARS = 50_000  # submitted challenge code
+MAX_TASK_ANSWER_CHARS = 12_000  # an answer to an AI-reviewed practice task, as sent to the reviewer
 
 MAX_MENTOR_MESSAGES = 50  # messages accepted in one mentor request
 MAX_MENTOR_MESSAGE_CHARS = 8000  # one mentor message (longer AI replies are truncated)

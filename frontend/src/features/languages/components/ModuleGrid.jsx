@@ -1,10 +1,9 @@
-import { ROADMAP_FILTERS } from '../constants';
-import { groupModulesBySection } from '../utils';
+import { categoryFilters, groupModulesBySection } from '../utils';
 import { ModuleCard } from './ModuleCard';
 
 // Every module of a track as cards, grouped by section (Core, Objects, Algorithms, …) in learning order.
 export function ModuleGrid({ languageId, modules }) {
-  const sections = groupModulesBySection(modules, ROADMAP_FILTERS);
+  const sections = groupModulesBySection(modules, categoryFilters(modules));
   return (
     <section aria-labelledby="modules-heading" className="space-y-3">
       <div>

@@ -9,19 +9,19 @@ describe('scoreTone', () => {
 
   it('uses the default good score when no threshold is given', () => {
     expect(scoreTone(DEFAULT_GOOD_SCORE)).toBe('success');
-    expect(scoreTone(DEFAULT_GOOD_SCORE - 1)).toBe('warning');
-    expect(scoreTone(DEFAULT_GOOD_SCORE - 20)).toBe('warning');
-    expect(scoreTone(DEFAULT_GOOD_SCORE - 21)).toBe('danger');
+    expect(scoreTone(DEFAULT_GOOD_SCORE - 1)).toBe('caution');
+    expect(scoreTone(DEFAULT_GOOD_SCORE - 20)).toBe('caution');
+    expect(scoreTone(DEFAULT_GOOD_SCORE - 21)).toBe('attention');
   });
 
   it('never shows a score below the pass mark as a success', () => {
-    expect(scoreTone(85, 90)).toBe('warning');
+    expect(scoreTone(85, 90)).toBe('caution');
     expect(scoreTone(90, 90)).toBe('success');
-    expect(scoreTone(69, 90)).toBe('danger');
+    expect(scoreTone(69, 90)).toBe('attention');
   });
 
   it('treats 0 as a real score', () => {
-    expect(scoreTone(0)).toBe('danger');
+    expect(scoreTone(0)).toBe('attention');
   });
 });
 

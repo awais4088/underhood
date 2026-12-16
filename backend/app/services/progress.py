@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.content.registry import LanguageTrack, TopicRef
+from app.content.schemas import PracticeFormat
 from app.core.config import Settings
 from app.core.errors import LockedError, NotFoundError
 from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession, TopicProgress
@@ -41,6 +42,7 @@ class ConceptMastery:
     coding: CategoryStats
     status: MasteryStatus
     needs_improvement: list[str] = field(default_factory=list)
+    practice_format: PracticeFormat | None = None  # None: a conceptual topic, without practice
 
 
 @dataclass
@@ -84,6 +86,11 @@ class TrackState:
         if any(c.learned or c.assessment.attempts for c in self.concepts):
             return "in_progress"
         return "not_started"
+
+
+def practice_category_label(track: LanguageTrack) -> str:
+    """What the learner calls the coding category in this track (the API name stays "coding")."""
+    return "coding" if track.is_language else "practice"
 
 
 def compute_unlocks(
@@ -241,7 +248,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         if i_stats.score is not None and i_stats.score < settings.weak_area_threshold:
             weak.append("Low interview score")
         if c_stats.score is not None and c_stats.score < settings.weak_area_threshold:
-            weak.append("Low coding score")
+            weak.append(f"Low {practice_category_label(track)} score")
 
         concepts.append(
             ConceptMastery(
@@ -254,6 +261,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
                 coding=c_stats,
                 status=status,
                 needs_improvement=weak,
+                practice_format=track.topic_practice_format(ref),
             )
         )
 
@@ -264,6 +272,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         recent_attempts=settings.scoring_recent_attempts,
         decay=settings.scoring_recency_decay,
         min_concepts=settings.scoring_min_concepts_per_category,
+        available={"coding": sum(1 for ref in track.topics if ref.topic.hands_on)},
     )
     return TrackState(
         track=track,

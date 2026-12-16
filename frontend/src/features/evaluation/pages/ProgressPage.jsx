@@ -31,8 +31,8 @@ export function ProgressPage() {
           >
             <ProgressCounts language={language} />
           </PageHeader>
-          <TrackScoreSummary evaluation={language.evaluation} />
-          <EvaluationPanel evaluation={language.evaluation} />
+          <TrackScoreSummary language={language} />
+          <EvaluationPanel language={language} />
           <NeedsAttentionList language={language} />
           <InterviewStartStatus languageId={languageId} />
           <TopicScoreTrends

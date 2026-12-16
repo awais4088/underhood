@@ -5,6 +5,7 @@ from app.core.config import Settings
 from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession
 from app.schemas import api
 from app.services.assessments import public_questions
+from app.services.challenges import PRIVATE_FIELDS, REVIEW_FIELD, challenge_format
 from app.services.progress import CategoryStats, ConceptMastery, MasteryStatus, TrackState, topic_scores
 from app.services.scoring import LanguageEvaluation, round_score
 
@@ -45,6 +46,8 @@ def concept(c: ConceptMastery) -> api.ConceptOut:
         level=t.level.value,
         summary=t.summary,
         subtopics=t.subtopics,
+        hands_on=t.hands_on,
+        practice_format=c.practice_format.value if c.practice_format else None,
         module_id=c.ref.module.id,
         module_title=c.ref.module.title,
         index=c.ref.index,
@@ -74,6 +77,7 @@ def evaluation(e: LanguageEvaluation) -> api.EvaluationOut:
                 contribution=round_score(c.contribution),
                 concepts_evaluated=c.concepts_evaluated,
                 attempts=c.attempts,
+                topics_available=c.topics_available,
             )
             for c in e.categories
         ],
@@ -86,6 +90,8 @@ def language_summary(state: TrackState, settings: Settings) -> api.LanguageSumma
     assessment_cat = next(c for c in state.evaluation.categories if c.category == "assessments")
     return api.LanguageSummaryOut(
         id=m.id,
+        kind=m.kind,
+        practice_format=state.track.practice_format.value,
         name=m.name,
         track_name=m.track_name,
         tagline=m.tagline,
@@ -219,9 +225,10 @@ def topic_equivalent(track: LanguageTrack, ref: TopicRef) -> api.TopicEquivalent
 
 
 def challenge(c: ChallengeAttempt) -> api.ChallengeOut:
-    spec = dict(c.challenge)
+    spec = {"format": challenge_format(c).value, **c.challenge}
+    review = spec.pop(REVIEW_FIELD, None)
     if c.status != AttemptStatus.completed:
-        spec["solution_explanation"] = None
+        spec.update(dict.fromkeys(PRIVATE_FIELDS, None))
     return api.ChallengeOut(
         id=c.id,
         language_id=c.language_id,
@@ -232,6 +239,7 @@ def challenge(c: ChallengeAttempt) -> api.ChallengeOut:
         tests_passed=c.tests_passed,
         tests_total=c.tests_total,
         score=c.score,
+        review=review,
         created_at=c.created_at,
         completed_at=c.completed_at,
     )

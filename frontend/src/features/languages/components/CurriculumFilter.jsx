@@ -1,16 +1,11 @@
 import { cn } from '@/lib/utils';
-import { ROADMAP_FILTERS } from '../constants';
 
-// Category filter chips of the curriculum tree. Only filters that match at least one module are shown.
-export function CurriculumFilter({ modules, selectedFilterId, onSelect }) {
-  const presentCategories = new Set(modules.map((module) => module.category));
-  const availableFilters = ROADMAP_FILTERS.filter(
-    (filter) => !filter.categories || filter.categories.some((category) => presentCategories.has(category)),
-  );
-
+// Category filter chips of the curriculum tree. `filters` comes from categoryFilters(modules), so only
+// categories the track uses are offered.
+export function CurriculumFilter({ filters, selectedFilterId, onSelect }) {
   return (
     <div role="group" aria-label="Filter modules by category" className="flex flex-wrap gap-1">
-      {availableFilters.map((filter) => {
+      {filters.map((filter) => {
         const isSelected = filter.id === selectedFilterId;
         return (
           <button

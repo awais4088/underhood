@@ -5,13 +5,17 @@ Two parts:
 - `backend/`: a FastAPI API.
 - `frontend/`: a React + Vite app that calls the API through React Query hooks.
 
-Every programming language is a **track** that is defined entirely by content
-files. The code treats all tracks the same way.
+Every **track** is defined entirely by content files: a programming language
+(`kind: language`) or an engineering skill such as DevOps or databases
+(`kind: skill`). The code treats all tracks the same way; the few differences
+(wording, comparisons, the practice format) come from the track's `kind`,
+its `editor.runner` and each topic's `hands_on` flag. The content folder is still
+`content/languages/` and the API paths still say `/api/languages/...` for every track.
 
 Related docs:
 
 - [SCORING.md](SCORING.md): how scores are calculated.
-- [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md): how to add a track.
+- [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md): how to add a track (language or skill).
 
 ## Backend
 
@@ -105,30 +109,56 @@ Errors are converted to HTTP responses in `main.py`:
   string values, and those prompts tell the AI to treat it as data and ignore any
   instructions inside it.
 
-### How tracks stay language-agnostic
+### Practice formats
+
+Practice exercises are `ChallengeAttempt` rows with the same lifecycle (in progress,
+completed, abandoned) whatever their format. The format (`PracticeFormat` in
+`content/schemas.py`) is stored on every challenge as `format`:
+
+| Format | When | How it is scored |
+|---|---|---|
+| `function` | `editor.runner` is a function runner (JavaScript, Python) | Tests run in the browser; the client reports tests passed |
+| `query` | `editor.runner` is in `QUERY_RUNNERS` (the PGlite SQL runner) | SQL tests run in the browser against a fresh PostgreSQL; the client reports tests passed |
+| `review` | `editor.runner` is null, or a topic sets `practice: review` | The AI grades the answer against the hidden rubric on submit (`task_review_messages`, `parse_task_review`); server-side score |
+
+Only hands-on topics (`hands_on: true`) have practice; starting one on a conceptual
+topic is a 422. A review is stored inside the challenge JSON (`challenge["review"]`) and
+returned as `review` in `ChallengeOut`, so no table changed. Hidden fields
+(`solution`, `solution_explanation`, `rubric`, `reference_answer`) are removed until the
+attempt is completed.
+
+### How tracks stay track-agnostic
 
 - **Content:** each track's knowledge lives in `content/languages/<id>/`.
   `language.yaml` holds the AI's expertise, runtime facts, conventions and
   "never confuse" rules. `curriculum.yaml` holds the modules, topics and
   subtopics.
 - **Prompts:** every prompt is built from that content. The mentor, interviewer
-  and graders are language-specific because of the content, not because of code.
-- **Scoring:** scores are always calculated per language. Interviews only include
+  and graders are track-specific because of the content, not because of code.
+  Skill tracks are worded as "the <track> track" (tools, commands, configuration)
+  rather than a language; conceptual topics get plain-language lessons, quizzes
+  without code questions, and interviews without live coding.
+- **Scoring:** scores are always calculated per track. Interviews only include
   topics from the same track. A mentor comparison with another language happens
-  only when the request asks for it (`compare_with`).
+  only when the request asks for it (`compare_with`), and only between two
+  language tracks (otherwise 422).
 - **Aligned sections:** OOP and DSA modules use the same module and topic ids
-  in every language, so the same concept can be compared across tracks.
+  in every language track, so the same concept can be compared across them
+  (`registry.equivalents`; skill tracks have none).
 - **Tests enforce it:** `tests/test_content.py` fails if backend code names a
-  language (any registered language's id, name or editor file extension, as an
-  identifier or string literal), if tracks are not at parity in breadth, or if
-  the OOP and DSA sections don't line up.
+  track (any registered track's id, name or editor file extension, as an
+  identifier or string literal), if language tracks are not at parity in breadth, or if
+  the OOP and DSA sections don't line up. The content schema's own vocabulary
+  (category values, `QUERY_RUNNERS`) in `app/content/schemas.py` is exempt: a
+  skill track's file extension can equal a category name (`.sql`, category `sql`).
 
 ### Where to change what
 
 | To change… | Edit |
 |---|---|
 | A track's topics, order or module prerequisites | `content/languages/<id>/curriculum.yaml` |
-| How the AI talks about a language | `content/languages/<id>/language.yaml` (`ai:`) |
+| How the AI talks about a track | `content/languages/<id>/language.yaml` (`ai:`) |
+| Whether a topic has practice and code questions | `hands_on` (and optional `practice: review`) on the topic in `curriculum.yaml` |
 | A lesson by hand | Add `content/languages/<id>/lessons/<topic-id>.md` |
 | Thresholds, weights, question counts | `backend/.env` (all settings are in `app/core/config.py`) |
 | The AI provider or model | `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `backend/.env` |
@@ -171,7 +201,7 @@ backend/
       lessons.py          hand-written or AI lessons (cached, regenerate on request)
       attempts.py         abandoning rules shared by assessments and challenges
       assessments.py      generate, grade, abandon, list
-      challenges.py       generate, record results, abandon, list
+      challenges.py       practice: generate per format, record results or AI review, abandon, list
       interviews.py       interview flow and evaluation, history
       mentor.py           language-aware mentor replies
     schemas/
@@ -190,11 +220,12 @@ backend/
     test_attempt_lifecycle.py  abandoning, failed starts, concurrent requests
     test_ai_replies.py    malformed AI replies are rejected or coerced, never stored broken
     test_ai_client.py     JSON extraction, retries, malformed provider responses
-    test_prompts.py       candidate text is sent as data
+    test_prompts.py       candidate text is sent as data; wording per track kind and hands-on/conceptual topics
+    test_tracks.py        skill tracks, practice formats (query, AI-reviewed tasks), hands-on rules, practice scoring
     test_scoring.py       scoring formulas
     test_scoring_rules.py pass check, removed topics, readiness bands
     test_unlocks.py       module prerequisites and unlock rules
-    test_content.py       real curriculum: validity, parity, aligned oop/dsa; no hardcoded languages
+    test_content.py       real curriculum: validity, language parity, aligned oop/dsa, skill minimums; no hardcoded tracks
 ```
 
 ### Checks

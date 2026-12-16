@@ -28,7 +28,8 @@ export function HowItWorksButton() {
         <SheetHeader className="pr-10">
           <SheetTitle className="text-lg">How Underhood works</SheetTitle>
           <SheetDescription>
-            Each language track is a complete course, scored on its own. Every topic follows the same steps.
+            Each track (a programming language or an engineering skill) is a complete course, scored on its
+            own. Every topic follows the same steps.
           </SheetDescription>
         </SheetHeader>
         <div className="px-4 pb-6">

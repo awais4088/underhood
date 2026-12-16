@@ -1,0 +1,1619 @@
+modules:
+  - id: linux-shell-essentials
+    title: Linux and Shell Essentials for Deployment
+    category: foundations
+    description: The Linux knowledge every deploy touches - processes and signals, users and
+      permissions, environment variables, systemd services, logs, SSH and the commands used to
+      inspect a running server.
+    prerequisites: []
+    topics:
+      - id: linux-filesystem-commands
+        title: Filesystem Layout and Everyday Commands
+        level: beginner
+        hands_on: true
+        summary: Navigating a server confidently - the Filesystem Hierarchy Standard, files and links,
+          and the core commands for finding, reading and filtering text.
+        subtopics:
+          - FHS directories that matter for deploys - /etc, /var/log, /var/lib, /opt, /usr/local, /tmp, /home
+          - Everything is a file - inodes, hard links vs symbolic links (ln -s) and file descriptors
+          - Reading and searching - cat, less, head, tail -f, grep -r, find, wc
+          - Pipes, redirection (>, >>, 2>&1, /dev/null) and composing commands with xargs
+          - Text processing for logs - cut, sort, uniq -c, awk and sed basics
+          - Disk usage with df -h and du -sh, and archives with tar and gzip
+      - id: linux-processes-signals
+        title: Processes, Signals and Job Control
+        level: intermediate
+        hands_on: true
+        summary: How Linux processes are created, observed and stopped, and why signal handling decides
+          whether an application shuts down gracefully during a deploy.
+        subtopics:
+          - fork/exec, PIDs, parent PIDs and the process tree (ps aux, ps -ef, pstree)
+          - Signals - SIGTERM vs SIGKILL vs SIGINT vs SIGHUP, kill and pkill, and which signals can be caught
+          - Graceful shutdown - handling SIGTERM, draining in-flight requests and exit codes
+          - Zombie and orphan processes and the role of PID 1 in reaping children
+          - Foreground and background jobs, nohup, and why long-running services belong under a supervisor
+          - Inspecting resource usage with top/htop, free -m, vmstat and the OOM killer
+      - id: linux-users-permissions
+        title: Users, Groups and File Permissions
+        level: beginner
+        hands_on: true
+        summary: The Unix permission model and how to run services with the least privilege they need.
+        subtopics:
+          - Users, groups, UID/GID, /etc/passwd and /etc/group, and system vs login users
+          - rwx permissions, octal notation (644, 755, 600) and chmod/chown/chgrp
+          - umask and default permissions for new files
+          - setuid, setgid and the sticky bit (/tmp) and why they matter for security
+          - sudo, /etc/sudoers and why services should not run as root
+          - Permission denied debugging - ownership, parent directory execute bit and namei -l
+      - id: linux-shell-env-scripting
+        title: Environment Variables and Shell Scripting
+        level: intermediate
+        hands_on: true
+        summary: How environment variables flow into processes and how to write deploy scripts in bash
+          that fail loudly instead of silently.
+        subtopics:
+          - Shell vs environment variables, export, env and printenv, and inheritance by child processes
+          - PATH resolution, which/command -v and login vs non-login shell startup files (.bashrc, .profile)
+          - Quoting rules, variable expansion, command substitution and exit codes ($?)
+          - Safer scripts - set -euo pipefail, trap for cleanup and checking command results
+          - Conditionals, loops and functions in bash, and when to switch to a real language
+          - Scheduling with cron and crontab syntax, and the minimal environment cron jobs run with
+      - id: linux-systemd-logs
+        title: systemd Services and Logs
+        level: intermediate
+        hands_on: true
+        summary: Running an application as a managed service with systemd and finding out why it failed
+          from its logs.
+        subtopics:
+          - systemd as PID 1 and units - service, socket and timer units
+          - Writing a service unit - ExecStart, User, WorkingDirectory, Environment/EnvironmentFile, Restart=on-failure
+          - systemctl start/stop/restart/reload/enable/status and daemon-reload after editing units
+          - journalctl -u, -f, --since and -p for filtering logs, and log persistence
+          - Traditional logs under /var/log, logrotate and why apps should log to stdout/stderr
+          - Ordering and dependencies with After= and Wants=, and systemd timers as a cron alternative
+      - id: linux-ssh-remote-access
+        title: SSH and Remote Server Access
+        level: beginner
+        hands_on: true
+        summary: How SSH authenticates and secures sessions, and the habits for accessing and copying to
+          servers safely.
+        subtopics:
+          - Key pairs, ssh-keygen (ed25519), authorized_keys and known_hosts host key verification
+          - ~/.ssh/config hosts, IdentityFile and ProxyJump through a bastion host
+          - Copying files with scp and rsync and running remote commands
+          - Port forwarding - local (-L) and remote (-R) tunnels, e.g. reaching a private database
+          - Hardening sshd - disable password and root login, and alternatives like AWS Systems Manager Session Manager
+          - ssh-agent and agent forwarding risks
+
+  - id: networking-for-deployment
+    title: Networking for Deployment
+    category: networking
+    description: The networking every deployed service depends on - TCP/IP, addressing and CIDR, DNS,
+      HTTP, TLS, proxies and load balancers - and the tools to debug them.
+    prerequisites: []
+    topics:
+      - id: net-tcp-ip-model
+        title: The TCP/IP Model, TCP and UDP
+        level: beginner
+        summary: How data moves between hosts through the network layers, and how TCP gives reliable
+          connections on top of unreliable IP.
+        subtopics:
+          - OSI vs TCP/IP layers and where Ethernet, IP, TCP/UDP and HTTP sit (and what L4 vs L7 means)
+          - IP packets, routing, the default gateway and TTL
+          - TCP three-way handshake, sequence numbers, retransmission and connection teardown (FIN, RST, TIME_WAIT)
+          - UDP as connectionless datagrams and where it is used (DNS, QUIC, video)
+          - Ports and sockets - a connection as the 4-tuple, well-known ports and the ephemeral port range
+          - Listening on 0.0.0.0 vs 127.0.0.1 and why a service is unreachable from outside a container or VM
+      - id: net-ip-addressing-cidr
+        title: IP Addressing, CIDR and Subnetting
+        level: beginner
+        hands_on: true
+        summary: Reading and designing IPv4 address ranges with CIDR notation, the skill behind every
+          VPC and firewall rule.
+        subtopics:
+          - IPv4 addresses, binary octets and subnet masks
+          - CIDR notation and computing the address count of /16, /24, /28 and /32
+          - Private ranges (RFC 1918 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) vs public addresses
+          - Splitting a range into non-overlapping subnets and why overlapping CIDRs break peering
+          - NAT - how private hosts reach the internet through a translated public address
+          - IPv6 basics - 128-bit addresses, no NAT by design and dual-stack
+      - id: net-dns
+        title: DNS Resolution and Records
+        level: intermediate
+        hands_on: true
+        summary: How a name becomes an IP address, which records exist, and why DNS changes are not
+          instant.
+        subtopics:
+          - Recursive resolvers vs authoritative name servers and the root and TLD hierarchy
+          - Record types - A, AAAA, CNAME, MX, TXT, NS, SOA, CAA, and the rule that a CNAME cannot sit at the zone apex
+          - TTLs, caching at every layer and lowering TTLs before a migration
+          - Inspecting resolution with dig (+trace, +short) and nslookup, and /etc/hosts and /etc/resolv.conf
+          - DNS-based failover and load distribution and their limits
+          - Domain registration vs DNS hosting and delegating a zone with NS records
+      - id: net-http
+        title: HTTP for Operators
+        level: intermediate
+        hands_on: true
+        summary: The HTTP semantics that matter when deploying and debugging services, from status codes
+          to protocol versions.
+        subtopics:
+          - Request/response anatomy - method, path, headers, body, and inspecting it with curl -v and curl -I
+          - Status code classes and the ones seen in ops - 301/302, 400, 401 vs 403, 404, 429, 500, 502, 503, 504
+          - Keep-alive connections, timeouts and what a 502 vs 504 from a proxy tells you
+          - HTTP/1.1 vs HTTP/2 multiplexing vs HTTP/3 over QUIC (UDP)
+          - Caching headers - Cache-Control, ETag and how CDNs use them
+          - CORS at a high level and why it is enforced by browsers, not servers
+      - id: net-tls-https
+        title: TLS and HTTPS
+        level: intermediate
+        hands_on: true
+        summary: How TLS authenticates servers and encrypts traffic, and what operators need to know about
+          certificates.
+        subtopics:
+          - What TLS provides - confidentiality, integrity and server authentication
+          - The TLS 1.3 handshake - key exchange, certificate verification and 1-RTT
+          - Certificate chains, root and intermediate CAs and why a missing intermediate breaks some clients
+          - SNI for multiple certificates on one IP, and wildcard and SAN certificates
+          - TLS termination at a load balancer vs end-to-end encryption, and mutual TLS
+          - Inspecting certificates with openssl s_client and curl, and redirecting HTTP to HTTPS with HSTS
+      - id: net-proxies-load-balancing
+        title: Proxies, Reverse Proxies and Load Balancing
+        level: intermediate
+        hands_on: true
+        summary: How traffic is routed to application servers through reverse proxies and load
+          balancers, and how to configure the common ones.
+        subtopics:
+          - Forward proxy vs reverse proxy and what nginx does in front of an app server
+          - A basic nginx reverse-proxy config - server blocks, proxy_pass and upstreams
+          - Layer 4 vs layer 7 load balancing and algorithms (round robin, least connections, hashing)
+          - Health checks and removing unhealthy backends
+          - Preserving client information - X-Forwarded-For, X-Forwarded-Proto and the PROXY protocol
+          - Sticky sessions and why stateless services make them unnecessary
+      - id: net-troubleshooting
+        title: Network Troubleshooting Tools
+        level: intermediate
+        hands_on: true
+        summary: A systematic, layer-by-layer approach to "it cannot connect" using standard Linux tools.
+        subtopics:
+          - Working up the layers - DNS, routing, port reachability, TLS, then HTTP
+          - ping, traceroute/mtr and their limits when ICMP is blocked
+          - Checking listening sockets and owning processes with ss -tlnp and lsof -i
+          - Testing ports with nc and curl, and connection refused vs timeout as different signals
+          - Firewalls on the host (iptables/nftables, ufw) vs cloud firewalls
+          - Capturing traffic with tcpdump for hard cases
+
+  - id: git-internals
+    title: Git Internals and the Data Model
+    category: version-control
+    description: How Git actually stores history - content-addressed objects, trees, commits, refs,
+      HEAD and the index - so that every command afterwards makes sense.
+    prerequisites: []
+    topics:
+      - id: git-objects-content-addressing
+        title: Blobs, Trees and Commits as Content-Addressed Objects
+        level: intermediate
+        hands_on: true
+        summary: How Git stores file contents, directories and snapshots as immutable objects named by the
+          hash of their content.
+        subtopics:
+          - The object database under .git/objects and the four object types - blob, tree, commit, annotated tag
+          - How an object id is computed - a header ("blob <size>" plus a NUL byte) and the content hashed with SHA-1, then zlib-compressed
+          - Blobs store content only, so identical files share one blob regardless of name
+          - Trees map names and modes (100644, 100755, 040000, 120000, 160000) to blobs and subtrees
+          - Commits store a tree, parent ids, author, committer and message - a snapshot, not a diff
+          - Exploring objects with git cat-file -p/-t, git hash-object and git ls-tree
+      - id: git-commit-graph-refs
+        title: The Commit Graph, Refs and HEAD
+        level: intermediate
+        hands_on: true
+        summary: How history forms a directed acyclic graph and how branches, tags and HEAD are just
+          pointers into it.
+        subtopics:
+          - Parent links forming a DAG, merge commits with two parents and root commits with none
+          - Branches as files under .git/refs/heads containing a commit id, and packed-refs
+          - HEAD as a symbolic ref to a branch, and detached HEAD when it points at a commit
+          - Lightweight vs annotated tags and remote-tracking refs (refs/remotes/origin/main)
+          - Revision syntax - HEAD~2, HEAD^2, main..feature, A...B and git rev-parse
+          - Why rewriting a commit changes its id and every descendant's id
+      - id: git-index-three-trees
+        title: The Index and the Three Trees
+        level: intermediate
+        hands_on: true
+        summary: The roles of the working tree, the index (staging area) and HEAD, which explain the
+          behavior of add, commit, diff, restore and reset.
+        subtopics:
+          - Working tree vs index vs HEAD and what git status compares
+          - The .git/index file - staged blob ids plus cached stat data, and git ls-files --stage
+          - What git add and git commit do at the object level (write blobs, build trees, create a commit, move the branch)
+          - git diff vs git diff --staged vs git diff HEAD
+          - Partial staging with git add -p
+      - id: git-packfiles-maintenance
+        title: Packfiles, Garbage Collection and Repository Size
+        level: advanced
+        summary: How Git keeps repositories small with delta-compressed packfiles, when objects are
+          deleted, and how the transfer protocol uses packs.
+        subtopics:
+          - Loose objects vs packfiles with delta compression and .idx index files
+          - git gc, git maintenance and git count-objects -v
+          - Reachability, unreachable objects, reflog-protected objects and when objects really disappear
+          - Fetch and push negotiating and sending packfiles
+          - Why committed secrets or large binaries stay in history and need rewriting tools (git filter-repo) plus credential rotation
+          - SHA-1 vs SHA-256 object formats and collision-detection hardening
+
+  - id: git-everyday-workflow
+    title: Everyday Git Workflow
+    category: version-control
+    description: The daily commands done well - configuring, committing, inspecting history, branching,
+      syncing with remotes, merging, rebasing and resolving conflicts.
+    topics:
+      - id: git-setup-commits
+        title: Configuration, Staging and Good Commits
+        level: beginner
+        hands_on: true
+        summary: Setting Git up correctly and creating small, well-described commits that reviewers and
+          future debuggers can use.
+        subtopics:
+          - git config levels (system, global, local), user.name/user.email and init.defaultBranch
+          - git init vs git clone and what lands in .git
+          - The status/add/commit loop and atomic commits
+          - Commit message conventions - imperative subject, body explaining why, Conventional Commits
+          - .gitignore patterns, negation, global excludes and why ignoring an already tracked file needs git rm --cached
+          - .gitattributes for line endings (text=auto, eol) and marking binaries
+      - id: git-inspecting-history
+        title: Inspecting History
+        level: beginner
+        hands_on: true
+        summary: Answering "what changed, when, by whom and why" with Git's history tools.
+        subtopics:
+          - git log with --oneline, --graph, --all, -p, --stat and --author/--since filters
+          - git show for a commit or a file at a revision (git show HEAD~3:path)
+          - git diff between commits, branches and paths
+          - git blame and ignoring formatting commits with --ignore-rev
+          - Searching history with git log -S/-G (pickaxe) and git grep
+      - id: git-branches
+        title: Branches and Switching
+        level: beginner
+        hands_on: true
+        summary: Creating, switching and cleaning up branches, and understanding why branches in Git are
+          cheap.
+        subtopics:
+          - Creating and switching with git switch -c and git checkout -b
+          - Listing and deleting branches - git branch -v, -a, -d vs -D, and --merged
+          - What happens to uncommitted changes when switching branches
+          - Detached HEAD, how to get into it and how to keep work made there
+          - git restore for discarding working-tree or staged changes
+      - id: git-remotes-sync
+        title: Remotes, Fetching, Pulling and Pushing
+        level: beginner
+        hands_on: true
+        summary: How local and remote repositories stay in sync, and what fetch, pull and push actually
+          do to refs.
+        subtopics:
+          - Remotes, origin and upstream, and git remote -v/add/set-url
+          - Remote-tracking branches and upstream tracking (git push -u, git branch -vv)
+          - git fetch vs git pull, and pull with merge vs rebase (pull.rebase, --ff-only)
+          - Rejected non-fast-forward pushes and why
+          - --force vs --force-with-lease and when force pushing is acceptable
+          - HTTPS with tokens vs SSH authentication to a Git host
+      - id: git-merging-conflicts
+        title: Merging and Resolving Conflicts
+        level: intermediate
+        hands_on: true
+        summary: How Git merges histories using a merge base, the difference between fast-forward and
+          three-way merges, and how to resolve conflicts safely.
+        subtopics:
+          - Fast-forward vs three-way merge, the merge base (git merge-base) and --no-ff
+          - The ort merge strategy and strategy options like -X ours/theirs vs the ours strategy
+          - Conflict markers, ours vs theirs, and the diff3/zdiff3 conflict style
+          - Resolving with git status, editing, git add and git merge --continue, or git merge --abort
+          - Tools that help - git mergetool, git checkout --ours/--theirs and git rerere
+          - Reducing conflicts with small, short-lived branches and frequent integration
+      - id: git-rebase
+        title: Rebasing and Merge vs Rebase
+        level: intermediate
+        hands_on: true
+        summary: What rebase does to commits, how to use it to keep a clean history, and when merging is
+          the better choice.
+        subtopics:
+          - Rebase as replaying commits onto a new base, creating new commit ids
+          - git rebase main, resolving conflicts per commit and --continue/--skip/--abort
+          - git rebase --onto for moving a range of commits to another base
+          - Merge vs rebase trade-offs - true history vs linear history, and bisectability
+          - The golden rule - do not rebase commits others have based work on
+          - Squash, rebase and merge-commit options in pull requests and their effect on main's history
+
+  - id: git-history-recovery
+    title: Rewriting History, Undoing Changes and Recovery
+    category: version-control
+    description: The commands interviewers use to test real Git fluency - amend, interactive rebase,
+      reset vs revert, reflog, cherry-pick, stash, bisect and hooks - and how to recover from mistakes.
+    topics:
+      - id: git-amend-interactive-rebase
+        title: Amend and Interactive Rebase
+        level: intermediate
+        hands_on: true
+        summary: Cleaning up local commits before sharing them by amending, reordering, squashing and
+          editing commits.
+        subtopics:
+          - git commit --amend for message or content fixes and why it creates a new commit
+          - git rebase -i actions - pick, reword, edit, squash, fixup, drop and reordering lines
+          - git commit --fixup with git rebase -i --autosquash
+          - Splitting a commit with edit, git reset HEAD~ and re-committing
+          - Rewriting only unpublished commits, and force-with-lease when a feature branch must be updated
+      - id: git-reset-revert-restore
+        title: Reset vs Revert vs Restore
+        level: intermediate
+        hands_on: true
+        summary: The three ways to undo in Git, what each changes, and which is safe on shared branches.
+        subtopics:
+          - git reset --soft vs --mixed (default) vs --hard in terms of branch pointer, index and working tree
+          - git reset to unstage vs moving a branch back by N commits
+          - git revert creating an inverse commit, and reverting a merge with -m 1
+          - Why revert is the right tool on main and shared branches and reset is for local history
+          - git restore (--staged, --source) for files without moving branches
+          - Danger of --hard on uncommitted work, which the reflog cannot recover
+      - id: git-reflog-recovery
+        title: The Reflog and Disaster Recovery
+        level: intermediate
+        hands_on: true
+        summary: Recovering "lost" commits and branches after a bad reset, rebase or deletion using the
+          reflog and Git's object database.
+        subtopics:
+          - What the reflog records (HEAD and per-branch movements) and that it is local only
+          - git reflog, HEAD@{n} syntax and restoring with git reset or git branch <name> <sha>
+          - Recovering a deleted branch and undoing a bad rebase (ORIG_HEAD)
+          - Reflog expiry defaults (90 days reachable, 30 days unreachable) and git fsck --lost-found
+          - Recovering from a bad force push using a teammate's clone or the host's activity log
+      - id: git-cherry-pick-stash
+        title: Cherry-pick and Stash
+        level: intermediate
+        hands_on: true
+        summary: Moving individual commits between branches and parking unfinished work.
+        subtopics:
+          - git cherry-pick for hotfix backports, ranges (A..B) and -x to record the source
+          - Cherry-pick conflicts and duplicated changes when branches later merge
+          - git stash push -m, pop vs apply, list, drop and stashing untracked files (-u)
+          - git stash branch and stash conflicts
+          - git worktree as an alternative to stashing for parallel work
+      - id: git-bisect
+        title: Finding Regressions with Bisect
+        level: intermediate
+        hands_on: true
+        summary: Binary-searching history to find the commit that introduced a bug, manually or with a
+          test script.
+        subtopics:
+          - git bisect start, good, bad, reset and the log2(n) number of steps
+          - Automating with git bisect run and exit codes (125 to skip)
+          - Why small, buildable commits make bisect useful
+          - Bisecting across merges and with --first-parent
+      - id: git-hooks
+        title: Git Hooks and Local Automation
+        level: intermediate
+        hands_on: true
+        summary: Running checks automatically at commit and push time, and why client-side hooks cannot
+          replace server-side enforcement.
+        subtopics:
+          - Hook types - pre-commit, commit-msg, pre-push, post-merge and server-side pre-receive
+          - Where hooks live (.git/hooks, core.hooksPath) and why they are not cloned
+          - Hook managers - the pre-commit framework, Husky and lint-staged
+          - Typical checks - formatting, linting, secret scanning and commit message format
+          - Bypassing with --no-verify and why CI and branch protection must enforce the same rules
+
+  - id: github-collaboration
+    title: Collaboration on GitHub
+    category: version-control
+    description: How teams work together on GitHub - pull requests, code review, branch protection,
+      branching workflows, repository strategy and versioned releases.
+    topics:
+      - id: github-pull-requests
+        title: Pull Requests, Issues and Projects
+        level: beginner
+        summary: The pull request lifecycle and how issues and projects tie work to code.
+        subtopics:
+          - Branch, push, open a PR, review, update, merge - and draft PRs
+          - Forks vs branches in the same repository and the fork-and-PR model in open source
+          - Merge options - merge commit, squash and merge, rebase and merge
+          - "Linking issues with closing keywords (Closes #123), labels, milestones and assignees"
+          - GitHub Projects boards at a high level and PR templates
+          - The gh CLI for creating and checking out PRs
+      - id: github-code-review
+        title: Code Review Practice
+        level: intermediate
+        summary: Giving and receiving reviews that catch real problems without blocking the team.
+        subtopics:
+          - What reviewers look for - correctness, tests, security, operability and readability
+          - Small PRs, clear descriptions and self-review before requesting review
+          - Writing actionable, kind comments and distinguishing blocking issues from nits
+          - Automating style feedback with linters and formatters so humans review design
+          - Review turnaround as a team metric and handling disagreements
+      - id: github-branch-protection
+        title: Branch Protection, Rulesets and CODEOWNERS
+        level: intermediate
+        hands_on: true
+        summary: Enforcing quality gates on important branches so nothing reaches main without review and
+          passing checks.
+        subtopics:
+          - Classic branch protection vs repository and organization rulesets
+          - Required pull request reviews, dismissing stale approvals and required status checks
+          - Requiring linear history, signed commits and blocking force pushes and deletions
+          - The CODEOWNERS file - syntax, required code owner review and ownership by path
+          - Merge queues for keeping main green under high PR volume
+          - Admin bypass and audit considerations
+      - id: github-branching-workflows
+        title: Branching Workflows - GitFlow, GitHub Flow and Trunk-Based
+        level: intermediate
+        summary: The main team branching models, their release assumptions and why most teams that deploy
+          continuously choose trunk-based development.
+        subtopics:
+          - GitFlow - develop, feature, release and hotfix branches and the versioned-release context it was designed for
+          - GitHub flow - short-lived branches off main and deploy after merge
+          - Trunk-based development - very short-lived branches or direct commits, feature flags and continuous integration
+          - Release branches and backporting fixes for supported versions
+          - Choosing a model based on release cadence, team size and deployment automation
+      - id: github-monorepos
+        title: Monorepos and Large Repositories
+        level: advanced
+        summary: Trade-offs between monorepos and polyrepos and the Git features that keep large
+          repositories workable.
+        subtopics:
+          - Monorepo vs polyrepo - atomic cross-project changes vs independent ownership and releases
+          - Path-filtered CI so only affected projects build and test
+          - Build tools for monorepos (Nx, Turborepo, Bazel) at a high level
+          - Partial clone (--filter=blob:none), shallow clone (--depth) and sparse-checkout
+          - Git LFS for large binaries and submodules vs subtrees for shared code
+      - id: semver-releases
+        title: Semantic Versioning, Tags and Releases
+        level: beginner
+        summary: Versioning software so consumers know what changed, and publishing releases from tags.
+        subtopics:
+          - SemVer MAJOR.MINOR.PATCH rules, pre-release identifiers and 0.x versions
+          - Annotated tags, pushing tags (git push origin v1.2.0) and moving tags as an anti-pattern
+          - GitHub Releases, release notes generation and attaching artifacts
+          - Changelogs and Conventional Commits driving automated versioning (semantic-release, release-please)
+          - Versioning deployable services vs libraries - commit SHAs, CalVer and image tags
+
+  - id: docker-fundamentals
+    title: Containers and Docker Fundamentals
+    category: containers
+    description: What a container really is on Linux, how Docker is put together, and how images,
+      layers, registries and the container lifecycle work.
+    prerequisites: []
+    topics:
+      - id: docker-containers-vs-vms
+        title: Containers vs Virtual Machines
+        level: beginner
+        summary: Why containers start in milliseconds and share a kernel while VMs virtualize hardware,
+          and what that means for isolation, density and portability.
+        subtopics:
+          - Hypervisors and guest kernels vs processes sharing the host kernel
+          - Startup time, image size and density trade-offs
+          - Isolation strength and why multi-tenant platforms add sandboxes or micro-VMs (gVisor, Firecracker)
+          - Running Linux containers on macOS and Windows through a Linux VM (Docker Desktop)
+          - The problems containers solve - "works on my machine", dependency isolation, immutable artifacts
+      - id: docker-namespaces-cgroups
+        title: Namespaces, cgroups and Union Filesystems
+        level: advanced
+        summary: The Linux kernel features a container is built from, and how they explain container
+          behavior in production.
+        subtopics:
+          - Namespaces - pid, net, mnt, uts, ipc, user and cgroup - and what each isolates
+          - cgroups (v2) limiting and accounting CPU, memory and PIDs, and OOM kills at the memory limit
+          - Union/overlay filesystems - read-only lower layers plus a writable upper layer (overlay2)
+          - Capabilities, seccomp profiles and why --privileged is dangerous
+          - Seeing it from the host - a container's processes in ps, nsenter and /sys/fs/cgroup
+      - id: docker-architecture-oci
+        title: Docker Architecture and the OCI Standards
+        level: intermediate
+        summary: The pieces between the docker command and a running process, and the open standards that
+          let other tools run the same images.
+        subtopics:
+          - Docker CLI, the dockerd daemon and its API socket
+          - containerd and runc (with containerd-shim) and what each does
+          - OCI image spec, runtime spec and distribution spec
+          - Alternatives - Podman (daemonless, rootless), Buildah, and containerd/CRI-O under Kubernetes
+          - Why access to /var/run/docker.sock is equivalent to root on the host
+      - id: docker-images-layers
+        title: Images, Layers and Content Addressing
+        level: intermediate
+        hands_on: true
+        summary: What an image is made of, how layers are shared and cached, and how to inspect them.
+        subtopics:
+          - An image as a manifest, a config and an ordered list of layer tarballs identified by digests
+          - How each filesystem-changing Dockerfile instruction produces a layer
+          - Layer sharing between images and on pull, and copy-on-write in the container layer
+          - Why deleting a file in a later layer does not shrink the image
+          - Inspecting with docker image inspect, docker history and tools like dive
+          - Multi-platform images and manifest lists (linux/amd64 vs linux/arm64)
+      - id: docker-registries-tags
+        title: Registries, Tags and Digests
+        level: beginner
+        hands_on: true
+        summary: How images are named, stored and distributed, and why production deploys should pin
+          immutable references.
+        subtopics:
+          - Image references - registry/namespace/repository:tag@digest and the implicit docker.io and latest
+          - Tags are mutable pointers, digests are immutable - pinning by digest for reproducible deploys
+          - docker login, push and pull against Docker Hub, GHCR and Amazon ECR
+          - Tagging strategies - git SHA, semver and why latest is a poor deploy tag
+          - Docker Hub pull rate limits and pull-through caches
+          - Private registries, immutable tags and retention/lifecycle policies
+      - id: docker-container-lifecycle
+        title: Running and Managing Containers
+        level: beginner
+        hands_on: true
+        summary: The everyday commands for running containers and the lifecycle a container goes through.
+        subtopics:
+          - docker run flags - -d, --name, -p, -e/--env-file, --rm, -v and --restart policies
+          - Container states - created, running, paused, exited - and docker ps -a
+          - docker stop sending SIGTERM then SIGKILL after a timeout, vs docker kill
+          - The PID 1 problem - exec-form CMD, signal forwarding and --init (tini)
+          - docker exec, docker logs -f and docker cp
+          - Resource limits - --memory, --cpus - and cleanup with docker system prune
+
+  - id: docker-images-compose
+    title: Dockerfiles, Docker Compose and Container Operations
+    category: containers
+    description: Building small, secure, cache-friendly images, running multi-container apps with
+      Compose, and debugging and securing containers.
+    topics:
+      - id: docker-dockerfile-instructions
+        title: Dockerfile Instructions
+        level: beginner
+        hands_on: true
+        summary: Writing correct Dockerfiles and knowing the semantics of each instruction.
+        subtopics:
+          - FROM, RUN, COPY vs ADD, WORKDIR, ENV vs ARG, EXPOSE, USER
+          - CMD vs ENTRYPOINT and exec form vs shell form
+          - ARG scope before and after FROM and why ARG/ENV must not carry secrets
+          - HEALTHCHECK and LABEL
+          - Writing Dockerfiles for a Node.js and a Python web service
+      - id: docker-build-cache-context
+        title: Build Context, BuildKit and Layer Caching
+        level: intermediate
+        hands_on: true
+        summary: How docker build sends the context, how BuildKit caches layers, and how instruction
+          ordering makes builds fast.
+        subtopics:
+          - The build context and .dockerignore (node_modules, .git, .env) and its effect on speed and leaks
+          - Cache invalidation rules - instruction text and copied file checksums, and invalidation of all later layers
+          - Ordering for caching - copy dependency manifests and install before copying source
+          - BuildKit features - parallel stages, RUN --mount=type=cache and --mount=type=secret
+          - Remote cache in CI (--cache-from/--cache-to, type=gha or registry cache)
+          - docker buildx build --platform for multi-architecture images
+      - id: docker-multistage-small-images
+        title: Multi-Stage Builds and Small, Secure Images
+        level: intermediate
+        hands_on: true
+        summary: Producing minimal production images that contain only what the app needs at runtime and
+          run as a non-root user.
+        subtopics:
+          - Multi-stage builds - build stage with toolchains, final stage with artifacts only (COPY --from)
+          - Base image choice - full Debian vs slim vs Alpine (musl libc caveats) vs distroless vs scratch
+          - Running as non-root with USER and file ownership (COPY --chown)
+          - Pinning base images by version or digest and rebuilding for security patches
+          - Reducing attack surface and size - no shells or package managers in the final image, cleaning caches in the same RUN
+      - id: docker-volumes-storage
+        title: Volumes, Bind Mounts and Container Storage
+        level: intermediate
+        hands_on: true
+        summary: Where container data lives, how to persist it and why containers should be treated as
+          disposable.
+        subtopics:
+          - The writable container layer and why data is lost when a container is removed
+          - Named volumes vs bind mounts vs tmpfs mounts
+          - Volume lifecycle - docker volume create/ls/rm and backing up a volume
+          - File ownership and UID mismatches with bind mounts
+          - Why databases in containers need volumes, and managed databases in production
+      - id: docker-networking
+        title: Container Networking
+        level: intermediate
+        hands_on: true
+        summary: How containers talk to each other and to the outside world on a single host.
+        subtopics:
+          - Network drivers - bridge (default), host, none, and overlay for multi-host
+          - User-defined bridge networks with built-in DNS by container name vs the default bridge
+          - Port publishing (-p 8080:80) as NAT rules and binding to 127.0.0.1 only
+          - Reaching the host from a container (host.docker.internal) and localhost inside a container
+          - Debugging connectivity with docker network inspect and a throwaway toolbox container
+      - id: docker-compose
+        title: Docker Compose
+        level: intermediate
+        hands_on: true
+        summary: Defining and running a multi-container application (app, database, cache) with a single
+          compose.yaml.
+        subtopics:
+          - compose.yaml structure - services, image vs build, ports, environment, env_file, volumes, networks
+          - depends_on with condition service_healthy and healthchecks
+          - docker compose up -d, down (-v), logs -f, exec, ps and build
+          - Overrides and profiles (compose.override.yaml, -f, --profile) for dev vs CI
+          - Compose for local development and CI integration tests vs production orchestrators
+          - docker compose watch and bind mounts for live reload
+      - id: docker-debugging-security
+        title: Debugging and Securing Containers
+        level: advanced
+        hands_on: true
+        summary: Diagnosing containers that crash, hang or misbehave, and the security controls that
+          matter for containers in production.
+        subtopics:
+          - Exit codes - 0, 1, 137 (SIGKILL, often OOM) and 143 (SIGTERM) - and docker inspect State
+          - CrashLoop debugging - logs, overriding the entrypoint, and docker run -it --entrypoint sh
+          - Debugging minimal images without a shell (docker debug, ephemeral debug containers)
+          - Image vulnerability scanning (Trivy, Grype, Docker Scout) and acting on results
+          - Runtime hardening - non-root, read-only root filesystem, dropping capabilities, no-new-privileges
+          - Secrets handling - build secrets vs runtime secrets and never baking credentials into layers
+
+  - id: kubernetes-essentials
+    title: Container Orchestration and Kubernetes Essentials
+    category: containers
+    description: Why orchestrators exist and the core Kubernetes objects at the depth interviews expect
+      from application developers.
+    topics:
+      - id: k8s-orchestration-architecture
+        title: Orchestration and Kubernetes Architecture
+        level: intermediate
+        summary: The problems an orchestrator solves and how the Kubernetes control plane and nodes work
+          together through a reconciliation loop.
+        subtopics:
+          - What orchestration adds - scheduling, self-healing, scaling, service discovery and rollouts
+          - Control plane - kube-apiserver, etcd, kube-scheduler and controller manager
+          - Nodes - kubelet, a CRI container runtime (containerd) and kube-proxy
+          - Declarative desired state and controllers reconciling actual state
+          - Kubernetes vs Amazon ECS vs Docker Swarm, and managed control planes (Amazon EKS)
+      - id: k8s-pods-deployments
+        title: Pods, ReplicaSets and Deployments
+        level: intermediate
+        hands_on: true
+        summary: The workload objects that run containers and how Deployments perform rolling updates and
+          rollbacks.
+        subtopics:
+          - Pods as the smallest unit - shared network namespace and volumes, and sidecars
+          - Deployments managing ReplicaSets, replicas and labels/selectors
+          - Rolling update settings (maxSurge, maxUnavailable) and kubectl rollout status/undo
+          - StatefulSets, DaemonSets, Jobs and CronJobs - when each is used
+          - Reading a Deployment manifest and kubectl get/describe/logs/apply
+      - id: k8s-services-ingress
+        title: Services, Ingress and Gateway API
+        level: intermediate
+        hands_on: true
+        summary: How traffic reaches Pods inside and outside the cluster.
+        subtopics:
+          - Why Pods need Services - ephemeral Pod IPs and label selectors
+          - Service types - ClusterIP, NodePort, LoadBalancer - and cluster DNS names
+          - Ingress resources and ingress controllers for HTTP routing and TLS
+          - Gateway API (Gateway, HTTPRoute) as the successor to Ingress
+          - On AWS - the AWS Load Balancer Controller provisioning ALBs and NLBs
+      - id: k8s-config-secrets
+        title: ConfigMaps, Secrets and Namespaces
+        level: intermediate
+        hands_on: true
+        summary: Supplying configuration and credentials to Pods and organizing a cluster.
+        subtopics:
+          - ConfigMaps as environment variables or mounted files
+          - Secrets are base64-encoded, not encrypted by default - encryption at rest and RBAC
+          - External secret stores (External Secrets Operator, Secrets Store CSI driver with AWS Secrets Manager)
+          - Namespaces, resource quotas and RBAC basics (Role, RoleBinding, ServiceAccount)
+          - Helm charts and Kustomize for templating manifests, at a high level
+      - id: k8s-probes-resources
+        title: Probes, Resources and Autoscaling
+        level: intermediate
+        hands_on: true
+        summary: Telling Kubernetes when a container is healthy and how much it needs, so it can route
+          traffic, restart and scale correctly.
+        subtopics:
+          - Liveness vs readiness vs startup probes and what goes wrong when they are misconfigured
+          - Resource requests (scheduling) vs limits (CPU throttling, OOMKilled at memory limit)
+          - Horizontal Pod Autoscaler on CPU or custom metrics, and cluster autoscaling (Karpenter, Cluster Autoscaler)
+          - CrashLoopBackOff, ImagePullBackOff and Pending Pods - common causes
+          - Graceful termination - SIGTERM, terminationGracePeriodSeconds and preStop hooks
+
+  - id: ci-cd-pipelines
+    title: CI/CD Pipeline Fundamentals
+    category: ci-cd
+    description: What continuous integration, delivery and deployment mean in practice, and how to
+      design a pipeline that is fast, trustworthy and produces deployable artifacts.
+    prerequisites:
+      - git-everyday-workflow
+      - docker-images-compose
+    topics:
+      - id: cicd-principles
+        title: Continuous Integration, Delivery and Deployment
+        level: beginner
+        summary: The practices behind CI/CD and the problems they solve compared with manual, infrequent
+          releases.
+        subtopics:
+          - Continuous integration - merging small changes often with automated build and tests
+          - Continuous delivery vs continuous deployment and the manual production gate
+          - Small batches, fast feedback and the DORA metrics (deployment frequency, lead time, change failure rate, time to restore)
+          - Keeping main releasable and fixing broken builds first
+          - Pipelines as code stored in the repository
+      - id: cicd-pipeline-design
+        title: Pipeline Stages and Testing Strategy
+        level: intermediate
+        hands_on: true
+        summary: Ordering pipeline stages to fail fast, and choosing which tests run where.
+        subtopics:
+          - Typical stages - install, lint and format, unit tests, build, integration tests, security scans, publish, deploy
+          - The test pyramid - unit vs integration vs end-to-end, and contract tests between services
+          - Running dependencies for integration tests (service containers, Docker Compose, testcontainers)
+          - Speed - caching, parallel jobs, test splitting and running only affected tests
+          - Flaky tests - detection, quarantine and why retries hide problems
+          - Quality gates - coverage thresholds, required checks and smoke tests after deploy
+      - id: cicd-artifacts-environments
+        title: Artifacts, Versioning and Environment Promotion
+        level: intermediate
+        summary: Building an artifact once and promoting the same artifact through environments with
+          approvals.
+        subtopics:
+          - Build once, deploy many - immutable artifacts (container images, packages) tagged with the commit SHA
+          - Artifact repositories and registries and retention
+          - Environments - dev, staging, production - and keeping them similar (parity)
+          - Promotion with approvals and change windows vs fully automated promotion
+          - Per-environment configuration injected at deploy time, not baked into the artifact
+          - Reproducible builds - lockfiles, pinned base images and pinned tool versions
+      - id: cicd-gitops-tools
+        title: Push vs Pull Deployments and the CI/CD Tool Landscape
+        level: intermediate
+        summary: How deployment pipelines hand off to the runtime, and how common CI/CD tools compare.
+        subtopics:
+          - Push-based deploys from CI with deploy credentials vs pull-based GitOps (Argo CD, Flux)
+          - GitHub Actions vs GitLab CI vs Jenkins vs CircleCI at a high level
+          - AWS-native options - CodePipeline, CodeBuild and CodeDeploy
+          - Securing deploy credentials - short-lived credentials and separate deploy roles per environment
+
+  - id: github-actions
+    title: GitHub Actions
+    category: ci-cd
+    description: Writing real GitHub Actions workflows - triggers, jobs, runners, matrices, secrets,
+      caching, artifacts, environments, OIDC to AWS and workflow security.
+    prerequisites:
+      - ci-cd-pipelines
+      - github-collaboration
+    topics:
+      - id: gha-workflow-anatomy
+        title: Workflow Anatomy - Events, Jobs and Steps
+        level: beginner
+        hands_on: true
+        summary: The structure of a workflow file and how events trigger jobs made of steps.
+        subtopics:
+          - .github/workflows/*.yml, name, on, jobs, runs-on and steps (uses vs run)
+          - Triggers - push, pull_request, workflow_dispatch, schedule (cron in UTC), release and path/branch filters
+          - Job dependencies with needs, and jobs running in parallel by default
+          - Marketplace actions such as actions/checkout and actions/setup-node, and inputs via with
+          - Step outputs via $GITHUB_OUTPUT, env at workflow/job/step level and job summaries
+          - Concurrency groups and cancel-in-progress for deployments and PR builds
+      - id: gha-runners-execution
+        title: Runners and Execution Environment
+        level: intermediate
+        summary: Where jobs run, what the runner provides, and when to use self-hosted runners.
+        subtopics:
+          - GitHub-hosted runners - fresh VM per job, ubuntu-latest, windows-latest, macos-latest and larger runners
+          - Self-hosted runners - use cases, maintenance and the risk of running untrusted PR code on them
+          - Job containers and service containers (for example Postgres for integration tests)
+          - Timeouts (timeout-minutes), billing minutes and job time limits
+          - Debugging workflow runs - logs, re-running jobs and step debug logging
+      - id: gha-expressions-matrix
+        title: Expressions, Contexts, Conditions and Matrix Builds
+        level: intermediate
+        hands_on: true
+        summary: Making workflows dynamic with expressions and contexts, and testing across versions with
+          a matrix.
+        subtopics:
+          - The ${{ }} expression syntax and contexts - github, env, vars, secrets, matrix, needs, steps
+          - if conditions and status functions - success(), failure(), always(), cancelled()
+          - Matrix strategy with include/exclude, fail-fast and max-parallel
+          - Script injection risk when interpolating untrusted input like PR titles into run steps, and passing it via env instead
+          - Reusable workflows (workflow_call) vs composite actions for sharing pipeline logic
+      - id: gha-secrets-environments
+        title: Secrets, Variables and Environments
+        level: intermediate
+        hands_on: true
+        summary: Handling credentials and configuration in workflows, and protecting deployments with
+          environments.
+        subtopics:
+          - Repository, environment and organization secrets and configuration variables (vars)
+          - Secret masking in logs and its limits (transformed or structured values)
+          - Secrets are not available to workflows triggered from forks, and pull_request vs pull_request_target
+          - Environments with required reviewers, wait timers and deployment branch rules
+          - GITHUB_TOKEN, its default permissions and the permissions key for least privilege
+      - id: gha-caching-artifacts
+        title: Caching and Artifacts
+        level: intermediate
+        hands_on: true
+        summary: Speeding up workflows with dependency caches and passing build outputs between jobs.
+        subtopics:
+          - actions/cache keys, restore-keys and hashFiles on lockfiles
+          - Built-in caching in setup actions (setup-node cache, setup-python cache)
+          - Cache scope by branch, eviction and the repository cache size limit
+          - actions/upload-artifact and download-artifact (v4) for passing outputs between jobs, and retention days
+          - Docker layer caching in CI with docker/build-push-action and the gha cache backend
+      - id: gha-oidc-aws
+        title: Deploying to AWS with OIDC
+        level: advanced
+        hands_on: true
+        summary: Replacing long-lived AWS access keys in GitHub secrets with short-lived credentials from
+          OpenID Connect federation.
+        subtopics:
+          - Why static access keys in CI are a risk and how OIDC gives per-job temporary credentials
+          - Creating the IAM OIDC identity provider for token.actions.githubusercontent.com
+          - The role trust policy - sts:AssumeRoleWithWebIdentity with aud and sub conditions scoped to repo, branch or environment
+          - permissions id-token write and aws-actions/configure-aws-credentials with role-to-assume
+          - A full workflow - build image, push to Amazon ECR, deploy to Amazon ECS
+          - Separate least-privilege roles per environment
+      - id: gha-security-hardening
+        title: Workflow Security and Supply Chain
+        level: advanced
+        hands_on: true
+        summary: Protecting the pipeline itself, which holds the keys to production.
+        subtopics:
+          - Pinning third-party actions to a full commit SHA and keeping them updated with Dependabot
+          - Least-privilege permissions per workflow and job
+          - pull_request_target and workflow_run pitfalls with untrusted code
+          - Protecting workflow files with CODEOWNERS and rulesets
+          - Artifact attestations and provenance (actions/attest-build-provenance) at a high level
+
+  - id: deployment-strategies
+    title: Deployment Strategies and Releases
+    category: ci-cd
+    description: How to release changes safely - rolling, blue/green and canary deployments, feature
+      flags, rollbacks, database migrations and zero-downtime deploys.
+    prerequisites:
+      - ci-cd-pipelines
+    topics:
+      - id: deploy-rolling-blue-green
+        title: Recreate, Rolling and Blue/Green Deployments
+        level: intermediate
+        summary: The basic deployment strategies, what each costs, and how traffic moves during a release.
+        subtopics:
+          - Recreate deployments and their downtime
+          - Rolling updates - batch size, health checks and running two versions at once
+          - Blue/green - two full environments and switching traffic at the load balancer or DNS
+          - Cost, rollback speed and state concerns for each strategy
+          - How ECS, Kubernetes and AWS CodeDeploy implement rolling and blue/green
+      - id: deploy-canary-progressive
+        title: Canary Releases and Progressive Delivery
+        level: intermediate
+        summary: Releasing to a small slice of traffic first and promoting automatically based on
+          metrics.
+        subtopics:
+          - Canary releases with weighted routing (ALB weighted target groups, Route 53 weighted records, service mesh)
+          - Choosing canary metrics - error rate, latency and business signals
+          - Automated analysis and rollback (Argo Rollouts, Flagger, CodeDeploy traffic shifting)
+          - Shadow traffic and A/B testing vs canaries
+      - id: deploy-feature-flags
+        title: Feature Flags
+        level: intermediate
+        summary: Decoupling deployment from release so code can ship dark and be turned on gradually.
+        subtopics:
+          - Deploy vs release and why flags enable trunk-based development
+          - Flag types - release, experiment, ops kill switches and permission flags
+          - Percentage rollouts and targeting by user or tenant
+          - Flag services (LaunchDarkly, Unleash, AWS AppConfig) vs config-file flags
+          - Flag debt and removing stale flags
+      - id: deploy-zero-downtime
+        title: Zero-Downtime Deploys and Health Checks
+        level: intermediate
+        hands_on: true
+        summary: Making a deploy invisible to users through health checks, connection draining and
+          graceful shutdown.
+        subtopics:
+          - Readiness vs liveness health check endpoints and what they should check
+          - Load balancer deregistration delay (connection draining) and in-flight requests
+          - Graceful shutdown on SIGTERM in Node.js and Python servers
+          - Backward-compatible API changes while two versions run side by side
+          - Warm-up, pre-scaling and session handling during deploys
+      - id: deploy-database-migrations
+        title: Database Migrations in Deployments
+        level: advanced
+        hands_on: true
+        summary: Changing schemas without downtime when old and new application versions run at the same
+          time.
+        subtopics:
+          - Migration tools and versioned migrations (Alembic, Flyway, Prisma, Django migrations)
+          - Expand and contract - add new columns or tables, dual-write, backfill, switch reads, remove old
+          - Locking risks - long ALTER TABLE operations, adding indexes concurrently, batched backfills
+          - Running migrations as a separate pipeline step or one-off task vs on app startup
+          - Why schema rollbacks are risky and forward fixes are preferred
+      - id: deploy-rollbacks
+        title: Rollbacks and Release Safety
+        level: intermediate
+        summary: Getting back to a good state fast when a release goes wrong.
+        subtopics:
+          - Rollback by redeploying the previous immutable artifact vs roll forward with a fix
+          - Automatic rollback on failed health checks or alarms (ECS deployment circuit breaker, CodeDeploy alarms)
+          - What cannot be rolled back easily - data migrations, external side effects, sent messages
+          - Deploy freezes, release checklists and post-deploy verification
+          - Keeping rollback paths tested
+
+  - id: iac-configuration
+    title: Infrastructure as Code and Configuration
+    category: ci-cd
+    description: Managing infrastructure declaratively with Terraform and CloudFormation, and handling
+      application configuration and secrets the twelve-factor way.
+    prerequisites:
+      - ci-cd-pipelines
+    topics:
+      - id: iac-concepts
+        title: Infrastructure as Code Concepts
+        level: beginner
+        summary: Why infrastructure belongs in version control and how declarative tools converge real
+          infrastructure to a desired state.
+        subtopics:
+          - ClickOps problems - drift, no review, no reproducibility
+          - Declarative vs imperative tools and idempotency
+          - Plan/preview before apply and reviewing infrastructure changes in pull requests
+          - Drift detection and importing existing resources
+          - Tool landscape - Terraform/OpenTofu, CloudFormation, AWS CDK, Pulumi, and Ansible for configuration management
+      - id: iac-terraform-core
+        title: Terraform Core Workflow
+        level: intermediate
+        hands_on: true
+        summary: Writing and applying Terraform configurations for AWS resources.
+        subtopics:
+          - Providers, resources, data sources, variables, outputs and locals in HCL
+          - terraform init, fmt, validate, plan and apply, and reading a plan (create, update in-place, replace, destroy)
+          - The dependency graph and implicit vs explicit (depends_on) dependencies
+          - count vs for_each and lifecycle settings (create_before_destroy, prevent_destroy)
+          - Provider and module version constraints and the .terraform.lock.hcl file
+      - id: iac-terraform-state-modules
+        title: Terraform State, Backends and Modules
+        level: advanced
+        hands_on: true
+        summary: How Terraform tracks real resources, why state must be shared and locked, and how to
+          structure code for multiple environments.
+        subtopics:
+          - What the state file contains, why it can hold secrets and must be protected
+          - Remote state in an S3 backend with encryption, versioning and locking (use_lockfile, older DynamoDB locking)
+          - State operations - terraform import, state mv/rm and moved blocks
+          - Modules - inputs, outputs, registry modules and composition
+          - Environments - separate state per environment via directories vs workspaces
+          - Running Terraform in CI with plan on PR and apply on merge
+      - id: iac-cloudformation-cdk
+        title: CloudFormation and AWS CDK
+        level: intermediate
+        hands_on: true
+        summary: AWS's native infrastructure as code and how it compares with Terraform.
+        subtopics:
+          - Templates, stacks, parameters, outputs and intrinsic functions (Ref, Fn::GetAtt, Fn::Sub)
+          - Change sets, rollback on failure and stack drift detection
+          - Deletion and update policies for stateful resources
+          - AWS CDK - writing infrastructure in TypeScript or Python that synthesizes CloudFormation
+          - CloudFormation vs Terraform - state handling, multi-cloud support and speed of new-feature support
+      - id: twelve-factor-app
+        title: The Twelve-Factor App
+        level: beginner
+        summary: The twelve-factor methodology for building services that deploy and scale cleanly on
+          modern platforms.
+        subtopics:
+          - Codebase, dependencies and config in the environment
+          - Backing services as attached resources and strict build/release/run separation
+          - Stateless processes, port binding and concurrency via the process model
+          - Disposability - fast startup and graceful shutdown
+          - Dev/prod parity, logs as event streams and admin processes as one-off tasks
+      - id: config-secrets-management
+        title: Configuration and Secrets Management
+        level: intermediate
+        hands_on: true
+        summary: Getting configuration and credentials to applications safely in every environment.
+        subtopics:
+          - Config vs secrets and why neither belongs in the image or the repository
+          - .env files for local development only, and keeping them out of Git
+          - Secret stores - AWS Secrets Manager, SSM Parameter Store, HashiCorp Vault
+          - Injecting secrets at runtime (ECS task definition secrets, Kubernetes external secrets) vs fetching in code
+          - Rotation, least-privilege access to secrets and auditing access
+          - Responding to a leaked secret - revoke and rotate first, then clean history
+
+  - id: aws-foundations-iam
+    title: AWS Foundations and IAM
+    category: cloud
+    description: How AWS is organized globally, who is responsible for what, and how identity and
+      access management controls every API call.
+    prerequisites: []
+    topics:
+      - id: aws-global-infrastructure
+        title: Global Infrastructure - Regions, Availability Zones and Edge
+        level: beginner
+        summary: How AWS's physical footprint shapes availability, latency, data residency and cost
+          decisions.
+        subtopics:
+          - Regions as isolated geographic areas and choosing one (latency, compliance, service availability, price)
+          - Availability Zones as one or more discrete data centers with independent power and networking, and AZ names vs AZ IDs
+          - Designing for AZ failure - multi-AZ as the baseline for production
+          - Edge locations for CloudFront and Route 53, and Local Zones at a high level
+          - Global vs regional vs zonal services (IAM, S3 buckets, EC2 instances, EBS volumes)
+      - id: aws-shared-responsibility-accounts
+        title: Shared Responsibility, Accounts and Organizations
+        level: beginner
+        summary: What AWS secures versus what the customer secures, and how accounts are used as security
+          and billing boundaries.
+        subtopics:
+          - Security of the cloud vs security in the cloud, and how the split shifts from EC2 to Lambda
+          - The root user - MFA, no access keys and using it only for account-level tasks
+          - AWS Organizations, multi-account setups (prod, staging, sandbox) and consolidated billing
+          - Service control policies as guardrails at a high level
+          - IAM Identity Center for human access across accounts
+      - id: aws-iam-identities
+        title: IAM Users, Groups and Roles
+        level: beginner
+        summary: The identity types in IAM, which one to use for humans, applications and services, and
+          why roles beat long-lived keys.
+        subtopics:
+          - Principals - root user, IAM users, groups, roles and federated identities
+          - Long-term access keys vs temporary credentials and the risks of leaked keys
+          - Roles for AWS services - EC2 instance profiles, ECS task roles, Lambda execution roles
+          - Trust policies (who can assume) vs permissions policies (what they can do)
+          - MFA, credential reports and access advisor for cleaning up unused access
+      - id: aws-iam-policies
+        title: IAM Policies and Evaluation Logic
+        level: intermediate
+        hands_on: true
+        summary: Reading and writing IAM policy JSON and predicting whether a request is allowed.
+        subtopics:
+          - Policy structure - Version, Statement, Effect, Action, Resource, Condition and Principal (resource-based only)
+          - Identity-based vs resource-based policies (S3 bucket policies, KMS key policies) and cross-account access
+          - Evaluation - default implicit deny, explicit allow, explicit deny always wins
+          - Managed vs inline policies and least privilege with specific actions and ARNs
+          - Conditions and global condition keys (aws:SourceIp, aws:PrincipalTag, aws:SecureTransport)
+          - Debugging AccessDenied - the policy simulator, CloudTrail and IAM Access Analyzer
+      - id: aws-sts-credentials
+        title: STS, Assuming Roles and the Credential Chain
+        level: intermediate
+        hands_on: true
+        summary: How temporary credentials are issued and how SDKs and the CLI find credentials.
+        subtopics:
+          - sts:AssumeRole, session duration and the access key id, secret and session token triple
+          - Cross-account role assumption and external IDs for third parties
+          - Web identity federation (OIDC) for GitHub Actions and Kubernetes service accounts (IRSA, EKS Pod Identity)
+          - The default credential provider chain - environment variables, shared config/credentials files, SSO, container and instance metadata
+          - AWS CLI profiles, aws sts get-caller-identity and aws sso login
+          - Instance metadata service, IMDSv2 session tokens and why IMDSv1 enabled SSRF credential theft
+
+  - id: aws-networking
+    title: AWS Networking - VPC, Route 53 and CloudFront
+    category: cloud
+    description: Building a VPC with public and private subnets, controlling traffic with security
+      groups and network ACLs, and serving users through Route 53 and CloudFront.
+    prerequisites:
+      - aws-foundations-iam
+    topics:
+      - id: aws-vpc-subnets
+        title: VPCs, Subnets and CIDR Planning
+        level: intermediate
+        hands_on: true
+        summary: The VPC as a private network in a region and how to lay out subnets across Availability
+          Zones.
+        subtopics:
+          - VPC CIDR blocks (/16 to /28), the default VPC and planning ranges that do not overlap with other networks
+          - Subnets live in exactly one AZ, and AWS reserves five IP addresses in each subnet
+          - Public vs private subnets are defined by their route table, not a subnet setting
+          - A standard layout - public, private application and private data subnets in at least two AZs
+          - Elastic network interfaces, private IPs, public IPv4 addresses and Elastic IPs (and their hourly cost)
+      - id: aws-routing-igw-nat
+        title: Route Tables, Internet Gateways and NAT
+        level: intermediate
+        summary: How packets leave and enter a VPC and how private instances reach the internet without
+          being reachable from it.
+        subtopics:
+          - Route tables, the local route and most-specific-route matching
+          - Internet gateway and the 0.0.0.0/0 route that makes a subnet public
+          - NAT gateway in a public subnet for outbound-only internet from private subnets
+          - One NAT gateway per AZ for resilience, and NAT gateway hourly and per-GB processing costs
+          - Bastion hosts vs AWS Systems Manager Session Manager for administrative access
+      - id: aws-security-groups-nacls
+        title: Security Groups vs Network ACLs
+        level: intermediate
+        hands_on: true
+        summary: The two VPC firewalls, their different semantics, and how to write rules that follow
+          least privilege.
+        subtopics:
+          - Security groups - stateful, allow rules only, attached to ENIs, evaluated as a whole
+          - Referencing security groups in rules (ALB SG to app SG to database SG chains)
+          - Network ACLs - stateless, numbered allow and deny rules evaluated in order, applied per subnet
+          - Why stateless NACLs need ephemeral port ranges for return traffic
+          - Debugging blocked traffic with VPC Flow Logs and Reachability Analyzer
+      - id: aws-vpc-connectivity
+        title: VPC Endpoints and Connecting Networks
+        level: advanced
+        summary: Reaching AWS services privately and connecting VPCs to each other and to on-premises
+          networks.
+        subtopics:
+          - Gateway endpoints for S3 and DynamoDB (no hourly charge) vs interface endpoints (AWS PrivateLink)
+          - Endpoints to avoid NAT gateway data charges and keep traffic off the internet
+          - VPC peering (non-transitive) vs AWS Transit Gateway
+          - Site-to-Site VPN and AWS Direct Connect at a high level
+      - id: aws-route53
+        title: Amazon Route 53
+        level: intermediate
+        summary: AWS's DNS service, alias records and routing policies used for failover and gradual
+          traffic shifts.
+        subtopics:
+          - Hosted zones (public vs private), registering domains and delegating NS records
+          - Alias records vs CNAME - alias works at the zone apex and points to AWS resources such as ALBs and CloudFront
+          - Routing policies - simple, weighted, latency, failover, geolocation, geoproximity, multivalue answer
+          - Health checks and DNS failover
+          - TTLs and planning DNS cutovers
+      - id: aws-cloudfront
+        title: Amazon CloudFront and ACM Certificates
+        level: intermediate
+        summary: Serving content from edge locations with caching and TLS, in front of S3 or a load
+          balancer.
+        subtopics:
+          - Distributions, origins (S3, ALB, custom), behaviors and cache policies
+          - Cache keys, TTLs, Cache-Control headers and invalidations vs versioned file names
+          - Private S3 origins with Origin Access Control (OAC) instead of public buckets
+          - AWS Certificate Manager - free public certificates, DNS validation, automatic renewal, us-east-1 for CloudFront
+          - AWS WAF and AWS Shield at a high level for edge protection
+
+  - id: aws-compute-scaling
+    title: EC2, Load Balancing and Auto Scaling
+    category: cloud
+    description: Running servers on Amazon EC2, putting them behind Elastic Load Balancing and scaling
+      them with Auto Scaling groups.
+    prerequisites:
+      - aws-networking
+    topics:
+      - id: aws-ec2-instances-pricing
+        title: EC2 Instance Types and Purchasing Options
+        level: beginner
+        summary: Choosing instance families and sizes and paying the right way for the workload.
+        subtopics:
+          - Instance naming (m7g.large) - family, generation, attributes like g for Graviton (Arm), size
+          - General purpose, compute, memory and storage optimized families, and burstable T instances with CPU credits
+          - On-Demand, Savings Plans, Reserved Instances and Spot Instances (interruptions with a two-minute notice)
+          - Right-sizing with CloudWatch metrics and AWS Compute Optimizer
+          - Graviton price-performance and multi-architecture images
+      - id: aws-ec2-launch-ami-ebs
+        title: Launching EC2 - AMIs, Key Pairs, User Data and EBS
+        level: intermediate
+        hands_on: true
+        summary: Everything that goes into launching and storing data on an instance.
+        subtopics:
+          - AMIs - public vs custom, regional scope, baking images vs configuring at boot
+          - Key pairs and SSH vs Session Manager, and launch templates
+          - User data scripts and cloud-init, running once at first boot as root
+          - EBS volumes - AZ-scoped, gp3 vs io2, snapshots to S3 and encryption
+          - Instance store as ephemeral storage and what survives stop vs terminate (DeleteOnTermination)
+          - Instance metadata and IAM instance profiles instead of keys on disk
+      - id: aws-elb-alb-nlb
+        title: Elastic Load Balancing - ALB vs NLB
+        level: intermediate
+        summary: The load balancer types AWS offers and how to choose between them.
+        subtopics:
+          - ALB at layer 7 - HTTP/HTTPS/gRPC, host and path routing, WebSockets, redirects and fixed responses
+          - NLB at layer 4 - TCP/UDP/TLS, very high throughput, static IP or Elastic IP per AZ, client IP preservation
+          - Gateway Load Balancer for appliances and Classic Load Balancer as legacy
+          - Internet-facing vs internal load balancers and the subnets they need
+          - TLS termination with ACM certificates, and target types - instance, IP and Lambda (ALB)
+      - id: aws-alb-request-flow
+        title: What Happens When an ALB Receives a Request
+        level: advanced
+        summary: Tracing a request from DNS through ALB nodes, listeners, rules and target groups to an
+          application and back.
+        subtopics:
+          - DNS resolution of the ALB name to load balancer nodes in each enabled AZ
+          - Listener on a port and protocol, TLS termination and SNI certificate selection
+          - Listener rules - priority, conditions (host, path, header) and actions (forward, redirect, authenticate)
+          - Target groups, health checks, load balancing algorithm and cross-zone load balancing
+          - Headers added (X-Forwarded-For, X-Forwarded-Proto, X-Amzn-Trace-Id), idle timeout and keep-alive
+          - Where 502, 503 and 504 errors come from and how to read ALB access logs
+      - id: aws-auto-scaling
+        title: Auto Scaling Groups
+        level: intermediate
+        summary: Keeping the right number of healthy instances running and scaling with demand.
+        subtopics:
+          - Launch templates, min/desired/max capacity and spreading across AZs
+          - Health checks - EC2 vs ELB health checks and replacement of unhealthy instances
+          - Target tracking vs step vs scheduled scaling and predictive scaling
+          - Cooldowns, warm-up and scaling on the right metric (CPU vs request count per target)
+          - Instance refresh for rolling AMI updates and lifecycle hooks
+          - Mixed instances policies with Spot capacity
+
+  - id: aws-storage-databases
+    title: S3 and Managed Databases
+    category: cloud
+    description: Storing objects in Amazon S3 securely and cheaply, and an overview of RDS, Aurora and
+      DynamoDB from the perspective of deploying applications.
+    prerequisites:
+      - aws-foundations-iam
+    topics:
+      - id: aws-s3-fundamentals
+        title: Amazon S3 Fundamentals and Storage Classes
+        level: beginner
+        hands_on: true
+        summary: How S3 stores objects, its consistency and durability model, and choosing storage
+          classes.
+        subtopics:
+          - Buckets (globally unique names, regional) and objects identified by keys - prefixes, not real folders
+          - Strong read-after-write consistency and 11 nines of designed durability
+          - Storage classes - Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier Instant/Flexible Retrieval, Glacier Deep Archive
+          - Multipart upload for large objects, and the aws s3 cp/sync commands
+          - Request and data transfer costs, not just storage costs
+      - id: aws-s3-security-access
+        title: S3 Security, Bucket Policies and Presigned URLs
+        level: intermediate
+        hands_on: true
+        summary: Keeping buckets private by default while granting exactly the access applications and
+          users need.
+        subtopics:
+          - Block Public Access, Object Ownership with ACLs disabled, and default SSE-S3 encryption
+          - Bucket policies vs IAM policies and enforcing TLS with aws:SecureTransport
+          - Encryption options - SSE-S3, SSE-KMS (key policies, request costs) and client-side
+          - Presigned URLs for direct browser uploads and downloads, and expiry bounded by the signing credentials
+          - Common breaches from public buckets and how to audit with IAM Access Analyzer
+      - id: aws-s3-versioning-lifecycle-hosting
+        title: Versioning, Lifecycle Rules and Static Website Hosting
+        level: intermediate
+        hands_on: true
+        summary: Protecting data from deletion, controlling cost over time and serving static frontends.
+        subtopics:
+          - Versioning, delete markers and restoring previous versions
+          - Lifecycle rules for transitions, expiration and cleaning up noncurrent versions and incomplete multipart uploads
+          - Replication (same-region and cross-region) and Object Lock at a high level
+          - Static website hosting endpoint vs a private bucket behind CloudFront with OAC for HTTPS
+          - Deploying a single-page app - aws s3 sync, cache headers and CloudFront invalidation
+          - S3 event notifications to Lambda, SQS or EventBridge
+      - id: aws-rds-aurora
+        title: Amazon RDS and Aurora
+        level: intermediate
+        summary: Running relational databases as a managed service and what the operational options mean
+          for availability and recovery.
+        subtopics:
+          - Engines, instance classes and what AWS manages (patching, backups, failover)
+          - Multi-AZ (synchronous standby for high availability) vs read replicas (asynchronous, for read scaling)
+          - Automated backups, point-in-time recovery and manual snapshots
+          - Aurora's shared distributed storage, replicas, and Aurora Serverless v2 at a high level
+          - Running in private subnets, security groups, IAM database authentication and RDS Proxy for connection pooling
+          - Parameter groups, maintenance windows and upgrades
+      - id: aws-dynamodb-overview
+        title: Amazon DynamoDB Overview
+        level: intermediate
+        summary: AWS's serverless key-value and document database and when it fits better than a
+          relational database.
+        subtopics:
+          - Tables, items, partition keys and sort keys, and designing for access patterns
+          - On-demand vs provisioned capacity and hot partitions
+          - Eventually consistent vs strongly consistent reads, GSIs and LSIs
+          - TTL, DynamoDB Streams and point-in-time recovery
+          - When to choose DynamoDB vs RDS
+
+  - id: aws-containers-serverless
+    title: Containers and Serverless on AWS
+    category: cloud
+    description: Running containers on Amazon ECS with Fargate and ECR, and building serverless
+      applications with Lambda and API Gateway.
+    prerequisites:
+      - aws-networking
+    topics:
+      - id: aws-ecs-fargate
+        title: Amazon ECS and AWS Fargate
+        level: intermediate
+        hands_on: true
+        summary: How ECS runs containers from task definitions and services, and the difference between
+          Fargate and EC2 capacity.
+        subtopics:
+          - Clusters, task definitions (image, CPU/memory, ports, environment, secrets, log configuration), tasks and services
+          - Task execution role vs task role
+          - Fargate (no instances to manage) vs EC2 launch type vs capacity providers, and cost trade-offs
+          - awsvpc networking - each task gets an ENI and security groups
+          - Services behind an ALB, rolling deployments, deployment circuit breaker and service auto scaling
+          - Logs to CloudWatch with the awslogs driver and ECS Exec for debugging
+      - id: aws-ecr
+        title: Amazon ECR
+        level: beginner
+        hands_on: true
+        summary: Storing and securing container images on AWS.
+        subtopics:
+          - Private repositories and authenticating Docker with aws ecr get-login-password
+          - Tag immutability and lifecycle policies to expire old images
+          - Image scanning (basic and enhanced with Amazon Inspector)
+          - Repository policies and cross-account pulls
+          - Pull-through cache rules for upstream registries
+      - id: aws-lambda
+        title: AWS Lambda
+        level: intermediate
+        hands_on: true
+        summary: The Lambda execution model and what it means for performance, cost and application design.
+        subtopics:
+          - Handlers, events and invocation types - synchronous, asynchronous and event source mappings (SQS, streams)
+          - Execution environments, cold starts, init code reuse between invocations and SnapStart/provisioned concurrency
+          - Limits that shape design - 15-minute timeout, memory 128 MB to 10,240 MB (CPU scales with memory), payload sizes
+          - Concurrency - account concurrency quota, reserved concurrency and throttling
+          - Packaging as zip archives or container images, layers, and the execution role
+          - Lambda in a VPC, retries, destinations and dead-letter queues for async invocations
+      - id: aws-api-gateway
+        title: Amazon API Gateway
+        level: intermediate
+        summary: Exposing Lambda functions and backends as HTTP APIs with authentication and throttling.
+        subtopics:
+          - REST APIs vs HTTP APIs vs WebSocket APIs and their feature and price differences
+          - Lambda proxy integration and the request/response event shape
+          - Stages, custom domains and deployments
+          - Authorization - IAM, Cognito and JWT authorizers, Lambda authorizers, API keys and usage plans
+          - Throttling and the integration timeout, and alternatives such as Lambda function URLs or an ALB
+      - id: aws-serverless-tradeoffs
+        title: Serverless vs Containers vs VMs
+        level: advanced
+        summary: Choosing a compute model for a workload and defending the choice in an interview.
+        subtopics:
+          - Operational burden, scaling speed and pay-per-use vs always-on cost curves
+          - Cold starts, execution time limits and connection management with relational databases
+          - Vendor lock-in and local development/testing trade-offs
+          - Workloads that fit each - spiky APIs and event processing, steady web services, special hardware
+          - Frameworks - AWS SAM, Serverless Framework and CDK
+
+  - id: aws-integration-operations
+    title: AWS Messaging, Monitoring, Secrets and Architecture
+    category: cloud
+    description: Decoupling services with SQS, SNS and EventBridge, operating with CloudWatch and
+      CloudTrail, managing secrets and cost, and putting it all together in a reference architecture.
+    prerequisites:
+      - aws-containers-serverless
+    topics:
+      - id: aws-sqs
+        title: Amazon SQS
+        level: intermediate
+        hands_on: true
+        summary: Queue-based decoupling and the delivery semantics that application code must handle.
+        subtopics:
+          - Standard (at-least-once, best-effort ordering) vs FIFO queues (ordering per message group, deduplication)
+          - Visibility timeout, receive, delete and what happens when a consumer crashes
+          - Long polling, batching and message retention
+          - Dead-letter queues with maxReceiveCount and redrive
+          - Idempotent consumers and scaling workers on queue depth
+      - id: aws-sns-eventbridge
+        title: Amazon SNS and Amazon EventBridge
+        level: intermediate
+        summary: Publish/subscribe fan-out and event routing between services.
+        subtopics:
+          - SNS topics, subscriptions (SQS, Lambda, HTTP, email) and the SNS-to-SQS fan-out pattern
+          - Message filtering policies
+          - EventBridge event buses, rules with event patterns and targets
+          - AWS service events, EventBridge Scheduler and Pipes at a high level
+          - Choosing between SQS, SNS, EventBridge and Kinesis
+      - id: aws-cloudwatch-cloudtrail
+        title: CloudWatch and CloudTrail
+        level: intermediate
+        hands_on: true
+        summary: Monitoring resources and applications on AWS and auditing who did what.
+        subtopics:
+          - CloudWatch metrics, namespaces, dimensions and custom metrics, and that EC2 memory needs the CloudWatch agent
+          - Alarms, alarm states and notifying through SNS
+          - CloudWatch Logs - log groups, retention settings and Logs Insights queries
+          - Dashboards, Container Insights and X-Ray/Application Signals at a high level
+          - CloudTrail management vs data events, trails to S3 and investigating API calls
+      - id: aws-secrets-parameter-store
+        title: Secrets Manager and Parameter Store
+        level: intermediate
+        hands_on: true
+        summary: Storing and retrieving configuration and secrets securely on AWS.
+        subtopics:
+          - AWS Secrets Manager - per-secret pricing, automatic rotation and RDS integration
+          - SSM Parameter Store - standard vs advanced parameters, String vs SecureString with KMS
+          - Granting access with IAM and KMS key policies
+          - Referencing secrets from ECS task definitions, Lambda and CloudFormation
+          - Caching secrets in applications and handling rotation
+      - id: aws-cost-awareness
+        title: Cost Awareness on AWS
+        level: intermediate
+        summary: Knowing what drives an AWS bill and avoiding the surprises that hit small teams.
+        subtopics:
+          - Pricing dimensions - compute time, storage, requests and data transfer (egress, cross-AZ)
+          - Common surprises - NAT gateway processing, idle load balancers, public IPv4, unattached EBS volumes, old snapshots, log retention
+          - AWS Budgets, Cost Explorer, cost allocation tags and the Free Tier
+          - Savings Plans, Spot and right-sizing as optimization levers
+          - Shutting down non-production environments and cleaning up experiments
+      - id: aws-reference-architecture
+        title: Reference Architecture for a Web Application
+        level: advanced
+        summary: Designing a production deployment of a typical web app on AWS and explaining each choice
+          for availability, security and cost.
+        subtopics:
+          - VPC with public subnets for the ALB and NAT and private subnets for ECS tasks and RDS across two or more AZs
+          - Route 53 to CloudFront for static assets in S3 and to the ALB for the API
+          - ECS on Fargate with images from ECR, secrets from Secrets Manager and logs to CloudWatch
+          - RDS Multi-AZ, backups, and ElastiCache or SQS where needed
+          - CI/CD with GitHub Actions and OIDC, and infrastructure in Terraform or CDK
+          - The AWS Well-Architected pillars, RTO/RPO and backup and disaster recovery strategies
+
+  - id: production-observability
+    title: Observability and Reliability
+    category: production
+    description: Knowing what production is doing - logs, metrics and traces, service level
+      objectives, and alerting that wakes people only when it matters.
+    prerequisites: []
+    topics:
+      - id: obs-logging
+        title: Logging in Production
+        level: beginner
+        hands_on: true
+        summary: Producing logs that are useful during an incident and shipping them somewhere searchable.
+        subtopics:
+          - Structured (JSON) logs vs plain text, and log levels used consistently
+          - Correlation and request IDs propagated across services
+          - Logging to stdout/stderr and letting the platform collect logs (awslogs, Fluent Bit)
+          - Centralized logging (CloudWatch Logs, ELK/OpenSearch, Loki) and retention costs
+          - What never to log - secrets, tokens and personal data
+      - id: obs-metrics
+        title: Metrics and Dashboards
+        level: intermediate
+        summary: Measuring systems with time-series metrics and choosing what to measure.
+        subtopics:
+          - Counters, gauges and histograms, and why averages hide tail latency (p50, p95, p99)
+          - The RED method (rate, errors, duration) for services and USE (utilization, saturation, errors) for resources
+          - The four golden signals - latency, traffic, errors, saturation
+          - Prometheus pull model vs push-based agents, and CloudWatch metrics
+          - Label cardinality and its cost
+          - Dashboards that answer questions rather than show every metric
+      - id: obs-tracing
+        title: Distributed Tracing and OpenTelemetry
+        level: intermediate
+        summary: Following a single request across services to find where time and errors come from.
+        subtopics:
+          - Traces, spans, parent-child relationships and span attributes
+          - Context propagation with the W3C traceparent header
+          - OpenTelemetry - SDKs, auto-instrumentation, the Collector and OTLP
+          - Backends - AWS X-Ray, Jaeger, Grafana Tempo, and commercial APM tools
+          - Sampling strategies (head vs tail) and their trade-offs
+          - Linking traces, logs and metrics through shared IDs
+      - id: obs-sli-slo
+        title: SLIs, SLOs and Error Budgets
+        level: intermediate
+        summary: Defining reliability targets from the user's point of view and using them to balance
+          feature work against stability.
+        subtopics:
+          - SLI vs SLO vs SLA and choosing good SLIs (availability, latency, freshness)
+          - Computing allowed downtime for 99.9 percent vs 99.99 percent
+          - Error budgets and policies when the budget is spent
+          - Why 100 percent is the wrong target and dependencies cap your availability
+          - Burn-rate alerting on SLOs
+      - id: obs-alerting-on-call
+        title: Alerting and On-Call
+        level: intermediate
+        summary: Designing alerts that are actionable and an on-call practice that is sustainable.
+        subtopics:
+          - Alert on symptoms users feel, not every cause
+          - Severity levels, paging vs ticket alerts and routing (PagerDuty, Opsgenie, SNS)
+          - Alert fatigue, flapping alerts and tuning thresholds
+          - Runbooks linked from every alert
+          - Health checks and synthetic monitoring (CloudWatch Synthetics, uptime checks)
+
+  - id: production-security-incidents
+    title: Production Security and Incident Response
+    category: production
+    description: The security basics every deployed service needs and how teams respond to and learn
+      from incidents.
+    topics:
+      - id: sec-least-privilege-hardening
+        title: Least Privilege and Hardening
+        level: intermediate
+        summary: Reducing the blast radius of any compromise across accounts, networks, hosts and
+          containers.
+        subtopics:
+          - Least privilege for humans, CI and workloads, and separating environments by account
+          - Network segmentation - private subnets, tight security groups, no public databases
+          - Patching hosts and base images, and immutable infrastructure
+          - Encryption in transit and at rest, and KMS at a high level
+          - OWASP Top 10 awareness for the services you deploy
+      - id: sec-certificates-tls-ops
+        title: Certificates and TLS in Operations
+        level: intermediate
+        summary: Keeping certificates valid and TLS configured correctly in production.
+        subtopics:
+          - Certificate expiry as a common outage cause and monitoring expiry dates
+          - ACME and Let's Encrypt automation (certbot) and ACM automatic renewal
+          - Where to terminate TLS and re-encrypting to backends
+          - Disabling old protocol versions and weak ciphers, and HSTS
+          - Internal certificates and mTLS between services at a high level
+      - id: sec-supply-chain-scanning
+        title: Supply Chain Security and Scanning
+        level: intermediate
+        summary: Trusting what goes into your builds and catching vulnerabilities before they ship.
+        subtopics:
+          - Dependency risks - typosquatting, compromised packages and lockfiles as a defense
+          - SCA and dependency updates (Dependabot, Renovate), SAST (CodeQL, Semgrep) and DAST at a high level
+          - Container image scanning in CI and in the registry, and fixing by rebuilding on patched bases
+          - Secret scanning and push protection on GitHub, and pre-commit secret detection (gitleaks)
+          - SBOMs, image signing (Sigstore cosign) and SLSA provenance at a high level
+      - id: incident-response
+        title: Incident Response
+        level: intermediate
+        summary: How to handle a production incident calmly - triage, mitigate, communicate and resolve.
+        subtopics:
+          - Detecting incidents and declaring them early, with severity levels
+          - Roles - incident commander, communications, operations - even on small teams
+          - Mitigate first (rollback, scale up, feature flag off, failover), root cause later
+          - Communication - status pages, stakeholder updates and a timeline
+          - Security incidents - containment, credential rotation and preserving evidence
+      - id: incident-postmortems
+        title: Blameless Postmortems
+        level: intermediate
+        summary: Learning from incidents so the same failure does not happen twice.
+        subtopics:
+          - Blameless culture and focusing on systems, not people
+          - Postmortem structure - summary, impact, timeline, root causes and contributing factors, action items
+          - Five whys and its limits for complex failures
+          - Turning action items into tracked work with owners
+          - Sharing learnings and revisiting runbooks and alerts
+
+  - id: devops-interview-prep
+    title: DevOps Interview Preparation
+    category: interview-prep
+    description: Practicing the scenario, troubleshooting and behavioral questions interviewers use to
+      judge real deployment experience.
+    prerequisites: []
+    topics:
+      - id: interview-deploy-app-aws
+        title: Scenario - Deploy a Web App to AWS End to End
+        level: advanced
+        summary: Walking an interviewer through taking a Node.js or Python service from repository to a
+          production AWS deployment, with justified choices at each step.
+        subtopics:
+          - Containerizing the app with a multi-stage Dockerfile and health endpoint
+          - Infrastructure - VPC, ALB, ECS Fargate or EC2 with an Auto Scaling group, RDS, Route 53 and ACM
+          - Pipeline - tests, image build and scan, push to ECR, deploy with OIDC credentials
+          - Configuration and secrets, logging, metrics and alarms
+          - Rollback plan, cost estimate and what you would simplify for an MVP
+      - id: interview-what-happens-url
+        title: Scenario - What Happens When You Open a URL
+        level: intermediate
+        summary: The classic end-to-end question told from an operator's perspective, from DNS to the
+          application and back.
+        subtopics:
+          - Browser cache, DNS resolution and Route 53 alias to CloudFront or an ALB
+          - TCP and TLS handshakes, SNI and certificate validation
+          - CDN cache hit vs miss, ALB listener rules and target selection
+          - Application, database and cache work and the response path
+          - Where each step can fail and how you would observe it
+      - id: interview-site-down-debugging
+        title: Scenario - The Site Is Down, Debug It
+        level: advanced
+        hands_on: true
+        summary: A structured approach to troubleshooting a production outage live in an interview.
+        subtopics:
+          - Clarify scope and impact first - all users or some, since when, what changed (recent deploys)
+          - Work from the outside in - DNS, certificate, load balancer health, targets, application logs, dependencies
+          - Reading symptoms - 502 vs 503 vs 504, timeouts vs refused connections, OOM-killed containers, full disks
+          - Mitigate before root cause - rollback, scale, failover, feature flag off
+          - Commands and consoles you would actually use, and how you would communicate during it
+      - id: interview-git-disaster-recovery
+        title: Scenario - Git Disaster Recovery
+        level: intermediate
+        hands_on: true
+        summary: Solving the Git emergencies interviewers like to pose, explaining each command's effect
+          on refs and history.
+        subtopics:
+          - A bad commit already pushed to main - revert vs reset and force push
+          - Accidental git reset --hard or deleted branch - recovering with the reflog
+          - A secret committed and pushed - rotate first, then rewrite with git filter-repo and coordinate re-clones
+          - A botched rebase or merge - ORIG_HEAD, --abort and reflog
+          - Commits made on the wrong branch - cherry-pick or rebase --onto and reset
+      - id: interview-pipeline-design
+        title: Scenario - Design a CI/CD Pipeline
+        level: advanced
+        hands_on: true
+        summary: Designing and defending a pipeline for a team, from pull request to production.
+        subtopics:
+          - PR checks, required reviews and branch protection
+          - Build once, tag with the SHA, scan and push, then promote through environments
+          - Deployment strategy, database migrations and automated rollback
+          - Secrets, OIDC and least-privilege deploy roles
+          - Keeping it fast - caching, parallelism and affected-only builds
+      - id: interview-concept-questions
+        title: Rapid-Fire Concept Questions
+        level: intermediate
+        summary: Answering the short "explain the difference" questions clearly and precisely.
+        subtopics:
+          - Image vs container, CMD vs ENTRYPOINT, COPY vs ADD, volume vs bind mount
+          - Merge vs rebase, reset vs revert, fetch vs pull
+          - Security group vs NACL, ALB vs NLB, IAM user vs role, public vs private subnet
+          - Continuous delivery vs deployment, blue/green vs canary, liveness vs readiness
+          - Horizontal vs vertical scaling, stateless vs stateful services, RTO vs RPO
+      - id: interview-behavioral-ownership
+        title: Behavioral Questions - Ownership and Deployments
+        level: intermediate
+        summary: Telling credible stories about shipping, breaking and fixing production systems.
+        subtopics:
+          - Structuring answers with STAR and concrete numbers
+          - A deploy that went wrong - what happened, how you mitigated, what you changed afterwards
+          - Improving a pipeline, reducing cost or automating a manual process
+          - Being on call, handling pressure and communicating with non-engineers
+          - Disagreeing on a technical decision and admitting what you do not know

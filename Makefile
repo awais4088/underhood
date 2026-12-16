@@ -53,7 +53,9 @@ build: ## Build images (s=backend for one)
 
 rebuild: ## Rebuild images from scratch and restart (after dependency changes)
 	$(COMPOSE) build --no-cache $(s)
-	$(COMPOSE) up -d $(s)
+	# --renew-anon-volumes: the frontend keeps node_modules in an anonymous volume; without a
+	# fresh one the container would keep the old packages and miss newly added dependencies.
+	$(COMPOSE) up -d --force-recreate --renew-anon-volumes $(s)
 
 ## ----- Shells -----
 

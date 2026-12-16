@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Lock, Search } from 'lucide-react';
 import {
   SidebarGroup,
@@ -8,9 +8,8 @@ import {
   SidebarMenu,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { ROADMAP_FILTERS } from '../constants';
 import { useCurriculumTree } from '../hooks';
-import { filterCurriculum } from '../utils';
+import { categoryFilters, filterCurriculum } from '../utils';
 import { CurriculumFilter } from './CurriculumFilter';
 import { CurriculumModule } from './CurriculumModule';
 
@@ -22,7 +21,8 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
   const { openMobile } = useSidebar();
   const listRef = useRef(null);
 
-  const selectedFilter = ROADMAP_FILTERS.find((filter) => filter.id === filterId);
+  const filters = useMemo(() => categoryFilters(modules), [modules]);
+  const selectedFilter = filters.find((filter) => filter.id === filterId);
   const visibleModules = filterCurriculum(modules, selectedFilter, searchText);
   const isSearching = searchText.trim() !== '';
 
@@ -68,7 +68,7 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
             className="pl-8"
           />
         </div>
-        <CurriculumFilter modules={modules} selectedFilterId={filterId} onSelect={setFilterId} />
+        <CurriculumFilter filters={filters} selectedFilterId={filterId} onSelect={setFilterId} />
         {visibleModules.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground" role="status">
             No topics match {isSearching ? `"${searchText.trim()}"` : 'this filter'}.

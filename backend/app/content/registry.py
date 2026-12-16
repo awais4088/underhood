@@ -1,4 +1,4 @@
-"""Loads every language under content/languages/ once and serves it from memory."""
+"""Loads every track (language or skill) under content/languages/ once and serves it from memory."""
 
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -6,7 +6,16 @@ from pathlib import Path
 
 import yaml
 
-from app.content.schemas import ALIGNED_CATEGORIES, Curriculum, LanguageManifest, Module, Topic
+from app.content.schemas import (
+    ALIGNED_CATEGORIES,
+    LANGUAGE_KIND,
+    QUERY_RUNNERS,
+    Curriculum,
+    LanguageManifest,
+    Module,
+    PracticeFormat,
+    Topic,
+)
 from app.core.config import get_settings
 from app.core.errors import NotFoundError
 
@@ -47,6 +56,17 @@ class LanguageTrack:
             raise ContentError(f"{self.id}: duplicate module ids")
         self._modules = {m.id: m for m in self.curriculum.modules}
         self._prerequisites = self._resolve_prerequisites()
+        self._check_practice_overrides()
+
+    def _check_practice_overrides(self) -> None:
+        """A topic can switch to AI-reviewed tasks, but not to a runner the track doesn't have."""
+        for ref in self._ordered:
+            practice = ref.topic.practice
+            if practice not in (None, PracticeFormat.review, self.practice_format):
+                raise ContentError(
+                    f"{self.id}: topic '{ref.topic.id}' sets practice '{practice}', but this track's "
+                    f"runner gives '{self.practice_format}'. Only 'review' can be set per topic."
+                )
 
     def _resolve_prerequisites(self) -> dict[str, list[str]]:
         """Module id -> ids of modules that must be complete first.
@@ -82,6 +102,26 @@ class LanguageTrack:
     @property
     def id(self) -> str:
         return self.manifest.id
+
+    @property
+    def is_language(self) -> bool:
+        """A programming-language track (comparisons and aligned sections apply), not a skill track."""
+        return self.manifest.kind == LANGUAGE_KIND
+
+    @property
+    def practice_format(self) -> PracticeFormat:
+        """What practice looks like here, from `editor.runner`: no runner means AI-reviewed tasks."""
+        runner = self.manifest.editor.runner
+        if runner is None:
+            return PracticeFormat.review
+        return PracticeFormat.query if runner in QUERY_RUNNERS else PracticeFormat.function
+
+    def topic_practice_format(self, ref: TopicRef) -> PracticeFormat | None:
+        """Practice format of one topic: the topic's override, else the track's. None for a
+        conceptual topic, which has no practice."""
+        if not ref.topic.hands_on:
+            return None
+        return ref.topic.practice or self.practice_format
 
     @property
     def topics(self) -> list[TopicRef]:
@@ -121,7 +161,7 @@ class ContentRegistry:
             manifest_file = directory / "language.yaml"
             curriculum_file = directory / "curriculum.yaml"
             if not manifest_file.is_file() or not curriculum_file.is_file():
-                continue  # unfinished language folder
+                continue  # unfinished track folder
             try:
                 manifest = LanguageManifest.model_validate(_read_yaml(manifest_file))
                 curriculum = Curriculum.model_validate(_read_yaml(curriculum_file))
@@ -131,7 +171,7 @@ class ContentRegistry:
                 raise ContentError(f"{manifest_file}: id '{manifest.id}' must match folder name")
             tracks.append(LanguageTrack(manifest=manifest, curriculum=curriculum, directory=directory))
         if not tracks:
-            raise ContentError(f"No languages found in {root}")
+            raise ContentError(f"No tracks found in {root}")
         return cls(tracks)
 
     @property
@@ -142,11 +182,12 @@ class ContentRegistry:
         return self._tracks.get(language_id)
 
     def equivalents(self, track: LanguageTrack, ref: TopicRef) -> list[tuple[LanguageTrack, TopicRef]]:
-        """The same topic in every other language, for topics in aligned sections (OOP, DSA),
-        whose topic ids match across languages. Empty for any other topic."""
-        if ref.module.category not in ALIGNED_CATEGORIES:
+        """The same topic in every other language track, for topics in aligned sections (OOP, DSA),
+        whose topic ids match across languages. Empty for any other topic and for skill tracks."""
+        if not track.is_language or ref.module.category not in ALIGNED_CATEGORIES:
             return []
-        matches = ((other, other.get_topic(ref.topic.id)) for other in self.languages if other.id != track.id)
+        others = (other for other in self.languages if other.is_language and other.id != track.id)
+        matches = ((other, other.get_topic(ref.topic.id)) for other in others)
         return [(other, match) for other, match in matches if match is not None]
 
 
