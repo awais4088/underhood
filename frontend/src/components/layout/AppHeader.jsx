@@ -1,5 +1,4 @@
-import { Link, NavLink, useMatch } from 'react-router-dom';
-import { useLanguages } from '@/features/languages/hooks';
+import { Link, NavLink } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { APP_NAME } from '@/lib/constants';
 import { routes } from '@/lib/routes';
@@ -13,38 +12,23 @@ const navLinkClass = ({ isActive }) =>
     isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
   );
 
-export function AppHeader() {
-  const trackMatch = useMatch('/:languageId/*');
-  const { data: languages } = useLanguages();
-  // Only a known language makes this a track page; any other first segment is a 404.
-  const matchedLanguageId = trackMatch?.params.languageId;
-  const currentLanguageId = languages?.some((language) => language.id === matchedLanguageId)
-    ? matchedLanguageId
-    : undefined;
-
+// The bar at the top of every page. Track pages pass `leading` (the sidebar toggle) and `isTrackPage`:
+// their navigation and track switcher live in the sidebar, and the bar spans the full width.
+export function AppHeader({ leading, isTrackPage = false }) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-        <Link to={routes.dashboard()} aria-label={`${APP_NAME} home`} className="rounded-md">
+    <header className="sticky top-0 z-40 h-14 border-b bg-background/90 backdrop-blur">
+      <div className={cn('flex h-full items-center gap-2 px-4', !isTrackPage && 'mx-auto max-w-6xl')}>
+        {leading}
+        <Link to={routes.dashboard()} aria-label={`${APP_NAME} home`} className="mr-1 rounded-md">
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
           <NavLink to={routes.dashboard()} end className={navLinkClass}>
             Dashboard
           </NavLink>
-          {currentLanguageId && (
-            <>
-              <NavLink to={routes.track(currentLanguageId)} end className={navLinkClass}>
-                Roadmap
-              </NavLink>
-              <NavLink to={routes.interviewCenter(currentLanguageId)} className={navLinkClass}>
-                Interview Center
-              </NavLink>
-            </>
-          )}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <LanguageSwitcher currentLanguageId={currentLanguageId} />
+          {!isTrackPage && <LanguageSwitcher />}
           <ThemeToggle />
         </div>
       </div>

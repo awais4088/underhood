@@ -18,7 +18,7 @@ export const MODULE_CATEGORY_LABELS = {
   'interview-prep': 'Interview prep',
 };
 
-// Filter chips above the roadmap. Each groups one or more module categories.
+// Category filters of the curriculum tree (sidebar); also the sections of the overview's module grid.
 export const ROADMAP_FILTERS = [
   { id: 'all', label: 'All', categories: null },
   {
@@ -32,3 +32,8 @@ export const ROADMAP_FILTERS = [
   { id: 'production', label: 'Production', categories: ['production'] },
   { id: 'interview-prep', label: 'Interview prep', categories: ['interview-prep'] },
 ];
+
+export const ALL_FILTER_ID = ROADMAP_FILTERS[0].id;
+
+// localStorage key of the desktop sidebar's open/closed state.
+export const SIDEBAR_OPEN_STORAGE_KEY = 'track-sidebar-open';

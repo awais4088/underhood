@@ -33,7 +33,7 @@ export function AssessmentPage() {
             title={`Assessment: ${topicTitle}`}
             description={`${assessment.questions.length} questions. Pass mark ${assessment.pass_threshold}%.`}
             breadcrumbs={[
-              { label: 'Roadmap', to: routes.track(languageId) },
+              { label: 'Overview', to: routes.track(languageId) },
               { label: topicTitle, to: routes.topic(languageId, assessment.topic_id) },
             ]}
           />

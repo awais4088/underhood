@@ -31,7 +31,7 @@ export function InterviewSessionPage() {
           <PageHeader
             title={`Interview: ${interview.topics.map((topic) => topic.title).join(', ')}`}
             breadcrumbs={[
-              { label: 'Roadmap', to: routes.track(languageId) },
+              { label: 'Overview', to: routes.track(languageId) },
               { label: 'Interview Center', to: routes.interviewCenter(languageId) },
             ]}
           />

@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui theme (neutral). The track accent comes from each language's `color`: the track's root
+/* shadcn/ui theme (neutral; the sidebar colors are neutral too). The track accent comes from each language's `color`: the track's root
    element sets --track, --track-foreground and --track-ink (lib/trackTheme.js), so no language is
    hard-coded. The values below are the defaults outside a track. */
 :root {
@@ -32,6 +32,14 @@
   --track: oklch(0.55 0.15 260);
   --track-foreground: oklch(0.985 0 0);
   --track-ink: oklch(0.5 0.15 260);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.955 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
@@ -56,6 +64,14 @@
   --success: oklch(0.7 0.15 150);
   --warning: oklch(0.8 0.15 75);
   --track-ink: oklch(0.75 0.12 260);
+  --sidebar: oklch(0.17 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.922 0 0);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @theme inline {
@@ -86,6 +102,14 @@
   --color-track: var(--track);
   --color-track-foreground: var(--track-foreground);
   --color-track-ink: var(--track-ink);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
 }
 
 @layer base {

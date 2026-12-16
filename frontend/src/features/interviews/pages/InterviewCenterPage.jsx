@@ -28,7 +28,7 @@ export function InterviewCenterPage() {
       <PageHeader
         title="Interview Center"
         description="Practice technical interviews on any concept you've completed. Only completed interviews are scored."
-        breadcrumbs={[{ label: 'Roadmap', to: routes.track(languageId) }]}
+        breadcrumbs={[{ label: 'Overview', to: routes.track(languageId) }]}
       />
       <QueryState query={languageQuery} loadingLabel="Loading concepts…" />
       {language && (

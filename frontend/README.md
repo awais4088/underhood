@@ -19,22 +19,29 @@ npm run format:check
 src/
   app/                  App.jsx, router.jsx (every route), providers.jsx, ThemeProvider.jsx
   components/
-    ui/                 shadcn/ui primitives, as generated (don't edit by hand; re-add with the CLI)
+    ui/                 shadcn/ui primitives, as generated (don't edit by hand; re-add with the CLI).
+                        After `npx shadcn@latest add`, check imports use `@/lib/utils` (the CLI has
+                        written `from "cn"` and added a `cn` npm package; revert that)
     brand/              Logo (mark + wordmark) and LogoMark; artwork matches public/favicon.svg
-    layout/             AppLayout, AppHeader, LanguageSwitcher, ThemeToggle, PageHeader, NotFoundPage
+    layout/             AppLayout (dashboard + 404), AppHeader, LanguageSwitcher, ThemeToggle, PageHeader,
+                        NotFoundPage
     common/             Reusable pieces: QueryState, ErrorBanner, AiNotConfiguredBanner, LoadingState,
                         ScoreBadge, StatusBadge, AttemptStatusBadge, ScoreMeter, Sparkline, Markdown,
                         CodeSnippet, CodeEditor, CharacterCount; tones.js (badge/text classes per tone)
   features/
-    languages/          Dashboard, track page, roadmap, per-track accent (TrackLayout)
-    topics/             Topic page, tabs, lesson, links to the same topic in other tracks
+    languages/          Dashboard, track overview, TrackLayout (accent, sidebar, mentor), track sidebar with
+                        the curriculum tree, module grid
+    topics/             Topic page, sticky tabs, lesson reader (sections + "On this page"), locked notice,
+                        links to the same topic in other tracks
     assessments/        Topic assessment panel, assessment page, results
     challenges/         Coding practice: workspace, test results, history, drafts and test runs
     interviews/         Interview Center, interview session, evaluation report
-    mentor/             Language-aware AI mentor panel
-    evaluation/         Language evaluation panel, readiness, mastery badges
+    mentor/             Language-aware AI mentor: floating launcher, slide-over chat, "Ask mentor" on
+                        selected lesson text
+    evaluation/         Language evaluation panel, readiness, mastery badges and icons
   runtimes/             In-browser code runners (registry.js + one worker per language)
-  hooks/                Generic hooks only: useLocalStorage, useSpeechRecognition, useSpeechSynthesis
+  hooks/                Generic hooks only: useLocalStorage, useSpeechRecognition, useSpeechSynthesis,
+                        use-mobile (useIsMobile, named as the shadcn sidebar imports it)
   lib/                  apiClient, apiPaths, queryClient, queryKeys, routes, storage, format, constants
                         (shared enums such as ATTEMPT_STATUS), color + trackTheme (accent contrast), utils (cn)
 ```
@@ -48,12 +55,15 @@ at the top level of a feature folder.
 | `hooks.js`     | React Query hooks (the only way components get or change server data), then client-state hooks. |
 | `constants.js` | Labels, enums and limits in `UPPER_SNAKE_CASE`.                                                 |
 | `store.js`     | Optional. Client state kept outside React for the session (mentor conversations, last runs).    |
-| `utils.js`     | Optional. Pure helpers with no React (`moduleCategoryLabel`, `flattenTopics`).                  |
+| `utils.js`     | Optional. Pure helpers with no React (`filterCurriculum`, `splitLessonSections`), unit-tested.  |
 | `components/`  | Feature components, one main component per PascalCase file.                                     |
 | `pages/`       | Route components. Thin: they read params, call hooks and compose components.                    |
 
 Client-state hooks sit below a `client state` divider in `hooks.js`: `useTestRunner` and `useChallengeCode`
-(challenges), `useReadQuestionsAloud` (interviews).
+(challenges), `useReadQuestionsAloud` (interviews), `useActiveSection` (topics), `useMentorConversation`,
+`useMentorDraft` (mentor). React contexts shared across a feature live there too, with their hook
+(`CurriculumTreeContext` + `useCurriculumTree`, `MentorContext` + `useMentor`); the provider component that
+fills them sits in `components/`.
 
 Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/constants.js`) and shared UI in
 `components/common` (`AttemptStatusBadge`, the tone maps in `tones.js`) instead of being repeated per feature.
@@ -84,7 +94,33 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 - **Lists of AI-generated text** use the index as key: the items can repeat.
 - **Icons** are decorative (`aria-hidden`); when an icon carries meaning, add `sr-only` text next to it
   instead of an `aria-label` on the svg.
-- **Size:** keep components under ~200 lines; split into smaller components instead.
+- **Size:** keep components under ~150 lines; split into smaller components instead.
+- **Status labels** come from `features/evaluation/constants.js` (`MASTERY_STATUS_LABELS`, the plain-language
+  `MASTERY_STATUS_DESCRIPTIONS` shown in tooltips, and `MASTERY_STATUS_STYLES` for icon + tone), so the sidebar,
+  topic page and overview name and explain statuses the same way.
+
+## Track layout
+
+Every `/:languageId/...` route renders inside `TrackLayout` (`features/languages/components`):
+
+- **App header** (full width) with the sidebar toggle. Dashboard and 404 pages use `AppLayout` instead.
+- **Track sidebar** (shadcn `sidebar`): the track switcher and progress, Overview / Interview Center, and the
+  curriculum tree (modules → topics with status icons, search, category filters from `ROADMAP_FILTERS`). The
+  current topic's module opens and scrolls into view. On desktop it collapses (toggle or Ctrl/Cmd+B; remembered
+  in localStorage under `track-sidebar-open`); below `md` it is an off-canvas sheet. Pages can open a module in it
+  with `useCurriculumTree().revealModule(moduleId)` (module cards, locked topics, the topic breadcrumb).
+- **Mentor** (`MentorProvider`): a floating "Ask mentor" button (bottom right; the React Query devtools are bottom
+  left), "/" outside text fields or Ctrl/Cmd+J, and a right-side sheet (lazy-loaded). The conversation and
+  unsent draft are kept per language + topic in `mentor/store.js` (topic-less on overview and interview pages);
+  replies and failures are written to the store by the mutation, so they survive closing the sheet or
+  navigating. `useMentor().askAbout(text)` opens it with the text quoted (used by `SelectionAskMentor`).
+- The accent variables are set on the layout and on `<body>`, so portals (sheets, menus, tooltips) get them too.
+
+The topic page keeps a compact header and a sticky tab bar. `LessonReader` splits the lesson at its `##`
+headings (`splitLessonSections`, text before the first one is "Introduction") and shows one section at a time
+or the whole lesson ("Show all", scroll-spy); the mode is remembered under `lesson-reading-mode`. A locked
+topic explains what blocks it with `findUnlockBlocker` (prerequisite modules, or the earlier topic of the same
+module).
 
 ## Languages are data, not code
 
@@ -136,7 +172,9 @@ treated as proof of skill.
 ## Tests
 
 Vitest with jsdom and Testing Library (`npm test`). Tests sit next to the code as `*.test.js(x)` and focus on
-pure logic: score tones, routes, color contrast, and the JavaScript runner's comparison and console formatting.
+pure logic: score tones, routes, color contrast, the JavaScript runner's comparison and console formatting,
+lesson sections and unlock blockers (`topics/utils`), curriculum filtering and grouping (`languages/utils`) and
+mentor quoting (`mentor/utils`).
 
 ## Theme
 

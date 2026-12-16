@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useLanguages } from '@/features/languages/hooks';
 import { routes } from '@/lib/routes';
 import { getLastTopic } from '@/lib/storage';
+import { cn } from '@/lib/utils';
 
 // Where to go when switching to another track: stay in the same section, and on a
 // topic page return to the last topic visited in the other track.
@@ -16,7 +17,9 @@ function switchTarget(currentPath, targetLanguageId) {
   return routes.track(targetLanguageId);
 }
 
-export function LanguageSwitcher({ currentLanguageId }) {
+// Track picker showing each track's full name and accent dot. Sizes to its content unless a width is
+// given (the track sidebar makes it full width).
+export function LanguageSwitcher({ currentLanguageId, className }) {
   const { data: languages } = useLanguages();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -28,13 +31,20 @@ export function LanguageSwitcher({ currentLanguageId }) {
       value={currentLanguageId ?? ''}
       onValueChange={(languageId) => navigate(switchTarget(pathname, languageId))}
     >
-      <SelectTrigger className="w-48" aria-label="Switch learning track">
+      <SelectTrigger
+        className={cn('w-auto max-w-full *:data-[slot=select-value]:line-clamp-none', className)}
+        aria-label="Switch learning track"
+      >
         <SelectValue placeholder="Choose a track" />
       </SelectTrigger>
       <SelectContent>
         {languages.map((language) => (
           <SelectItem key={language.id} value={language.id}>
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: language.color }} aria-hidden />
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: language.color }}
+              aria-hidden
+            />
             {language.track_name}
           </SelectItem>
         ))}

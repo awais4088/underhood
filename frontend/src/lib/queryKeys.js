@@ -14,4 +14,6 @@ export const queryKeys = {
   assessments: ['assessments'],
   assessment: (id) => ['assessments', id],
   interview: (id) => ['interviews', id],
+  // Mutation key of mentor messages in one conversation, so its "thinking" state survives navigation.
+  mentorChat: (languageId, topicId) => ['mentor', languageId, topicId ?? 'general'],
 };

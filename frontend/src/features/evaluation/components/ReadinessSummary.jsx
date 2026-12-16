@@ -1,5 +1,4 @@
 import { TONE_TEXT_CLASSES } from '@/components/common/tones';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 const READINESS_ITEMS = [
@@ -9,22 +8,23 @@ const READINESS_ITEMS = [
   { key: 'needs_improvement', label: 'Need improvement', tone: 'danger' },
 ];
 
+// How many topics are in each interview-readiness state, as a compact 2×2 grid of counts.
 export function ReadinessSummary({ readiness }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Interview readiness</CardTitle>
-      </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-4">
-        {READINESS_ITEMS.map((item) => (
-          <div key={item.key}>
-            <p className={cn('text-2xl font-semibold tabular-nums', TONE_TEXT_CLASSES[item.tone])}>
-              {readiness[item.key]}
-            </p>
-            <p className="text-sm text-muted-foreground">{item.label}</p>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+      {READINESS_ITEMS.map((item) => (
+        <div key={item.key} className="flex items-baseline gap-2">
+          <dd
+            className={cn(
+              'order-first text-lg font-semibold tabular-nums',
+              readiness[item.key] > 0 ? TONE_TEXT_CLASSES[item.tone] : 'text-muted-foreground',
+            )}
+          >
+            {readiness[item.key]}
+          </dd>
+          <dt className="text-xs leading-tight text-muted-foreground">{item.label}</dt>
+        </div>
+      ))}
+    </dl>
   );
 }

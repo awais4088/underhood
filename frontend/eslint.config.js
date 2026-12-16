@@ -29,7 +29,7 @@ export default [
   {
     // Generated shadcn/ui primitives: keep them as generated.
     files: ['src/components/ui/**'],
-    rules: { 'react-refresh/only-export-components': 'off' },
+    rules: { 'react-refresh/only-export-components': 'off', 'react-hooks/purity': 'off' },
   },
   {
     files: ['eslint.config.js', 'vite.config.js'],

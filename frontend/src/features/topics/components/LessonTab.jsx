@@ -1,23 +1,15 @@
-import { BookCheck, RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
+import { RefreshCw } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { AiWorkingNotice } from '@/components/common/LoadingState';
-import { Markdown } from '@/components/common/Markdown';
 import { QueryState } from '@/components/common/QueryState';
 import { Button } from '@/components/ui/button';
-import { useLesson, useRegenerateLesson, useSetTopicLearned } from '../hooks';
+import { useLesson, useRegenerateLesson } from '../hooks';
+import { LessonReader } from './LessonReader';
 
 export function LessonTab({ languageId, concept }) {
   const lessonQuery = useLesson(languageId, concept.topic_id);
   const regenerateLesson = useRegenerateLesson(languageId, concept.topic_id);
-  const setTopicLearned = useSetTopicLearned(languageId, concept.topic_id);
   const lesson = lessonQuery.data;
-
-  function toggleLearned() {
-    setTopicLearned.mutate(!concept.learned, {
-      onError: (error) => toast.error('Could not update the topic', { description: error.message }),
-    });
-  }
 
   return (
     <div className="space-y-4">
@@ -26,21 +18,24 @@ export function LessonTab({ languageId, concept }) {
       <ErrorBanner error={regenerateLesson.error} />
       {lesson && !regenerateLesson.isPending && (
         <>
-          <Markdown>{lesson.content}</Markdown>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-            <Button
-              variant={concept.learned ? 'outline' : 'default'}
-              onClick={toggleLearned}
-              disabled={setTopicLearned.isPending}
-            >
-              <BookCheck /> {concept.learned ? 'Marked as learned (undo)' : 'Mark as learned'}
-            </Button>
-            {lesson.source === 'ai' && (
-              <Button variant="ghost" onClick={() => regenerateLesson.mutate()}>
-                <RefreshCw /> Regenerate lesson
+          <LessonReader
+            key={concept.topic_id}
+            languageId={languageId}
+            concept={concept}
+            content={lesson.content}
+          />
+          {lesson.source === 'ai' && (
+            <div className="flex justify-start">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => regenerateLesson.mutate()}
+              >
+                <RefreshCw aria-hidden /> Rewrite this lesson
               </Button>
-            )}
-          </div>
+            </div>
+          )}
         </>
       )}
     </div>

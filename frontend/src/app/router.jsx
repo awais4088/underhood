@@ -10,42 +10,44 @@ const lazyPage = (loadModule, exportName) => async () => ({ Component: (await lo
 
 export const router = createBrowserRouter([
   {
+    // The dashboard and unknown pages: app header and a centered column.
     element: <AppLayout />,
     children: [
       {
         index: true,
         lazy: lazyPage(() => import('@/features/languages/pages/DashboardPage'), 'DashboardPage'),
       },
-      {
-        path: ':languageId',
-        element: <TrackLayout />,
-        children: [
-          { index: true, lazy: lazyPage(() => import('@/features/languages/pages/TrackPage'), 'TrackPage') },
-          {
-            path: 'topics/:topicId',
-            lazy: lazyPage(() => import('@/features/topics/pages/TopicPage'), 'TopicPage'),
-          },
-          {
-            path: 'assessments/:assessmentId',
-            lazy: lazyPage(() => import('@/features/assessments/pages/AssessmentPage'), 'AssessmentPage'),
-          },
-          {
-            path: 'interviews',
-            lazy: lazyPage(
-              () => import('@/features/interviews/pages/InterviewCenterPage'),
-              'InterviewCenterPage',
-            ),
-          },
-          {
-            path: 'interviews/:interviewId',
-            lazy: lazyPage(
-              () => import('@/features/interviews/pages/InterviewSessionPage'),
-              'InterviewSessionPage',
-            ),
-          },
-        ],
-      },
       { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+  {
+    // Track pages: app header, track sidebar (curriculum) and the mentor (TrackLayout).
+    path: ':languageId',
+    element: <TrackLayout />,
+    children: [
+      { index: true, lazy: lazyPage(() => import('@/features/languages/pages/TrackPage'), 'TrackPage') },
+      {
+        path: 'topics/:topicId',
+        lazy: lazyPage(() => import('@/features/topics/pages/TopicPage'), 'TopicPage'),
+      },
+      {
+        path: 'assessments/:assessmentId',
+        lazy: lazyPage(() => import('@/features/assessments/pages/AssessmentPage'), 'AssessmentPage'),
+      },
+      {
+        path: 'interviews',
+        lazy: lazyPage(
+          () => import('@/features/interviews/pages/InterviewCenterPage'),
+          'InterviewCenterPage',
+        ),
+      },
+      {
+        path: 'interviews/:interviewId',
+        lazy: lazyPage(
+          () => import('@/features/interviews/pages/InterviewSessionPage'),
+          'InterviewSessionPage',
+        ),
+      },
     ],
   },
 ]);

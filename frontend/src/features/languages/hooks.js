@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { languagesApi } from './api';
@@ -26,4 +27,16 @@ export function useLanguageSummary(languageId) {
     ...languagesQuery,
     data: languagesQuery.data?.find((language) => language.id === languageId),
   };
+}
+
+// ---- client state ----
+
+// Shared state of the curriculum tree in the track sidebar (open modules, filter, search), provided by
+// CurriculumTreeProvider, so pages can reveal a module in the sidebar (`revealModule(moduleId)`).
+export const CurriculumTreeContext = createContext(null);
+
+export function useCurriculumTree() {
+  const context = useContext(CurriculumTreeContext);
+  if (!context) throw new Error('useCurriculumTree must be used inside CurriculumTreeProvider.');
+  return context;
 }

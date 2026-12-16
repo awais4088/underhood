@@ -54,7 +54,7 @@ export function LanguageCard({ language }) {
       <CardFooter className="flex flex-wrap gap-2">
         <NextTopicButton languageId={language.id} nextTopic={language.next_topic} />
         <Button asChild variant="outline">
-          <Link to={routes.track(language.id)}>Open roadmap</Link>
+          <Link to={routes.track(language.id)}>Open track</Link>
         </Button>
       </CardFooter>
     </Card>

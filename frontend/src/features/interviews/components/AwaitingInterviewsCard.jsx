@@ -6,12 +6,12 @@ import { StartInterviewButton } from './StartInterviewButton';
 // Completed concepts that haven't been interviewed on yet.
 export function AwaitingInterviewsCard({ languageId, topics }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Awaiting interviews</CardTitle>
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-4">
+        <CardTitle className="text-base">Awaiting interviews</CardTitle>
         <CardDescription>Passed the assessment, but no interview yet.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4">
         {topics.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing waiting.</p>
         ) : (

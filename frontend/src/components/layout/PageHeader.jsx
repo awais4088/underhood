@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 // Page title with optional breadcrumbs and actions. breadcrumbs: [{ label, to }]
-export function PageHeader({ title, description, breadcrumbs = [], actions, children }) {
+export function PageHeader({ title, description, breadcrumbs = [], actions, children, className }) {
   return (
-    <header className="mb-6 space-y-2">
+    <header className={cn('mb-6 space-y-2', className)}>
       {breadcrumbs.length > 0 && (
         <nav
           aria-label="Breadcrumb"

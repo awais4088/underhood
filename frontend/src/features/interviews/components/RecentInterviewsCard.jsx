@@ -7,11 +7,11 @@ import { routes } from '@/lib/routes';
 
 export function RecentInterviewsCard({ languageId, interviews }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recent interviews</CardTitle>
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-4">
+        <CardTitle className="text-base">Recent interviews</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4">
         {interviews.length === 0 ? (
           <p className="text-sm text-muted-foreground">No completed interviews yet.</p>
         ) : (
@@ -37,7 +37,7 @@ export function RecentInterviewsCard({ languageId, interviews }) {
           </ul>
         )}
       </CardContent>
-      <CardFooter>
+      <CardFooter className="px-4">
         <Button asChild variant="outline" size="sm">
           <Link to={routes.interviewCenter(languageId)}>Open Interview Center</Link>
         </Button>

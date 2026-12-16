@@ -18,13 +18,18 @@ export function MentorCompareSelect({ languageId, value, onChange }) {
         value={value ?? NO_COMPARISON}
         onValueChange={(selected) => onChange(selected === NO_COMPARISON ? null : selected)}
       >
-        <SelectTrigger id="mentor-compare" size="sm" className="w-full">
+        <SelectTrigger id="mentor-compare" size="sm" className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NO_COMPARISON}>No comparison</SelectItem>
+          <SelectItem value={NO_COMPARISON}>No other language</SelectItem>
           {otherLanguages.map((language) => (
             <SelectItem key={language.id} value={language.id}>
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: language.color }}
+                aria-hidden
+              />
               {language.name}
             </SelectItem>
           ))}

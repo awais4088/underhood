@@ -9,7 +9,8 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   build: {
-    // The shared vendor chunk (React, Router, React Query, Radix) is ~540 kB; pages are split lazily.
+    // The shared vendor chunk (React, Router, React Query, Radix, the track layout) is ~590 kB; pages and the
+    // mentor chat are split lazily.
     chunkSizeWarningLimit: 600,
   },
   test: {
