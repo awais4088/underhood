@@ -18,8 +18,8 @@ export function AppHeader({ leading, isTrackPage = false }) {
   const user = useCurrentUser();
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b bg-background/90 backdrop-blur">
-      <div className={cn('flex h-full items-center gap-2 px-4', !isTrackPage && 'mx-auto max-w-6xl')}>
+    <header className="sticky top-0 z-40 h-14 border-b border-border/60 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
+      <div className={cn('flex h-full items-center gap-2 px-4', !isTrackPage && 'mx-auto max-w-6xl sm:px-6')}>
         {leading}
         <Link
           to={user ? routes.home() : routes.landing()}

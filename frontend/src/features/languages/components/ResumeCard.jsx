@@ -2,56 +2,76 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, History } from 'lucide-react';
 import { useTheme } from '@/app/ThemeProvider';
 import { Button } from '@/components/ui/button';
+import { topicNextStep } from '@/features/topics/utils';
 import { trackThemeStyle } from '@/lib/trackTheme';
-import { TRACK_PAGE_LABELS } from '../constants';
+import { NEXT_STEP_LABELS, TRACK_PAGE_LABELS } from '../constants';
 import { useLanguage } from '../hooks';
 import { findTopic, parseTrackPath } from '../utils';
+import { ResumeTopicSteps } from './ResumeTopicSteps';
 
-// "Continue where you left off": the last track page visited (`path`), with its track's color and the
-// topic's title when it was a topic. Renders nothing when the path isn't a known track page.
+// "Continue where you left off", the featured card on Home: the last track page visited (`path`) in its
+// track's color, the topic's title and, for a topic, its steps and what is next (from the track's
+// curriculum, no extra request beyond the track). Renders nothing for a path that isn't a known track page.
 export function ResumeCard({ path, languages }) {
   const { theme } = useTheme();
   const target = parseTrackPath(path);
   const language = languages.find((track) => track.id === target?.languageId);
-  const { data: languageDetail } = useLanguage(
-    target?.page === 'topic' && language ? language.id : undefined,
-  );
+  const isTopic = target?.page === 'topic';
+  const { data: languageDetail } = useLanguage(isTopic && language ? language.id : undefined);
   if (!target || !language) return null;
 
-  const topicTitle =
-    target.page === 'topic' ? findTopic(languageDetail?.modules ?? [], target.id)?.title : null;
-  const pageLabel = TRACK_PAGE_LABELS[target.page];
+  const topic = isTopic ? findTopic(languageDetail?.modules ?? [], target.id) : null;
+  const nextStep = topic ? topicNextStep(topic) : null;
 
   return (
     <section
       aria-labelledby="resume-heading"
       style={trackThemeStyle(language.color, theme)}
-      className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-xs sm:p-6"
+      className="relative isolate overflow-hidden rounded-3xl border bg-card p-6 shadow-sm sm:p-8 motion-safe:animate-rise"
     >
-      <div aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-track" />
       <div
         aria-hidden
-        className="absolute -top-20 -right-20 size-56 rounded-full bg-track opacity-10 blur-3xl"
+        className="absolute inset-0 -z-10 bg-gradient-to-br from-track/15 via-transparent to-transparent"
       />
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 space-y-1">
+      <div
+        aria-hidden
+        className="absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-track opacity-20 blur-3xl"
+      />
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 space-y-3">
           <h2
             id="resume-heading"
             className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground"
           >
             <History className="size-4" aria-hidden /> Continue where you left off
           </h2>
-          <p className="truncate text-xl font-semibold tracking-tight">{topicTitle ?? pageLabel}</p>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-track-ink">{language.name}</span>
-            {topicTitle && ` · ${pageLabel}`}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-track/30 bg-track/10 px-2.5 py-0.5 text-xs font-medium text-track-ink">
+            <span aria-hidden className="size-1.5 rounded-full bg-track" />
+            {language.name}
+          </span>
+          <p className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+            {topic?.title ?? TRACK_PAGE_LABELS[target.page]}
           </p>
+          {topic && <p className="text-sm text-muted-foreground">{topic.module_title}</p>}
+          {nextStep && <ResumeTopicSteps steps={nextStep.steps} />}
         </div>
-        <Button asChild size="lg" className="bg-track text-track-foreground hover:bg-track/90">
-          <Link to={path}>
-            Continue <ArrowRight aria-hidden />
-          </Link>
-        </Button>
+        <div className="flex shrink-0 flex-col gap-2 lg:items-end">
+          {nextStep && (
+            <p className="text-sm text-muted-foreground">
+              Up next:{' '}
+              <span className="font-medium text-foreground">{NEXT_STEP_LABELS[nextStep.action]}</span>
+            </p>
+          )}
+          <Button
+            asChild
+            size="lg"
+            className="h-12 bg-track px-7 text-base text-track-foreground shadow-md hover:bg-track/90"
+          >
+            <Link to={path}>
+              Continue <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
   );

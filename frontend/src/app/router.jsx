@@ -103,6 +103,7 @@ export const router = createBrowserRouter([
                 children: [
                   {
                     path: 'home',
+                    handle: { fullBleed: true },
                     lazy: lazyPage(() => import('@/features/languages/pages/HomePage'), 'HomePage'),
                   },
                   {

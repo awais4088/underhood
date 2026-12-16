@@ -8,7 +8,11 @@ import {
   moduleCategoryLabel,
   moduleEntryTopic,
   moduleUnlockHint,
+  hasAnyProgress,
   parseTrackPath,
+  recommendedFirstTrack,
+  summarizeTracks,
+  trackMonogram,
 } from './utils';
 
 const topic = (id, title, { unlocked = false, passed = false } = {}) => ({
@@ -160,5 +164,41 @@ describe('parseTrackPath', () => {
     expect(parseTrackPath('/python/unknown')).toBeNull();
     expect(parseTrackPath('/')).toBeNull();
     expect(parseTrackPath(null)).toBeNull();
+  });
+});
+
+describe('Home summary', () => {
+  const track = (id, kind, completed, learned, nextTopic = { topic_id: 't' }) => ({
+    id,
+    kind,
+    completed_topics: completed,
+    learned_topics: learned,
+    next_topic: nextTopic,
+  });
+
+  it('counts only real progress', () => {
+    const tracks = [track('db', 'skill', 2, 3), track('py', 'language', 0, 1), track('js', 'language', 0, 0)];
+    expect(summarizeTracks(tracks)).toEqual({ tracksStarted: 2, topicsCompleted: 2, topicsRead: 4 });
+    expect(hasAnyProgress(tracks)).toBe(true);
+    expect(hasAnyProgress([track('js', 'language', 0, 0)])).toBe(false);
+  });
+
+  it('recommends the first language track with a first topic', () => {
+    const tracks = [
+      track('db', 'skill', 0, 0),
+      track('js', 'language', 0, 0, null),
+      track('py', 'language', 0, 0),
+    ];
+    expect(recommendedFirstTrack(tracks).id).toBe('py');
+    expect(recommendedFirstTrack([])).toBeNull();
+  });
+
+  it('makes a two-letter badge for any track name', () => {
+    expect(trackMonogram('Python')).toBe('Py');
+    expect(trackMonogram('JavaScript')).toBe('JS');
+    expect(trackMonogram('DevOps')).toBe('DO');
+    expect(trackMonogram('Go')).toBe('Go');
+    expect(trackMonogram('Data Science')).toBe('DS');
+    expect(trackMonogram('')).toBe('?');
   });
 });

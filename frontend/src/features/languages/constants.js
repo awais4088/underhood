@@ -66,3 +66,15 @@ export const TRACK_PAGE_LABELS = {
   interview: 'Interview',
   progress: 'Progress',
 };
+
+// "Up next" on Home's resume card, by the topic path's primary action (topicNextStep in topics/utils.js).
+export const NEXT_STEP_LABELS = {
+  read: 'Read the lesson',
+  go_to_blocker: 'Unlock it first',
+  start_quiz: 'Take the quiz',
+  continue_quiz: 'Finish the quiz',
+  retake_quiz: 'Retake the quiz',
+  start_interview: 'Start an interview',
+  interview_again: 'Interview again',
+  next_topic: 'Go to the next topic',
+};

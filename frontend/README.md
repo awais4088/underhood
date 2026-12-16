@@ -28,7 +28,8 @@ src/
                         ThemeToggle, PageHeader (breadcrumbs), NotFoundPage, RouteErrorPage (a page that failed
                         to load or render)
     common/             Reusable pieces: QueryState (404 → NotFoundPage via `notFound`), ErrorBanner (friendly
-                        title, text and action per error code, from lib/errors), AiNotConfiguredBanner, LoadingState + AiWorkingNotice,
+                        title, text and action per error code, from lib/errors), AiNotConfiguredBanner (and its
+                        one-line AiNotConfiguredNotice for Home), LoadingState + AiWorkingNotice,
                         ScoreBadge, StatusBadge, AttemptStatusBadge, ScoreMeter, Sparkline, Markdown,
                         CodeSnippet, CodeEditor, CharacterCount; tones.js (badge/text classes per tone)
   features/
@@ -40,7 +41,8 @@ src/
     profile/            Learning profile: onboarding flow (/onboarding) and the Settings form, sharing OptionCards
     settings/           Settings page (/settings): learning profile, account, danger zone
     legal/              Terms of Service and Privacy Policy (/terms, /privacy); all wording in content.js
-    languages/          Home (/home: greeting, continue where you left off, track cards grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
+    languages/          Home (/home: hero with greeting and real progress or a first-track CTA, featured "Continue where
+                        you left off" with the topic's steps, HomeTrackCard grid grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
                         with the curriculum tree, module grid
     topics/             Topic page: TopicPath (Read → Quiz → Practice → Interview, one primary action), tabs in
                         the same order, lesson reader (sections + "On this page"), TopicLockedState, ReadToggle,
@@ -54,7 +56,8 @@ src/
                         selected lesson text
     evaluation/         Track score (summary + "How is this calculated?"), Progress page, Needs attention list,
                         topic status badges and icons
-    onboarding/         "How Underhood works": first-visit panel on Home, re-openable from the header help button
+    onboarding/         "How Underhood works": a compact strip on Home until dismissed (HowItWorksStrip), and the full
+                        guide in a sheet from the header help button
     system/             Backend health: useAiStatus, AiStatusBanner, AiButton (disabled with a reason when the
                         AI isn't set up)
   runtimes/             In-browser runners (registry.js + one worker per runner: JavaScript, Python, SQL via PGlite)

@@ -120,3 +120,37 @@ export function parseTrackPath(path) {
   };
   return pages[section] ? { languageId, page: pages[section], id: id ?? null } : null;
 }
+
+const hasStartedTrack = (track) => track.completed_topics > 0 || track.learned_topics > 0;
+
+// Real numbers for Home's summary, from the track list: tracks started, topics complete (quiz passed) and
+// topics read. Zero means "not yet", so the summary hides it instead of showing a row of zeros.
+export function summarizeTracks(tracks) {
+  return {
+    tracksStarted: tracks.filter(hasStartedTrack).length,
+    topicsCompleted: tracks.reduce((sum, track) => sum + track.completed_topics, 0),
+    topicsRead: tracks.reduce((sum, track) => sum + track.learned_topics, 0),
+  };
+}
+
+// The track to suggest to a brand-new learner: the first one in display order (Languages first) that has
+// a first topic. Null when there is none.
+export const recommendedFirstTrack = (tracks) =>
+  groupTracksByKind(tracks)
+    .flatMap((group) => group.tracks)
+    .find((track) => track.next_topic) ?? null;
+
+// Whether the learner has done anything yet in any track.
+export const hasAnyProgress = (tracks) => tracks.some(hasStartedTrack);
+
+// Two letters for a track badge: the first two capitals of a camel-cased name ("JavaScript" -> "JS"),
+// the initials of a two-word name ("Data Science" -> "DS"), else the first two letters ("Python" -> "Py"),
+// so every track gets one without a lookup table.
+export function trackMonogram(name) {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  if (words.length > 1) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  const capitals = words[0].match(/[A-Z]/g) ?? [];
+  if (capitals.length >= 2) return capitals.slice(0, 2).join('');
+  return `${words[0][0].toUpperCase()}${words[0][1] ?? ''}`;
+}
