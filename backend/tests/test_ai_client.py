@@ -33,7 +33,7 @@ class Provider:
         self.requests: list[dict] = []
         self.sleeps: list[float] = []
 
-    def client(self, max_retries: int = 2) -> OpenAICompatibleClient:
+    def client(self, max_retries: int = 2, fallback_models: tuple[str, ...] = ()) -> OpenAICompatibleClient:
         transport = httpx.MockTransport(self._handle)
         return OpenAICompatibleClient(
             "https://ai.test/v1",
@@ -41,6 +41,7 @@ class Provider:
             "model",
             timeout=1,
             max_retries=max_retries,
+            fallback_models=fallback_models,
             backoff_seconds=0.5,
             http=httpx.Client(transport=transport),
             sleep=self.sleeps.append,
@@ -222,3 +223,47 @@ def _error_for(provider: Provider) -> Exception:
     with pytest.raises(AIError) as info:
         provider.client().complete(MESSAGES)
     return info.value
+
+
+def test_a_rate_limited_model_hands_over_to_the_fallback_at_once():
+    provider = Provider(httpx.Response(429, headers={"Retry-After": "30"}), reply("ok"))
+    client = provider.client(fallback_models=("small-model",))
+    assert client.complete(MESSAGES) == "ok"
+    assert [r["model"] for r in provider.requests] == ["model", "small-model"]
+    assert provider.sleeps == []  # no waiting when another model can answer
+    assert client.last_model == "small-model"
+
+
+def test_when_every_model_is_busy_it_waits_the_shortest_requested_time():
+    provider = Provider(
+        httpx.Response(429, headers={"Retry-After": "30"}),
+        httpx.Response(429, headers={"Retry-After": "8"}),
+        reply("ok"),
+    )
+    client = provider.client(fallback_models=("small-model",))
+    assert client.complete(MESSAGES) == "ok"
+    assert provider.sleeps == [8.0]
+    assert [r["model"] for r in provider.requests] == ["model", "small-model", "model"]
+    assert client.last_model == "model"
+
+
+def test_preferring_the_main_model_waits_once_then_falls_back_instead_of_failing():
+    provider = Provider(
+        httpx.Response(429, headers={"Retry-After": "45"}),
+        httpx.Response(429, headers={"Retry-After": "40"}),
+        reply("ok"),
+    )
+    client = provider.client(fallback_models=("small-model",)).for_best_quality("high")
+    assert client.complete(MESSAGES) == "ok"
+    assert [r["model"] for r in provider.requests] == ["model", "model", "small-model"]
+    assert provider.sleeps == [20.0]  # a short wait for the main model, never the full 45 s
+    assert provider.requests[0]["reasoning_effort"] == "high"
+    assert client.last_model == "small-model"
+
+
+def test_preferring_the_main_model_uses_it_when_it_frees_up():
+    provider = Provider(httpx.Response(429, headers={"Retry-After": "3"}), reply("ok"))
+    client = provider.client(fallback_models=("small-model",)).for_best_quality("high")
+    assert client.complete(MESSAGES) == "ok"
+    assert [r["model"] for r in provider.requests] == ["model", "model"]
+    assert client.last_model == "model"

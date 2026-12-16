@@ -71,6 +71,7 @@ class AudienceBand(StrEnum):
     beginner = "beginner"  # student, fresher
     intermediate = "intermediate"  # junior, or no profile
     advanced = "advanced"  # mid, senior
+    complete = "complete"  # internal users: the full, in-depth edition (never chosen from a profile)
 
 
 class AIProfile(BaseModel):

@@ -4,7 +4,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.ai.client import LLMClient, get_llm
+from app.ai.client import LLMClient, OpenAICompatibleClient, get_llm
 from app.content.registry import ContentRegistry, LanguageTrack, get_registry
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
@@ -16,7 +16,6 @@ from app.models import User, UserOwned
 
 DB = Annotated[Session, Depends(get_db)]
 Registry = Annotated[ContentRegistry, Depends(get_registry)]
-LLM = Annotated[LLMClient, Depends(get_llm)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 bearer_token = HTTPBearer(auto_error=False, description="The access token from sign-in or refresh.")
@@ -50,6 +49,19 @@ def get_current_user(db: DB, user_id: UserId) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_request_llm(
+    user: CurrentUser, base: Annotated[LLMClient, Depends(get_llm)], settings: AppSettings
+) -> LLMClient:
+    """The AI client for this request. Internal users get the best quality: deeper reasoning, and they
+    wait for the main model rather than drop to a smaller fallback one."""
+    if user.is_internal and isinstance(base, OpenAICompatibleClient):
+        return base.for_best_quality(settings.llm_internal_reasoning_effort)
+    return base
+
+
+LLM = Annotated[LLMClient, Depends(get_request_llm)]
 
 
 def get_learner(user: CurrentUser) -> AIProfile | None:

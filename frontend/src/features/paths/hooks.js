@@ -1,3 +1,4 @@
+import { aiBusyRetry } from '@/lib/aiRetry';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '@/features/auth/hooks';
@@ -21,6 +22,7 @@ export function useBuildLearningPath(languageId) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => pathsApi.build(languageId),
+    ...aiBusyRetry,
     onSuccess: (path) => {
       queryClient.setQueryData(queryKeys.languages.path(languageId), path);
       return queryClient.invalidateQueries({

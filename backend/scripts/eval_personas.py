@@ -20,6 +20,7 @@ still rate limited after the client's retries is retried after --rate-limit-wait
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -258,21 +259,35 @@ def usage_text(records: list[CallRecord]) -> str:
     return f"{len(records)} AI call(s), {seconds:.1f}s, tokens: {usage}"
 
 
+HISTORY = re.compile(r"\b(origins?|history|becomes a platform)\b", re.IGNORECASE)
+JOB_GOALS = {"interview_prep", "upskill_at_work", "career_switch"}
+
+
 def checks(track: LanguageTrack, row: LearningPath, band: AudienceBand) -> list[tuple[str, bool]]:
     ids = [t for s in row.stages for t in s["topic_ids"]]
-    positions = [track.get_topic(t).index for t in ids if track.get_topic(t)]
     low, high = paths.size_bounds(band, len(track.topics))
-    first = track.curriculum.modules[0].topics[0].id
+    in_stage_order = all(
+        [track.get_topic(t).index for t in s["topic_ids"]]
+        == sorted(track.get_topic(t).index for t in s["topic_ids"])
+        for s in row.stages
+    )
     result = [
         (f"size {len(ids)} within {low} to {high}", low <= len(ids) <= high),
         (f"{len(row.stages)} stages (3 to 7)", 3 <= len(row.stages) <= 7),
         ("no unknown ids", all(track.get_topic(t) for t in ids)),
         ("no duplicates", len(ids) == len(set(ids))),
-        ("curriculum order kept", positions == sorted(positions)),
+        ("curriculum order kept inside each stage", in_stage_order),
+        ("no single-topic stages", all(len(s["topic_ids"]) > 1 for s in row.stages)),
         ("AI pick used (not the fallback)", row.model != paths.FALLBACK_MODEL),
     ]
-    if band == AudienceBand.beginner:
-        result.append((f"foundations: first topic ({first}) included", first in ids))
+    if band == AudienceBand.advanced:
+        beginner = [t for t in ids if track.get_topic(t).topic.level.value == "beginner"]
+        result.append((f"advanced: no beginner topics ({len(beginner)} found)", not beginner))
+    if (row.profile or {}).get("goal") in JOB_GOALS:
+        history = [
+            track.get_topic(t).topic.title for t in ids if HISTORY.search(track.get_topic(t).topic.title)
+        ]
+        result.append((f"job goal: no history topics ({', '.join(history) or 'none'})", not history))
     return result
 
 

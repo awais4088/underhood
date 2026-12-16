@@ -13,17 +13,19 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.client import AIReplyCutOffError, LLMClient
+from app.ai.client import AIReplyCutOffError, LLMClient, model_used
 from app.ai.payloads import require_text
 from app.ai.prompts import lesson_messages
 from app.ai.style import humanize
 from app.content.registry import LanguageTrack, TopicRef
 from app.core.learner import AIProfile, AudienceBand, audience_band
-from app.models import Lesson, LessonVariant, UserLesson
+from app.models import Lesson, LessonVariant, User, UserLesson
 
 LESSON_TEMPERATURE = 0.5
 
 logger = logging.getLogger(__name__)
+# A complete-edition lesson is long and written with deeper reasoning, which also counts as output.
+COMPLETE_LESSON_MAX_TOKENS = 16000
 
 
 @dataclass
@@ -51,7 +53,7 @@ def get_lesson(
         # Lessons stored before the writing-style clean-up existed get it when shown.
         lesson = LessonContent(humanize(cached.content), "ai")
     else:
-        lesson = _cache_first_lesson(db, track, ref, band, _generate(llm, track, ref, band), llm.model)
+        lesson = _cache_first_lesson(db, track, ref, band, _generate(llm, track, ref, band), model_used(llm))
     _record_view(db, user_id, track, ref, band)
     return lesson
 
@@ -73,9 +75,9 @@ def regenerate_lesson(
     content = _generate(llm, track, ref, band)
     variant = _variant(db, track, ref, band)
     if variant is None:
-        lesson = _cache_first_lesson(db, track, ref, band, content, llm.model)
+        lesson = _cache_first_lesson(db, track, ref, band, content, model_used(llm))
     else:
-        variant.content, variant.model = content, llm.model
+        variant.content, variant.model = content, model_used(llm)
         db.commit()
         lesson = LessonContent(content, "ai")
     _record_view(db, user_id, track, ref, band)
@@ -85,8 +87,12 @@ def regenerate_lesson(
 def _band(
     db: Session, user_id: int | None, track: LanguageTrack, ref: TopicRef, learner: AIProfile | None
 ) -> AudienceBand:
-    """The band recorded at the user's first view of this lesson, else the one from their profile."""
+    """The band recorded at the user's first view of this lesson, else the one from their profile.
+    Internal users always get the complete edition, the best version we can write."""
     if user_id is not None:
+        user = db.get(User, user_id)
+        if user is not None and user.is_internal:
+            return AudienceBand.complete
         seen = _user_lesson(db, user_id, track, ref)
         if seen is not None:
             return AudienceBand(seen.audience)
@@ -106,12 +112,17 @@ def _record_view(db: Session, user_id: int | None, track: LanguageTrack, ref: To
 def _generate(llm: LLMClient, track: LanguageTrack, ref: TopicRef, band: AudienceBand) -> str:
     """A lesson cut off at the model's output limit is never shown: it is written again, once, with
     the condensed prompt (shorter, fewer examples, still complete)."""
+    options = {"max_tokens": COMPLETE_LESSON_MAX_TOKENS} if band == AudienceBand.complete else {}
     try:
-        reply = llm.complete(lesson_messages(track, ref, audience=band), temperature=LESSON_TEMPERATURE)
+        reply = llm.complete(
+            lesson_messages(track, ref, audience=band), temperature=LESSON_TEMPERATURE, **options
+        )
     except AIReplyCutOffError as exc:
         logger.warning("Lesson %s/%s was cut off (%s); writing a condensed one", track.id, ref.topic.id, exc)
         reply = llm.complete(
-            lesson_messages(track, ref, condensed=True, audience=band), temperature=LESSON_TEMPERATURE
+            lesson_messages(track, ref, condensed=True, audience=band),
+            temperature=LESSON_TEMPERATURE,
+            **options,
         )
     return require_text(reply, "lesson")
 

@@ -254,3 +254,20 @@ cd backend
 
 It waits `--sleep` seconds (default 4) between AI calls, honors `Retry-After` (up to 120 s per wait),
 and waits `--rate-limit-wait` (default 60 s) after a call that is still rate limited.
+
+## Internal users get the best results (added 2026-12-16)
+
+Internal users (`make internal-user email=...`) see every track in full (no path) and get the best AI
+output we can produce:
+
+- **Model and reasoning:** every AI call runs on `LLM_MODEL` with `LLM_INTERNAL_REASONING_EFFORT`
+  (default `high`; learners use `LLM_REASONING_EFFORT`). The main model is preferred: when it is
+  busy, the request waits for it once (up to 20 seconds), then a fallback model answers rather than
+  the request failing.
+- **Lessons:** the `complete` edition (a fourth lesson band, cached and shared by internal users):
+  every subtopic in full depth, internals, edge cases, real-world use and five interview questions,
+  1,200 to 2,000 words. Internal users always get it, even for topics they opened before.
+- **Profile:** their learning profile still shapes the mentor, quizzes and interviews (level and goal).
+
+Trade-off: deeper reasoning uses more tokens, so on a free provider tier internal requests are slower
+and wait more often for the per-minute limit.

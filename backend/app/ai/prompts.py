@@ -256,7 +256,19 @@ LESSON_READERS = {
         "The reader is an experienced engineer (3+ years). Skip the basics and keep it terse; go deeper "
         "into internals, trade-offs and edge cases."
     ),
+    AudienceBand.complete: (
+        "This is the complete edition, for a reader who wants the full depth. Cover every subtopic fully: "
+        "the mechanism, how it works under the hood, edge cases and traps, real-world use, and how "
+        "interviewers probe it. Be exact and correct above all; check every example and claim."
+    ),
 }
+COMPLETE_LESSON_LENGTH = "Length: 1,200-2,000 words in total."
+
+
+def _lesson_length(condensed: bool, complete: bool) -> str:
+    if condensed:
+        return CONDENSED_LESSON_LENGTH
+    return COMPLETE_LESSON_LENGTH if complete else LESSON_LENGTH
 
 
 def lesson_messages(
@@ -279,7 +291,8 @@ def lesson_messages(
     else:
         per_subtopic = f"explain the mechanism, not just the definition. {CONCEPTUAL_STYLE}"
         length_rule = "Keep it readable for someone meeting the idea for the first time."
-    kind = "condensed" if condensed else "focused"
+    complete = audience == AudienceBand.complete and not condensed
+    kind = "condensed" if condensed else ("complete, in-depth" if complete else "focused")
     internals = (
         "(engine, interpreter or runtime level)"
         if track.is_language
@@ -300,12 +313,14 @@ def lesson_messages(
                 f"2. One section per subtopic: {per_subtopic}.\n"
                 f"3. How it works under the hood, where relevant {internals}.\n"
                 "4. Common mistakes and misconceptions.\n"
-                f"5. Interview angle: {'2' if condensed else '3'} questions an interviewer would ask, "
+                f"5. Interview angle: {'2' if condensed else ('5' if complete else '3')} questions an "
+                "interviewer would ask, "
                 "each with a model answer of 1-3 sentences.\n"
                 "6. Key takeaways as a short bullet list.\n"
                 "Do not add a title line; start with the first section. Use ## for section headings.\n"
-                f"{CONDENSED_LESSON_LENGTH if condensed else LESSON_LENGTH} {length_rule} "
-                "Be precise rather than exhaustive, and always finish every section."
+                f"{_lesson_length(condensed, complete)} {length_rule} "
+                f"{'Be thorough' if complete else 'Be precise rather than exhaustive'}, and always finish "
+                "every section."
             ),
         },
     ]
@@ -760,7 +775,8 @@ ONBOARDING_INFERENCE = (
     'fresher and career_switch; "React at work for 2 years" is junior with focus frontend.\n'
     "- Ask a follow-up only when something that matters is genuinely unclear: their experience, their "
     "goal, or which track they want when nothing points to one. Never ask about focus alone, never ask "
-    "something they already answered, and never ask for details you don't need.\n"
+    "something they already answered, never ask the same thing twice (if an answer stayed unclear, "
+    "decide yourself), and never ask for details you don't need.\n"
     "- A follow-up is one short, friendly question about one thing (at most 20 words), in plain words, "
     "like a person chatting. You may offer two or three options in it.\n"
     '- When no follow-ups are left, you must decide: status "ready", with sensible defaults for '
@@ -855,20 +871,24 @@ PATH_GUIDANCE = (
     "of the subject, step by step. Few advanced topics.\n"
     "- A junior engineer: solidify the core, then the practical intermediate topics their focus uses at "
     "work or in interviews.\n"
-    "- A mid-level or senior engineer: skip the basics they already know. Go deep on internals, "
-    "performance, concurrency, architecture and production topics, plus the advanced questions senior "
-    "interviews ask.\n"
+    "- A mid-level or senior engineer: leave out every beginner level topic (syntax, basic types, "
+    "control flow, first steps); they know them. Go deep on internals, performance, concurrency, "
+    "architecture and production topics, plus the advanced questions senior interviews ask.\n"
+    "- History and origin topics (how the language or tool came to be) only for someone learning out "
+    "of curiosity or for the fundamentals; leave them out for interview, job and work goals.\n"
     "- Let their focus and their own words steer the choice inside the track (for example a DevOps "
     "minded backend developer on a database track wants the practical operations topics: backups, "
     "replication, monitoring and tuning).\n"
-    "- Always include the true foundations that a topic you picked depends on, even if they are basic "
-    "(if you pick a topic, also pick the earlier topics it builds on).\n"
+    "- Always include the true foundations that a topic you picked depends on (if you pick a topic, also "
+    "pick the earlier topics it builds on), except beginner topics for a mid-level or senior engineer.\n"
     "- Stages: group the picked topics into stages that read like a course outline, each stage a "
     'coherent block (titles of 2 to 5 words, e.g. "Core language", "Working with data", "Interview '
-    'essentials"), each with a one line summary. Keep the curriculum order: earlier topics in earlier '
-    "stages.\n"
+    'essentials"), each with a one line summary. Every topic goes in the stage whose theme it fits (a stage '
+    'called "Browser and DOM" holds only browser and DOM topics). Order the stages so each builds on '
+    "the ones before it: foundations first, interview or practice stages last.\n"
     '- rationale: 2 or 3 plain sentences addressed to the learner ("you"), saying why this selection '
-    "fits them and what it leaves out. No dashes."
+    "fits them and what it leaves out. Speak to their level: never mention what senior engineers "
+    "or senior interviewers expect to a student, fresher or junior. No dashes."
 )
 
 

@@ -161,16 +161,20 @@ def test_pick_is_put_in_curriculum_order(client, fake_llm):
     assert fake_llm.calls == ["path"]
 
 
-def test_interleaved_stages_still_follow_the_curriculum(client, fake_llm):
+def test_stages_keep_the_ais_grouping_in_curriculum_order(client, fake_llm):
+    """A topic stays in the stage the AI put it in (themes stay coherent); topics inside a stage follow
+    the curriculum, and stages are ordered by their median position."""
     onboard(client)
     stages = [
-        ["o1-1", "o1-2", "o1-3", "o3-1", "o3-2"],
+        ["o4-2", "o5-1", "o4-1"],  # listed first, but it belongs at the end
+        ["o1-3", "o1-1", "o1-2", "o3-1", "o3-2"],
         ["o1-4", "o1-5", "o1-6", "o2-1"],
-        ["o4-1", "o4-2", "o5-1"],
     ]
-    fake_llm.overrides["path"] = pick(stages)
-    flat = [t for s in build(client)["stages"] for t in s["topic_ids"]]
-    assert flat == sorted(flat, key=ALL_IDS.index)
+    fake_llm.overrides["path"] = pick(stages, titles=["Late", "Early", "Middle"])
+    built = build(client)["stages"]
+    assert [s["title"] for s in built] == ["Early", "Middle", "Late"]
+    assert built[0]["topic_ids"] == ["o1-1", "o1-2", "o1-3", "o3-1", "o3-2"]
+    assert built[2]["topic_ids"] == ["o4-1", "o4-2", "o5-1"]
 
 
 @pytest.mark.parametrize(

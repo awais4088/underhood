@@ -4,6 +4,7 @@ Talks to any OpenAI-compatible /chat/completions endpoint, so switching between
 Gemini, Groq, OpenRouter, OpenAI or a local model only needs .env changes.
 """
 
+import copy
 import json
 import logging
 import re
@@ -87,6 +88,8 @@ BAD_REQUEST = 400
 UNAUTHORIZED = 401
 FORBIDDEN = 403
 TOO_MANY_REQUESTS = 429
+# How long an internal user's request waits for the main model before a fallback model answers.
+PREFERRED_MODEL_MAX_WAIT_SECONDS = 20.0
 FIRST_SERVER_ERROR = 500
 ERROR_TEXT_PREVIEW_CHARS = 300
 JSON_PARSE_ATTEMPTS = 2
@@ -119,7 +122,8 @@ class OpenAICompatibleClient:
         *,
         max_retries: int = 2,
         backoff_seconds: float = 1.0,
-        max_retry_wait_seconds: float = 30.0,
+        max_retry_wait_seconds: float = 60.0,
+        fallback_models: tuple[str, ...] = (),
         max_output_tokens: int | None = None,
         reasoning_effort: str | None = None,
         http: httpx.Client | None = None,
@@ -132,6 +136,12 @@ class OpenAICompatibleClient:
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
         self.max_retry_wait_seconds = max_retry_wait_seconds
+        # Models tried at once, in order, when the main one is rate limited or failing. Providers like Groq
+        # limit tokens per minute per model, so a fallback model has its own budget.
+        self.fallback_models = tuple(m for m in fallback_models if m and m != model)
+        self.last_model: str | None = None  # the model that produced the last reply
+        # Internal users: when the main model is busy, wait for it once (briefly) before any fallback.
+        self.wait_before_fallback = False
         self.max_output_tokens = max_output_tokens  # None: the provider's default
         self.reasoning_effort = reasoning_effort  # None: not sent (only reasoning models accept it)
         self._http = http  # None: a one-off connection per request
@@ -175,20 +185,60 @@ class OpenAICompatibleClient:
             raise AIKeyRejectedError(f"The AI provider rejected the API key. {details}")
         raise AIError(f"AI provider error. {details}")
 
-    def _post_with_retries(self, payload: dict[str, Any]) -> httpx.Response:
-        """POST, retrying rate limits and provider errors.
+    def for_best_quality(self, reasoning_effort: str | None) -> "OpenAICompatibleClient":
+        """A copy for internal users: deeper reasoning, and the main model preferred: when it is busy,
+        wait for it once before handing the request to a fallback model. Never fails just because the
+        main model is busy while a fallback can answer."""
+        best = copy.copy(self)
+        best.reasoning_effort = reasoning_effort or self.reasoning_effort
+        best.wait_before_fallback = True
+        return best
 
-        Waits as long as the provider asks (Retry-After), or with exponential backoff when it
-        doesn't say, never longer than max_retry_wait_seconds per retry.
+    def _post_with_retries(self, payload: dict[str, Any]) -> httpx.Response:
+        """POST, getting past rate limits and provider errors.
+
+        A rate limited (429) or failing (5xx) model hands the request to the next fallback model at once.
+        When every model refused, waits as long as the provider asked (Retry-After, or the shortest wait
+        any model asked for), else with exponential backoff, never longer than max_retry_wait_seconds,
+        then goes through the models again, up to max_retries more rounds.
         """
-        res = self._post(payload)
+        if self.wait_before_fallback and self.fallback_models:
+            res = self._post({**payload, "model": self.model})
+            if _is_retryable(res.status_code):
+                wait = _requested_wait_seconds(res) or self.backoff_seconds
+                self._sleep(min(wait, PREFERRED_MODEL_MAX_WAIT_SECONDS))
+                res = self._post({**payload, "model": self.model})
+            if not _is_retryable(res.status_code):
+                self.last_model = self.model
+                return res
+            res = self._post_any_model(payload, include_main=False)  # the main model just refused twice
+            if not _is_retryable(res.status_code):
+                return res
+        res = self._post_any_model(payload)
         for retry in range(self.max_retries):
             if not _is_retryable(res.status_code):
                 break
             backoff = self.backoff_seconds * 2**retry
-            wait = max(backoff, _requested_wait_seconds(res) or 0.0)
+            wait = max(backoff, self._shortest_wait or 0.0)
             self._sleep(min(wait, self.max_retry_wait_seconds))
-            res = self._post(payload)
+            res = self._post_any_model(payload)
+        return res
+
+    def _post_any_model(self, payload: dict[str, Any], *, include_main: bool = True) -> httpx.Response:
+        """One try per model (the main model first); the first reply that isn't a refusal wins."""
+        self._shortest_wait: float | None = None
+        res: httpx.Response | None = None
+        models = (self.model, *self.fallback_models) if include_main else self.fallback_models
+        for model in models:
+            res = self._post({**payload, "model": model})
+            if not _is_retryable(res.status_code):
+                self.last_model = model
+                return res
+            wait = _requested_wait_seconds(res)
+            if wait is not None:
+                self._shortest_wait = wait if self._shortest_wait is None else min(self._shortest_wait, wait)
+            if model != self.model or self.fallback_models:
+                logger.info("Model %s refused (%s); trying the next model", model, res.status_code)
         return res
 
     def _post(self, payload: dict[str, Any]) -> httpx.Response:
@@ -329,6 +379,11 @@ def _first_embedded_object(text: str) -> dict[str, Any] | None:
     return None
 
 
+def model_used(llm: LLMClient) -> str:
+    """The model that wrote the last reply (a fallback model when the main one was busy)."""
+    return getattr(llm, "last_model", None) or llm.model
+
+
 def get_llm() -> LLMClient:
     s = get_settings()
     return OpenAICompatibleClient(
@@ -339,6 +394,7 @@ def get_llm() -> LLMClient:
         max_retries=s.llm_max_retries,
         backoff_seconds=s.llm_retry_backoff_seconds,
         max_retry_wait_seconds=s.llm_max_retry_wait_seconds,
+        fallback_models=tuple(m.strip() for m in s.llm_fallback_models.split(",")),
         max_output_tokens=s.llm_max_output_tokens,
         reasoning_effort=s.llm_reasoning_effort,
     )

@@ -41,7 +41,8 @@ export const KNOWN_ERRORS = {
   },
   ai_rate_limited: {
     title: 'The AI is busy',
-    message: 'The AI is getting too many requests right now. Wait a minute, then try again.',
+    message:
+      'Lots of people are using the AI right now. We kept trying for you; give it a minute, then try again.',
     action: ERROR_ACTIONS.RETRY,
   },
   ai_reply_too_long: {

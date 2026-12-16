@@ -24,6 +24,7 @@ from app.ai.client import (
     AIReplyCutOffError,
     LLMClient,
     complete_json,
+    model_used,
 )
 from app.ai.payloads import PathReply, parse_path
 from app.ai.prompts import path_messages
@@ -164,10 +165,10 @@ def build_path(db: Session, llm: LLMClient, user: User, track: LanguageTrack) ->
     size = size_bounds(band, len(track.topics))
     required = _ordered(track, started_topic_ids(db, user.id, track.id))
     forced = list(required)
-    if band == AudienceBand.beginner:
-        forced.append(track.topics[0].topic.id)  # true foundations: the track's very first topic
+    # Mid-level and senior learners never get beginner topics (unless they already started one).
+    skip_beginner = band == AudienceBand.advanced
 
-    stages, rationale, model = _ai_pick(llm, track, learner, size, required, forced)
+    stages, rationale, model = _ai_pick(llm, track, learner, size, required, forced, skip_beginner)
     if stages is None:
         stages, rationale, model = (
             _fallback_pick(track, band, size, forced),
@@ -202,6 +203,7 @@ def _ai_pick(
     size: tuple[int, int],
     required: list[str],
     forced: list[str],
+    skip_beginner: bool = False,
 ) -> tuple[list[Stage] | None, str, str]:
     stages_range = stage_bounds(size)
     correction = None
@@ -220,9 +222,9 @@ def _ai_pick(
             logger.warning("Learning path reply %d for %s was unusable: %s", attempt + 1, track.id, exc)
             correction = "Return only the JSON object in the requested shape, and keep it brief."
             continue
-        stages, problems = check_pick(track, reply, size, stages_range, forced)
+        stages, problems = check_pick(track, reply, size, stages_range, forced, skip_beginner)
         if not problems:
-            return stages, reply.rationale.strip() or FALLBACK_RATIONALE, llm.model
+            return stages, reply.rationale.strip() or FALLBACK_RATIONALE, model_used(llm)
         logger.warning("Learning path pick %d for %s rejected: %s", attempt + 1, track.id, " ".join(problems))
         correction = " ".join(problems)
     return None, "", ""
@@ -234,19 +236,25 @@ def check_pick(
     size: tuple[int, int],
     stages_range: tuple[int, int],
     forced: list[str],
+    skip_beginner: bool = False,
 ) -> tuple[list[Stage], list[str]]:
-    """The AI's pick in curriculum order, and what is wrong with it (empty when usable).
+    """The AI's pick as stages, and what is wrong with it (empty when usable).
 
-    Unknown ids and repeats are dropped (too many unknown ids make the pick unusable). Topics are sorted by
-    their position in the curriculum; each stage starts at its earliest topic, so stages follow that
-    order too and a topic never comes before one it builds on. `forced` topics are added afterwards."""
+    Unknown ids and repeats are dropped (too many unknown ids make the pick unusable), and so are beginner
+    topics when `skip_beginner` (mid-level and senior learners). Each topic stays in the stage the AI put
+    it in; stages are ordered by where their topics sit in the curriculum (the median); inside a stage topics
+    follow the curriculum, so a topic never comes before one it builds on in the same block. `forced`
+    topics the AI left out join the stage holding their nearest neighbour in the curriculum."""
     seen: set[str] = set()
     unknown: list[str] = []
     stage_of: dict[str, int] = {}
     for number, stage in enumerate(reply.stages):
         for topic_id in (t.strip() for t in stage.topic_ids):
-            if track.get_topic(topic_id) is None:
+            ref = track.get_topic(topic_id)
+            if ref is None:
                 unknown.append(topic_id)
+            elif skip_beginner and ref.topic.level.value == "beginner" and topic_id not in forced:
+                continue
             elif topic_id not in seen:
                 seen.add(topic_id)
                 stage_of[topic_id] = number
@@ -263,8 +271,7 @@ def check_pick(
     stages = _ordered_stages(track, reply, stage_of, forced)
     if not stages_range[0] <= len(stages) <= stages_range[1]:
         problems.append(
-            f"Your pick made {len(stages)} stages once in curriculum order; use {stages_range[0]} to "
-            f"{stages_range[1]} stages, each a block of neighbouring topics."
+            f"Your pick made {len(stages)} stages; use {stages_range[0]} to {stages_range[1]} stages."
         )
     return stages, problems
 
@@ -272,28 +279,33 @@ def check_pick(
 def _ordered_stages(
     track: LanguageTrack, reply: PathReply, stage_of: dict[str, int], forced: list[str]
 ) -> list[Stage]:
-    index = {tid: track.get_topic(tid).index for tid in stage_of}
-    starts: dict[int, int] = {}  # AI stage number -> its earliest topic's position
+    buckets: dict[int, list[str]] = {}
     for tid, number in stage_of.items():
-        starts[number] = min(starts.get(number, index[tid]), index[tid])
-    order = sorted(starts, key=lambda n: (starts[n], n))
-    if not order:
+        buckets.setdefault(number, []).append(tid)
+    if not buckets:
         return []
-    chosen = set(stage_of) | {t for t in forced if track.get_topic(t)}
-    buckets: dict[int, list[str]] = {n: [] for n in order}
-    for tid in _ordered(track, chosen):
-        position = track.get_topic(tid).index
-        owner = next((n for n in reversed(order) if starts[n] <= position), order[0])
-        buckets[owner].append(tid)
+    for tid in forced:
+        ref = track.get_topic(tid)
+        if ref is None or tid in stage_of:
+            continue
+        nearest = min(stage_of, key=lambda other: abs(track.get_topic(other).index - ref.index))
+        buckets[stage_of[nearest]].append(tid)
     return [
         Stage(
             title=reply.stages[n].title.strip() or track.get_topic(buckets[n][0]).module.title,
             summary=reply.stages[n].summary.strip(),
-            topic_ids=buckets[n],
+            topic_ids=_ordered(track, buckets[n]),
         )
-        for n in order
-        if buckets[n]
+        for n in sorted(buckets, key=lambda n: (_median_position(track, buckets[n]), n))
     ]
+
+
+def _median_position(track: LanguageTrack, topic_ids: list[str]) -> float:
+    """Where a stage sits in the curriculum: the median position of its topics, so one early topic in a
+    late stage (or the AI listing an interview stage first) doesn't reorder the course."""
+    positions = sorted(track.get_topic(t).index for t in topic_ids)
+    middle = len(positions) // 2
+    return positions[middle] if len(positions) % 2 else (positions[middle - 1] + positions[middle]) / 2
 
 
 def _ordered(track: LanguageTrack, topic_ids) -> list[str]:

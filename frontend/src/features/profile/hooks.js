@@ -1,3 +1,4 @@
+import { aiBusyRetry } from '@/lib/aiRetry';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -41,7 +42,7 @@ export function useSaveProfile({ updateSession = true } = {}) {
 
 // Asks the AI to read what the learner wrote (the chat so far).
 export function useInterpretProfile() {
-  return useMutation({ mutationFn: profileApi.interpret });
+  return useMutation({ mutationFn: profileApi.interpret, ...aiBusyRetry });
 }
 
 // ---- client state ----

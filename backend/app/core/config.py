@@ -43,7 +43,12 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 90.0
     llm_max_retries: int = 2  # extra tries after a rate limit (429) or provider error (5xx)
     llm_retry_backoff_seconds: float = 1.0  # wait before the first retry; doubles on each retry
-    llm_max_retry_wait_seconds: float = 30.0  # cap on one wait, even if the provider asks for longer
+    llm_max_retry_wait_seconds: float = 60.0  # cap on one wait, even if the provider asks for longer
+    # Comma-separated models tried, in order, when LLM_MODEL is rate limited or failing (same provider and
+    # key). On Groq each model has its own tokens-per-minute budget, e.g. openai/gpt-oss-20b.
+    llm_fallback_models: str = ""
+    # Internal users get the best quality: this reasoning effort on LLM_MODEL, and no fallback model.
+    llm_internal_reasoning_effort: Literal["low", "medium", "high"] | None = "high"
     # Optional. Reasoning models (e.g. gpt-oss, o-series) spend output tokens on hidden reasoning,
     # which can cut a long reply short: a lower effort and/or a higher output cap prevent that.
     llm_max_output_tokens: int | None = None
