@@ -22,6 +22,7 @@ from pydantic import (
 )
 
 from app.ai.client import AIBadReplyError
+from app.ai.style import humanize
 
 MIN_OPTIONS = 2
 MAX_SCORE = 100.0
@@ -71,6 +72,13 @@ Text = Annotated[str, BeforeValidator(_to_text)]
 RequiredText = Annotated[str, BeforeValidator(_to_text), AfterValidator(_required)]
 OptionalText = Annotated[str | None, BeforeValidator(lambda v: _to_text(v).strip() or None)]
 TextList = Annotated[list[str], BeforeValidator(_to_text_list)]
+# Prose the learner reads (explanations, feedback, summaries): dash punctuation is cleaned up (ai/style.py).
+# Code, commands, options and expected outputs use the plain types above and are never changed.
+Prose = Annotated[str, BeforeValidator(_to_text), AfterValidator(humanize)]
+RequiredProse = Annotated[str, BeforeValidator(_to_text), AfterValidator(_required), AfterValidator(humanize)]
+ProseList = Annotated[
+    list[str], BeforeValidator(_to_text_list), AfterValidator(lambda v: [humanize(t) for t in v])
+]
 type NullableList[T] = Annotated[list[T], BeforeValidator(_none_to_empty_list)]
 Percent = Annotated[float, AfterValidator(_clamp(MAX_SCORE))]  # "85" is accepted, "85/100" is not
 Grade = Annotated[float, AfterValidator(_clamp(MAX_GRADE))]
@@ -92,7 +100,7 @@ def require_text(reply: str, what: str) -> str:
     text = reply.strip()
     if not text:
         raise AIBadReplyError(f"The AI returned an empty {what}.")
-    return text
+    return humanize(text)
 
 
 # ---------------------------------------------------------------- assessments
@@ -100,9 +108,9 @@ def require_text(reply: str, what: str) -> str:
 
 class _Question(Payload):
     kind: Text = DEFAULT_QUESTION_KIND  # replaced by the default when not a known kind
-    prompt: RequiredText
+    prompt: RequiredProse
     code: OptionalText = None
-    explanation: Text = ""
+    explanation: Prose = ""
 
 
 class MultipleChoiceQuestion(_Question):
@@ -148,7 +156,7 @@ def parse_questions(data: dict[str, Any], kinds: Collection[str]) -> list[dict[s
 class GradeItem(Payload):
     index: int
     score: Grade
-    feedback: Text = ""
+    feedback: Prose = ""
 
 
 class _GradingReply(Payload):
@@ -173,12 +181,12 @@ class ChallengeTestCase(Payload):
 
 class ChallengeReply(Payload):
     title: Text = ""
-    description: Text = ""
+    description: Prose = ""
     function_name: RequiredText
     starter_code: RequiredText
     tests: list[ChallengeTestCase] = Field(min_length=1)
-    hints: TextList = []
-    solution_explanation: Text = ""
+    hints: ProseList = []
+    solution_explanation: Prose = ""
 
 
 def parse_challenge(data: dict[str, Any]) -> ChallengeReply:
@@ -234,14 +242,14 @@ class QueryTestCase(Payload):
 
 class QueryChallengeReply(Payload):
     title: Text = ""
-    description: RequiredText
+    description: RequiredProse
     setup_sql: RequiredText
     starter_query: Text = ""
     ordered: Flag = False
     tests: list[QueryTestCase] = Field(min_length=1)
-    hints: TextList = []
+    hints: ProseList = []
     solution: RequiredText
-    solution_explanation: Text = ""
+    solution_explanation: Prose = ""
 
 
 def parse_query_challenge(data: dict[str, Any]) -> QueryChallengeReply:
@@ -275,11 +283,11 @@ RubricList = Annotated[
 
 class ReviewTaskReply(Payload):
     title: Text = ""
-    description: RequiredText
+    description: RequiredProse
     answer_syntax: Annotated[str, BeforeValidator(_syntax_hint)] = ""
     starter: Text = ""
     rubric: RubricList = Field(min_length=1)
-    hints: TextList = []
+    hints: ProseList = []
     reference_answer: RequiredText
 
 
@@ -291,7 +299,7 @@ def parse_review_task(data: dict[str, Any]) -> ReviewTaskReply:
 
 class TaskReviewReply(Payload):
     grades: list[GradeItem]
-    summary: Text = ""
+    summary: Prose = ""
     improved_answer: Text = ""
 
 
@@ -316,23 +324,23 @@ class TopicScore(Payload):
 
 class QuestionIssue(Payload):
     question: Text = ""
-    issue: Text = ""
+    issue: Prose = ""
 
 
 class IdealAnswer(Payload):
     question: Text = ""
-    answer: Text = ""
+    answer: Prose = ""
 
 
 class EvaluationReply(Payload):
     competencies: dict[str, Percent]
     topic_scores: NullableList[TopicScore] = []
-    summary: Text = ""
-    strengths: TextList = []
-    weaknesses: TextList = []
+    summary: Prose = ""
+    strengths: ProseList = []
+    weaknesses: ProseList = []
     incorrect_or_incomplete: NullableList[QuestionIssue] = []
     ideal_answers: NullableList[IdealAnswer] = []
-    recommendations: TextList = []
+    recommendations: ProseList = []
 
 
 def parse_evaluation(

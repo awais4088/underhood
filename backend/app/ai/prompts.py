@@ -13,6 +13,7 @@ Two things change the wording, both read from the content:
 import json
 
 from app.ai.client import Message
+from app.ai.style import HUMAN_VOICE
 from app.content.registry import LanguageTrack, TopicRef
 
 COMPETENCIES = {
@@ -87,6 +88,7 @@ def language_context(track: LanguageTrack) -> str:
     if m.ai.never_confuse:
         lines.append(never_mix + "\n" + "\n".join(f"- {c}" for c in m.ai.never_confuse))
     lines.append(fences)
+    lines.append(HUMAN_VOICE)
     return "\n\n".join(lines)
 
 

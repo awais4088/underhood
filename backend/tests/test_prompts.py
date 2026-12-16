@@ -181,3 +181,25 @@ def test_quiz_interview_and_feedback_are_concise(tracks):
     assert "in at most 2 short sentences" in interviewer_system_prompt(track, [ref], 0, 6)
     evaluation = evaluation_messages(track, [ref], [])[-1]["content"]
     assert "short bullet points" in evaluation and "short and precise" in evaluation
+
+
+@pytest.mark.parametrize("track_id", ["alpha", REVIEW_TRACK])
+def test_every_prompt_asks_for_a_human_voice_without_dashes(tracks, track_id):
+    from app.ai.style import HUMAN_VOICE
+
+    track = tracks.get(track_id)
+    ref = track.require_topic("first")
+    task = {"description": "Do it.", "rubric": ["One"]}
+    builders = [
+        lesson_messages(track, ref),
+        assessment_messages(track, ref, 10),
+        grading_messages(track, ref, [{"index": 0, "answer": "x"}]),
+        query_challenge_messages(track, ref),
+        review_task_messages(track, ref),
+        task_review_messages(track, ref, task, "x"),
+        evaluation_messages(track, [ref], [{"role": "candidate", "content": "x"}]),
+    ]
+    for messages in builders:
+        assert any(m["role"] == "system" and HUMAN_VOICE in m["content"] for m in messages)
+    assert HUMAN_VOICE in mentor_system_prompt(track, ref, None)
+    assert HUMAN_VOICE in interviewer_system_prompt(track, [ref], 0, 6)
