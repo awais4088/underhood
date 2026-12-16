@@ -1,4 +1,6 @@
-// Pure helpers for the topic page: splitting a lesson into sections and explaining why a topic is locked.
+// Pure helpers for the topic page: splitting a lesson into sections, explaining why a topic's quiz is
+// locked and choosing the next step.
+import { ATTEMPT_STATUS } from '@/lib/constants';
 
 const H2_PATTERN = /^##\s+(.+?)\s*#*\s*$/;
 const FENCE_PATTERN = /^\s*(```|~~~)/;
@@ -110,4 +112,52 @@ export function findUnlockBlocker(modules, topicId) {
   const earlierTopics = module.topics.slice(0, topicIndex);
   const topic = earlierTopics.find((candidate) => !candidate.assessment_passed) ?? earlierTopics.at(-1);
   return { reason: 'topic', topic: topic ?? null, module, missingModules: [] };
+}
+
+// Where a learner stands on a topic and the one thing to do next (the topic path):
+// - `state`: quiz_locked_unread, quiz_locked_read, not_started, ready_for_quiz, quiz_in_progress,
+//   quiz_failed, complete, interviewed or interview_ready.
+// - `steps`: the state of each step, { read, quiz, practice, interview }, each 'done', 'current',
+//   'todo', 'optional' or 'locked'.
+// - `action`: the primary action: read, go_to_blocker, start_quiz, continue_quiz, retake_quiz,
+//   start_interview, interview_again or next_topic.
+// - `inProgressAttempt` / `lastAttempt`: the unfinished quiz, and the latest finished one.
+// `concept` is the topic's concept payload; `attempts` its quiz attempts, newest first (or undefined
+// while loading); `nextTopic` the next topic in the curriculum, if any.
+export function topicNextStep(concept, attempts = [], { nextTopic = null } = {}) {
+  const inProgressAttempt = attempts.find((attempt) => attempt.status === ATTEMPT_STATUS.IN_PROGRESS) ?? null;
+  const lastAttempt = attempts.find((attempt) => attempt.status === ATTEMPT_STATUS.COMPLETED) ?? null;
+  const read = concept.learned ? 'done' : 'todo';
+  const result = (state, action, steps) => ({ state, action, inProgressAttempt, lastAttempt, steps });
+
+  if (!concept.unlocked) {
+    const steps = { read, quiz: 'locked', practice: 'locked', interview: 'locked' };
+    return concept.learned
+      ? result('quiz_locked_read', 'go_to_blocker', steps)
+      : result('quiz_locked_unread', 'read', { ...steps, read: 'current' });
+  }
+
+  const open = { read, practice: 'optional' };
+  if (concept.assessment_passed) {
+    const afterQuiz = { ...open, quiz: 'done' };
+    if (concept.status === 'interview_ready') {
+      return result('interview_ready', nextTopic ? 'next_topic' : 'interview_again', {
+        ...afterQuiz,
+        interview: 'done',
+      });
+    }
+    if (concept.status === 'interview_attempted') {
+      return result('interviewed', 'interview_again', { ...afterQuiz, interview: 'current' });
+    }
+    return result('complete', 'start_interview', { ...afterQuiz, interview: 'current' });
+  }
+
+  const beforeQuiz = { ...open, interview: 'locked' };
+  if (inProgressAttempt)
+    return result('quiz_in_progress', 'continue_quiz', { ...beforeQuiz, quiz: 'current' });
+  if (lastAttempt || concept.assessment.attempts > 0) {
+    return result('quiz_failed', 'retake_quiz', { ...beforeQuiz, quiz: 'current' });
+  }
+  if (concept.learned) return result('ready_for_quiz', 'start_quiz', { ...beforeQuiz, quiz: 'current' });
+  return result('not_started', 'read', { ...beforeQuiz, read: 'current', quiz: 'todo' });
 }

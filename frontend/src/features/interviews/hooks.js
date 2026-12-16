@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useMutationStatus } from '@/hooks/useMutationStatus';
 import { useSpeechSynthesis } from '@/hooks/useSpeechSynthesis';
 import { queryKeys } from '@/lib/queryKeys';
 import { interviewsApi } from './api';
@@ -26,9 +27,10 @@ export function useInterview(interviewId) {
 }
 
 // Every interview action returns the updated interview: cache it, then refresh progress views.
-function useInterviewMutation(mutationFn) {
+function useInterviewMutation(mutationFn, mutationKey) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey,
     mutationFn,
     onSuccess: (interview) => {
       queryClient.setQueryData(queryKeys.interview(interview.id), interview);
@@ -38,7 +40,15 @@ function useInterviewMutation(mutationFn) {
 }
 
 export function useStartInterview(languageId) {
-  return useInterviewMutation((topicIds) => interviewsApi.start(languageId, topicIds));
+  return useInterviewMutation(
+    (topicIds) => interviewsApi.start(languageId, topicIds),
+    queryKeys.startInterview(languageId),
+  );
+}
+
+// Whether an interview is being prepared in this track (from any start button), and the latest error.
+export function useStartInterviewStatus(languageId) {
+  return useMutationStatus(queryKeys.startInterview(languageId));
 }
 
 export function useAnswerInterview(interviewId) {

@@ -5,7 +5,7 @@ from app.core.config import Settings
 from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession
 from app.schemas import api
 from app.services.assessments import public_questions
-from app.services.progress import CategoryStats, ConceptMastery, MasteryStatus, TrackState
+from app.services.progress import CategoryStats, ConceptMastery, MasteryStatus, TrackState, topic_scores
 from app.services.scoring import LanguageEvaluation, round_score
 
 WEIGHT_DECIMALS = 3
@@ -153,6 +153,7 @@ def interview_summary(s: InterviewSession, track: LanguageTrack) -> api.Intervie
         topics=[topic_link(r) for r in (track.get_topic(t) for t in s.topic_ids) if r],
         status=s.status,
         score=s.score,
+        topic_scores=[api.TopicScoreOut(topic_id=t, score=score) for t, score in topic_scores(s).items()],
         readiness=(s.evaluation or {}).get("readiness"),
         questions_asked=s.questions_asked,
         max_questions=s.max_questions,

@@ -17,11 +17,23 @@ export const moduleAnchorId = (moduleId) => `module-${moduleId}`;
 // Every topic of a track's curriculum, in learning order.
 export const flattenTopics = (modules) => modules.flatMap((module) => module.topics);
 
-// The topic to open when entering a module: the first open topic not passed yet, else the first topic.
+// One topic (with its progress) of a track's curriculum, or undefined.
+export const findTopic = (modules, topicId) =>
+  flattenTopics(modules).find((topic) => topic.topic_id === topicId);
+
+// The topic to open when entering a module: the first open topic not complete yet, else the first topic.
 export function moduleEntryTopic(module) {
   return (
     module.topics.find((topic) => topic.unlocked && !topic.assessment_passed) ?? module.topics[0] ?? null
   );
+}
+
+// Why a module's quizzes are locked: "Quizzes unlock when you complete “A” and “B”." (its prerequisites).
+export function moduleUnlockHint(module) {
+  const names = module.prerequisites.map((prerequisite) => `“${prerequisite.title}”`);
+  if (names.length === 0) return 'Quizzes unlock when you complete the modules before this one.';
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `Quizzes unlock when you complete ${list}.`;
 }
 
 // The module (with its 1-based position) that contains a topic, or null.
@@ -47,14 +59,14 @@ export function filterCurriculum(modules, filter, searchText = '') {
     .filter((entry) => !query || entry.topics.length > 0);
 }
 
-// Modules grouped like the category filters (Core, OOP, DSA, …) in learning order of each group's first
-// module. `filters` is ROADMAP_FILTERS; modules whose category no filter lists go into "Other".
-// Returns [{ id, label, modules: [{ module, position }] }] without empty groups.
+// Modules grouped like the category filters (Core, Objects, Algorithms, …) in learning order of each
+// group's first module. `filters` is ROADMAP_FILTERS; modules whose category no filter lists go into
+// "Other". Returns [{ id, label, title, modules: [{ module, position }] }] without empty groups.
 export function groupModulesBySection(modules, filters) {
   const sections = filters
     .filter((filter) => filter.categories)
-    .map((filter) => ({ id: filter.id, label: filter.label, categories: filter.categories, modules: [] }));
-  const other = { id: 'other', label: 'Other', categories: [], modules: [] };
+    .map((filter) => ({ ...filter, modules: [] }));
+  const other = { id: 'other', label: 'Other', title: 'Other', categories: [], modules: [] };
 
   modules.forEach((module, index) => {
     const section = sections.find((candidate) => candidate.categories.includes(module.category)) ?? other;
@@ -64,5 +76,5 @@ export function groupModulesBySection(modules, filters) {
   return [...sections, other]
     .filter((section) => section.modules.length > 0)
     .sort((first, second) => first.modules[0].position - second.modules[0].position)
-    .map(({ id, label, modules: sectionModules }) => ({ id, label, modules: sectionModules }));
+    .map(({ id, label, title, modules: sectionModules }) => ({ id, label, title, modules: sectionModules }));
 }

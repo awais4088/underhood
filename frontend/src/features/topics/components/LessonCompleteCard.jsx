@@ -1,58 +1,40 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, BookCheck } from 'lucide-react';
-import { toast } from 'sonner';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { routes } from '@/lib/routes';
 import { TOPIC_TABS } from '../constants';
-import { useSetTopicLearned } from '../hooks';
+import { QuizLockedNote } from './QuizLockedNote';
+import { ReadToggle } from './ReadToggle';
 
-// End of the lesson: mark it as learned, then go on to the assessment that completes the topic.
-export function LessonCompleteCard({ languageId, concept }) {
-  const setTopicLearned = useSetTopicLearned(languageId, concept.topic_id);
-
-  function toggleLearned() {
-    setTopicLearned.mutate(!concept.learned, {
-      onError: (error) => toast.error('Could not update the topic', { description: error.message }),
-    });
-  }
+// End of the lesson: mark it as read, then go on to the quiz that completes the topic (or see what
+// unlocks the quiz, if it is still locked).
+export function LessonCompleteCard({ languageId, concept, onOpenTab }) {
+  const canTakeQuiz = concept.unlocked && !concept.assessment_passed;
 
   return (
     <section
       aria-label="Finish the lesson"
       className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-l-4 border-l-track bg-card p-4"
     >
-      <div className="space-y-0.5">
+      <div className="min-w-0 flex-1 basis-64 space-y-1">
         <p className="font-semibold">
-          {concept.learned ? 'Lesson marked as learned' : 'You reached the end of the lesson'}
+          {concept.learned ? 'Lesson marked as read' : 'You reached the end of the lesson'}
         </p>
-        <p className="text-sm text-muted-foreground">
-          {concept.assessment_passed
-            ? 'You already passed the assessment for this topic.'
-            : 'Next step: pass the assessment to complete the topic and open the next one.'}
-        </p>
+        {concept.assessment_passed && (
+          <p className="text-sm text-muted-foreground">
+            You already completed this topic by passing its quiz.
+          </p>
+        )}
+        {canTakeQuiz && (
+          <p className="text-sm text-muted-foreground">
+            Next step: pass the quiz to complete this topic and unlock the next one.
+          </p>
+        )}
+        {!concept.unlocked && <QuizLockedNote languageId={languageId} concept={concept} />}
       </div>
       <div className="flex flex-wrap gap-2">
-        {concept.learned ? (
-          <>
-            <Button variant="ghost" onClick={toggleLearned} disabled={setTopicLearned.isPending}>
-              Undo “learned”
-            </Button>
-            {!concept.assessment_passed && (
-              <Button asChild className="bg-track text-track-foreground hover:bg-track/90">
-                <Link to={routes.topic(languageId, concept.topic_id, { tab: TOPIC_TABS.ASSESSMENT })}>
-                  Go to the assessment <ArrowRight aria-hidden />
-                </Link>
-              </Button>
-            )}
-          </>
-        ) : (
-          <Button
-            size="lg"
-            onClick={toggleLearned}
-            disabled={setTopicLearned.isPending}
-            className="bg-track text-track-foreground hover:bg-track/90"
-          >
-            <BookCheck aria-hidden /> Mark as learned
+        <ReadToggle languageId={languageId} concept={concept} size="default" />
+        {canTakeQuiz && (
+          <Button onClick={() => onOpenTab(TOPIC_TABS.QUIZ, { scroll: true })}>
+            Go to the quiz <ArrowRight aria-hidden />
           </Button>
         )}
       </div>

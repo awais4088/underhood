@@ -447,52 +447,70 @@ Track score  72%   Early estimate
 P0 + P1 is sized for one engineer in one pass. Items marked ⧉ touch files the other engineer is
 changing (sidebar, topic layout, mentor), so coordinate or do them after that work merges.
 
+**Status (2026-12-16):** ✅ = done, ⏭ = not done (reason below the P2 table). Notes on how items
+were done where they differ from the table:
+
+- P0-4: `GET /api/health` already returned `ai_configured`; the frontend reads it in
+  `features/system/hooks.js` (`useAiStatus`) and AI buttons go through `features/system/components/AiButton.jsx`.
+- P0-5 / P2-1: "Locked" now means *quiz locked* (status "Quiz locked"); the lesson always shows, with
+  `QuizLockedNote` naming the blocker. `LockedTopicNotice.jsx` was deleted.
+- P0-6: no "confirm on leave": drafts are saved per attempt in localStorage, so leaving loses nothing.
+  Starting a new quiz while one is unfinished asks first (`NewQuizDialog`).
+- P1-9: the backend error code is `ai_rate_limited` (`AIRateLimitedError` in `ai/client.py`).
+- P2-2: the backend now returns `topic_scores` on each interview summary; trends live in `TopicScoreTrends.jsx`.
+- P2-6: already done in the backend before this pass (`finish_reason` check in `ai/client.py`).
+- P2-7: "Marked as read" toast only; passing a quiz is announced by the result card, so no extra toast.
+
 ### P0: confusing or blocking
 
 | ID | Screen | Problem | Change | Files |
 |---|---|---|---|---|
-| P0-1 | All (mobile) | Page scrolls sideways at 390px | Responsive header: collapse nav into a menu/sidebar sheet, shrink the switcher | `components/layout/AppHeader.jsx`, `LanguageSwitcher.jsx` ⧉ (sidebar) |
-| P0-2 | Topic | No single next step; tab order doesn't match the loop | Add `TopicPath` with the state table from section 3; reorder tabs to Lesson · Quiz · Practice · Interview; one primary button | new `features/topics/components/TopicPath.jsx`, `topics/utils.js` (exists now; add `topicNextStep(concept, attempts)`), `TopicTabs.jsx` ⧉, `TopicPage.jsx` ⧉ |
-| P0-3 | Home, first run | The app is never explained | `HowItWorks` panel (first visit, dismissible) + "How it works" header link | new `features/onboarding/HowItWorks.jsx`, `DashboardPage.jsx`, `AppHeader.jsx`, `lib/storage.js` |
-| P0-4 | All AI actions | Missing AI key only shows up after a failure | `ai_configured` in `/api/health`; global banner; AI buttons disabled with a reason | backend `app/main.py`; new `lib/useAiStatus.js` (or `features/system/hooks.js`), `AppLayout.jsx`, `AiNotConfiguredBanner.jsx` |
-| P0-5 | Curriculum / locked topic | Locks unexplained; "Not started" shown on locked topics | Frontend "Locked" status; locked notice names the blocking topic and the 90% rule; one-line unlock rule at the top of the curriculum; next-topic link shows the lock | `MasteryStatusBadge.jsx`, `LockedTopicNotice.jsx`, `TopicNavigation.jsx`, `CurriculumTree.jsx` / `CurriculumModule.jsx` ⧉ (formerly `Roadmap*.jsx`) |
-| P0-6 | Quiz | Answers lost on reload; new quiz silently stops the old one; unanswered questions submitted with no warning | Save drafts to localStorage; confirm on leave; "Continue quiz" when one is in progress; confirm unanswered | `AssessmentForm.jsx`, `TopicAssessmentPanel.jsx`, `features/assessments/store.js` (new) |
-| P0-7 | Quiz result | No next step after passing or failing | Pass: "Topic complete, *X* unlocked" + [Next topic]. Fail: missed questions first + [Review lesson] [Retake] | `AssessmentResults.jsx`, `QuestionResult.jsx` |
-| P0-8 | Record pages | 404 shows "Something went wrong · Try again" | 404 → `NotFoundPage` with a link back to the track | `QueryState.jsx` (prop `notFoundMessage`) or `AssessmentPage.jsx`, `InterviewSessionPage.jsx` |
+| ✅ P0-1 | All (mobile) | Page scrolls sideways at 390px | Responsive header: collapse nav into a menu/sidebar sheet, shrink the switcher | `components/layout/AppHeader.jsx`, `LanguageSwitcher.jsx` ⧉ (sidebar) |
+| ✅ P0-2 | Topic | No single next step; tab order doesn't match the loop | Add `TopicPath` with the state table from section 3; reorder tabs to Lesson · Quiz · Practice · Interview; one primary button | new `features/topics/components/TopicPath.jsx`, `topics/utils.js` (exists now; add `topicNextStep(concept, attempts)`), `TopicTabs.jsx` ⧉, `TopicPage.jsx` ⧉ |
+| ✅ P0-3 | Home, first run | The app is never explained | `HowItWorks` panel (first visit, dismissible) + "How it works" header link | new `features/onboarding/HowItWorks.jsx`, `DashboardPage.jsx`, `AppHeader.jsx`, `lib/storage.js` |
+| ✅ P0-4 | All AI actions | Missing AI key only shows up after a failure | `ai_configured` in `/api/health`; global banner; AI buttons disabled with a reason | backend `app/main.py`; new `lib/useAiStatus.js` (or `features/system/hooks.js`), `AppLayout.jsx`, `AiNotConfiguredBanner.jsx` |
+| ✅ P0-5 | Curriculum / locked topic | Locks unexplained; "Not started" shown on locked topics | Frontend "Locked" status; locked notice names the blocking topic and the 90% rule; one-line unlock rule at the top of the curriculum; next-topic link shows the lock | `MasteryStatusBadge.jsx`, `LockedTopicNotice.jsx`, `TopicNavigation.jsx`, `CurriculumTree.jsx` / `CurriculumModule.jsx` ⧉ (formerly `Roadmap*.jsx`) |
+| ✅ P0-6 | Quiz | Answers lost on reload; new quiz silently stops the old one; unanswered questions submitted with no warning | Save drafts to localStorage; confirm on leave; "Continue quiz" when one is in progress; confirm unanswered | `AssessmentForm.jsx`, `TopicAssessmentPanel.jsx`, `features/assessments/store.js` (new) |
+| ✅ P0-7 | Quiz result | No next step after passing or failing | Pass: "Topic complete, *X* unlocked" + [Next topic]. Fail: missed questions first + [Review lesson] [Retake] | `AssessmentResults.jsx`, `QuestionResult.jsx` |
+| ✅ P0-8 | Record pages | 404 shows "Something went wrong · Try again" | 404 → `NotFoundPage` with a link back to the track | `QueryState.jsx` (prop `notFoundMessage`) or `AssessmentPage.jsx`, `InterviewSessionPage.jsx` |
 
 ### P1: clarity and consistency
 
 | ID | Screen | Problem | Change | Files |
 |---|---|---|---|---|
-| P1-1 | All | Inconsistent terms | Apply the glossary (4.2): label maps and copy in 4.3 | `evaluation/constants.js`, `interviews/constants.js`, `lib/constants.js`, `languages/constants.js`, all components with copy listed in 4.3 |
-| P1-2 | Home | Card and table duplicate each other; empty numbers dominate | Compact card: name, tagline, progress bar, track score (only if present), one "Start/Continue" button; delete `LanguageComparisonTable` | `LanguageCard.jsx`, `DashboardPage.jsx`, delete `LanguageComparisonTable.jsx` |
-| P1-3 | Track overview | 3,100px page, 6 empty widgets before the curriculum | Overview = Continue card + track score summary + "Needs attention" list (hidden when empty); remove `ReadinessSummary`, `AwaitingInterviewsCard`, `RecentInterviewsCard`, `EvaluationPanel` from it | `TrackPage.jsx`, new `features/evaluation/components/TrackScoreSummary.jsx`, new `NeedsAttentionList.jsx` |
-| P1-4 | Progress (new) | No home for the full evaluation and all attempts | `/:lang/progress`: `EvaluationPanel` (renamed columns, method collapsed), weak areas, interview trends | `app/router.jsx`, `lib/routes.js`, new `features/evaluation/pages/ProgressPage.jsx`, `EvaluationPanel.jsx`, `TrackSidebarNav.jsx` ⧉ |
-| P1-5 | Navigation | 3 names for the track page; mixed breadcrumbs | Header: logo, switcher, help, theme. Track pages: sidebar. Breadcrumbs `Track › Module › Topic` everywhere | `AppHeader.jsx`, `TopicHeader.jsx`, `AssessmentPage.jsx`, `InterviewCenterPage.jsx`, `InterviewSessionPage.jsx` ⧉ |
-| P1-6 | Topic header, curriculum | Badge noise | Metadata as muted text; one status badge; no "—" score badges | `TopicHeader.jsx` ⧉, `CurriculumTopicLink.jsx` ⧉, `ConceptScoreBadges.jsx`, `ScoreBadge.jsx` (render nothing when `score == null` unless `showEmpty`) |
-| P1-7 | Status colors | "Not started" in track yellow looks like a warning | Fixed semantic tones for statuses (6.3); `info` no longer means the track color for statuses | `MasteryStatusBadge.jsx`, `LanguageCard.jsx`, `components/common/tones.js` |
-| P1-8 | AI waiting | 3 patterns; no timer; no rate-limit message | One `AiWorkingNotice` with elapsed seconds and the 20 s "still working" line; use it for interview start and mentor too | `LoadingState.jsx`, `StartInterviewButton.jsx`, `MentorPanel.jsx` ⧉ |
-| P1-9 | Errors | Generic titles; rate limits not named; wrong port in the network error | `ErrorBanner` maps `ai_error` (and a rate-limit message) to friendly titles; fix the port text | `ErrorBanner.jsx`, `lib/apiClient.js`; backend: add `code: "ai_rate_limited"` in `ai/client.py` |
-| P1-10 | Interview Center | Weak-areas card duplicated; empty picker with no way forward | Remove `WeakConceptsCard`; empty state with [Continue {next topic}]; list "Ready to interview" topics first | `InterviewCenterPage.jsx`, `InterviewConceptPicker.jsx` |
-| P1-11 | Interview report | Verdict buried; ideal answers always expanded | Verdict sentence first, collapsible ideal answers, competencies as compact bars | `InterviewEvaluation.jsx`, `CompetencyScores.jsx` |
-| P1-12 | Lesson | "Mark as learned" only at the end; regenerate has no confirm | Toggle in `TopicPath` step 1; confirm dialog before rewriting | `LessonTab.jsx` ⧉, `TopicPath.jsx` |
-| P1-13 | Challenge | "Submit result" disabled with no reason; New challenge is primary | Reason text when disabled; New challenge as secondary | `ChallengeActions.jsx`, `PracticePanel.jsx` |
-| P1-14 | Stopped attempts | "Abandoned" unexplained | Rename to "Stopped" + subtitle explaining why | `lib/constants.js`, `AssessmentAttemptList.jsx`, `AbandonedAssessmentNotice.jsx`, `AbandonInterviewDialog.jsx` |
+| ✅ P1-1 | All | Inconsistent terms | Apply the glossary (4.2): label maps and copy in 4.3 | `evaluation/constants.js`, `interviews/constants.js`, `lib/constants.js`, `languages/constants.js`, all components with copy listed in 4.3 |
+| ✅ P1-2 | Home | Card and table duplicate each other; empty numbers dominate | Compact card: name, tagline, progress bar, track score (only if present), one "Start/Continue" button; delete `LanguageComparisonTable` | `LanguageCard.jsx`, `DashboardPage.jsx`, delete `LanguageComparisonTable.jsx` |
+| ✅ P1-3 | Track overview | 3,100px page, 6 empty widgets before the curriculum | Overview = Continue card + track score summary + "Needs attention" list (hidden when empty); remove `ReadinessSummary`, `AwaitingInterviewsCard`, `RecentInterviewsCard`, `EvaluationPanel` from it | `TrackPage.jsx`, new `features/evaluation/components/TrackScoreSummary.jsx`, new `NeedsAttentionList.jsx` |
+| ✅ P1-4 | Progress (new) | No home for the full evaluation and all attempts | `/:lang/progress`: `EvaluationPanel` (renamed columns, method collapsed), weak areas, interview trends | `app/router.jsx`, `lib/routes.js`, new `features/evaluation/pages/ProgressPage.jsx`, `EvaluationPanel.jsx`, `TrackSidebarNav.jsx` ⧉ |
+| ✅ P1-5 | Navigation | 3 names for the track page; mixed breadcrumbs | Header: logo, switcher, help, theme. Track pages: sidebar. Breadcrumbs `Track › Module › Topic` everywhere | `AppHeader.jsx`, `TopicHeader.jsx`, `AssessmentPage.jsx`, `InterviewCenterPage.jsx`, `InterviewSessionPage.jsx` ⧉ |
+| ✅ P1-6 | Topic header, curriculum | Badge noise | Metadata as muted text; one status badge; no "—" score badges | `TopicHeader.jsx` ⧉, `CurriculumTopicLink.jsx` ⧉, `ConceptScoreBadges.jsx`, `ScoreBadge.jsx` (render nothing when `score == null` unless `showEmpty`) |
+| ✅ P1-7 | Status colors | "Not started" in track yellow looks like a warning | Fixed semantic tones for statuses (6.3); `info` no longer means the track color for statuses | `MasteryStatusBadge.jsx`, `LanguageCard.jsx`, `components/common/tones.js` |
+| ✅ P1-8 | AI waiting | 3 patterns; no timer; no rate-limit message | One `AiWorkingNotice` with elapsed seconds and the 20 s "still working" line; use it for interview start and mentor too | `LoadingState.jsx`, `StartInterviewButton.jsx`, `MentorPanel.jsx` ⧉ |
+| ✅ P1-9 | Errors | Generic titles; rate limits not named; wrong port in the network error | `ErrorBanner` maps `ai_error` (and a rate-limit message) to friendly titles; fix the port text | `ErrorBanner.jsx`, `lib/apiClient.js`; backend: add `code: "ai_rate_limited"` in `ai/client.py` |
+| ✅ P1-10 | Interview Center | Weak-areas card duplicated; empty picker with no way forward | Remove `WeakConceptsCard`; empty state with [Continue {next topic}]; list "Ready to interview" topics first | `InterviewCenterPage.jsx`, `InterviewConceptPicker.jsx` |
+| ✅ P1-11 | Interview report | Verdict buried; ideal answers always expanded | Verdict sentence first, collapsible ideal answers, competencies as compact bars | `InterviewEvaluation.jsx`, `CompetencyScores.jsx` |
+| ✅ P1-12 | Lesson | "Mark as learned" only at the end; regenerate has no confirm | Toggle in `TopicPath` step 1; confirm dialog before rewriting | `LessonTab.jsx` ⧉, `TopicPath.jsx` |
+| ✅ P1-13 | Challenge | "Submit result" disabled with no reason; New challenge is primary | Reason text when disabled; New challenge as secondary | `ChallengeActions.jsx`, `PracticePanel.jsx` |
+| ✅ P1-14 | Stopped attempts | "Abandoned" unexplained | Rename to "Stopped" + subtitle explaining why | `lib/constants.js`, `AssessmentAttemptList.jsx`, `AbandonedAssessmentNotice.jsx`, `AbandonInterviewDialog.jsx` |
 
 ### P2: polish and bigger bets
 
 | ID | Screen | Change | Files |
 |---|---|---|---|
-| ~~P2-1~~ → **P0** | Curriculum | **Decided (2026-12-16): lessons are open, progress is gated.** Every lesson and the mentor work on any topic; quizzes, practice and interviews still unlock in order. The backend already allows this (tested); the frontend must show the lesson for locked topics, with a small "Quiz locked until …" note instead of a full-page lock | `LockedTopicNotice.jsx`, topic page, sidebar tree icons |
-| P2-2 | Interview trends | Use per-topic `topic_scores` for multi-topic interviews | `ConceptScoreTrends.jsx` |
-| P2-3 | Scores | One decimal near the pass mark; coding scores marked "self-checked" | `lib/format.js`, `ScoreBadge.jsx`, `EvaluationPanel.jsx` |
-| P2-4 | Quiz page | Sticky "x of n answered · Submit" footer; jump to first unanswered | `AssessmentForm.jsx` |
-| P2-5 | Focus & live regions | Focus the new heading after AI content arrives; mentor announces only the latest reply | `AssessmentPage.jsx`, `LessonTab.jsx`, `MentorMessages.jsx` ⧉ |
-| P2-6 | Lessons | Detect truncated AI output (`finish_reason == "length"`) and retry | backend `services/lessons.py`, `ai/client.py` |
-| P2-7 | Success feedback | Toasts: "Topic complete, *X* unlocked", "Marked as read" | `assessments/hooks.js`, `topics/hooks.js` |
-| P2-8 | Help | In-app "How scores work" page rendered from SCORING.md content | new route, `features/onboarding` |
-| P2-9 | Skeletons | Page-shaped skeletons for track and topic | `LoadingState.jsx`, `TrackLayout.jsx` |
-| P2-10 | Guidelines | Add the section 6 rules to `frontend/README.md` Conventions | `frontend/README.md` |
+| ✅ ~~P2-1~~ → **P0** | Curriculum | **Decided (2026-12-16): lessons are open, progress is gated.** Every lesson and the mentor work on any topic; quizzes, practice and interviews still unlock in order. The backend already allows this (tested); the frontend must show the lesson for locked topics, with a small "Quiz locked until …" note instead of a full-page lock | `LockedTopicNotice.jsx`, topic page, sidebar tree icons |
+| ✅ P2-2 | Interview trends | Use per-topic `topic_scores` for multi-topic interviews | `ConceptScoreTrends.jsx` |
+| ✅ P2-3 | Scores | One decimal near the pass mark; coding scores marked "self-checked" | `lib/format.js`, `ScoreBadge.jsx`, `EvaluationPanel.jsx` |
+| ✅ P2-4 | Quiz page | Sticky "x of n answered · Submit" footer; jump to first unanswered | `AssessmentForm.jsx` |
+| ✅ P2-5 | Focus & live regions | Focus the new heading after AI content arrives; mentor announces only the latest reply | `AssessmentPage.jsx`, `LessonTab.jsx`, `MentorMessages.jsx` ⧉ |
+| ✅ P2-6 | Lessons | Detect truncated AI output (`finish_reason == "length"`) and retry | backend `services/lessons.py`, `ai/client.py` |
+| ✅ P2-7 | Success feedback | Toasts: "Topic complete, *X* unlocked", "Marked as read" | `assessments/hooks.js`, `topics/hooks.js` |
+| ⏭ P2-8 | Help | In-app "How scores work" page rendered from SCORING.md content | new route, `features/onboarding` |
+| ⏭ P2-9 | Skeletons | Page-shaped skeletons for track and topic | `LoadingState.jsx`, `TrackLayout.jsx` |
+| ✅ P2-10 | Guidelines | Add the section 6 rules to `frontend/README.md` Conventions | `frontend/README.md` |
+
+Not done: P2-8 (an in-app scoring page; the new Progress page's "How is this calculated?" panel
+covers the user-facing part, and `docs/SCORING.md` stays the full reference) and P2-9 (page-shaped
+skeletons; the existing loading states are short and clear, so this was left for later).
 
 ### Suggested order for one pass
 

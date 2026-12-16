@@ -17,7 +17,7 @@ function switchTarget(currentPath, targetLanguageId) {
   return routes.track(targetLanguageId);
 }
 
-// Track picker showing each track's full name and accent dot. Sizes to its content unless a width is
+// Track picker showing each track's language name and accent dot. Sizes to its content unless a width is
 // given (the track sidebar makes it full width).
 export function LanguageSwitcher({ currentLanguageId, className }) {
   const { data: languages } = useLanguages();
@@ -35,7 +35,7 @@ export function LanguageSwitcher({ currentLanguageId, className }) {
         className={cn('w-auto max-w-full *:data-[slot=select-value]:line-clamp-none', className)}
         aria-label="Switch learning track"
       >
-        <SelectValue placeholder="Choose a track" />
+        <SelectValue placeholder="Open a track" />
       </SelectTrigger>
       <SelectContent>
         {languages.map((language) => (
@@ -45,7 +45,7 @@ export function LanguageSwitcher({ currentLanguageId, className }) {
               style={{ backgroundColor: language.color }}
               aria-hidden
             />
-            {language.track_name}
+            {language.name}
           </SelectItem>
         ))}
       </SelectContent>

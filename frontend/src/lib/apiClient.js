@@ -1,13 +1,16 @@
 // Small fetch wrapper used by every API call.
-// VITE_API_URL is empty in development, so calls go through the Vite proxy (/api -> :8000).
+// VITE_API_URL is empty in development, so calls go through the Vite proxy (/api -> the backend).
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
+
+// Shown when the request never reached the server. The port differs between setups, so it isn't named.
+export const NETWORK_ERROR_MESSAGE = "Can't reach the Underhood server. Is it running? (make up)";
 
 export class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.code = data?.code ?? null; // e.g. "ai_not_configured", "ai_error"
+    this.code = data?.code ?? null; // e.g. "ai_not_configured", "ai_error", "ai_rate_limited"
     this.data = data;
   }
 }
@@ -44,7 +47,7 @@ export async function apiRequest(path, { method = 'GET', params, body, signal } 
     });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    throw new ApiError('Cannot reach the backend. Is the API server running on port 8000?', 0, null);
+    throw new ApiError(NETWORK_ERROR_MESSAGE, 0, null);
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(errorMessage(data, res.status), res.status, data);

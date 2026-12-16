@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { queryKeys } from '@/lib/queryKeys';
 import { topicsApi } from './api';
+import { TOPIC_TABS } from './constants';
 
 export function useTopic(languageId, topicId) {
   return useQuery({
@@ -35,7 +38,10 @@ export function useSetTopicLearned(languageId, topicId) {
   return useMutation({
     mutationFn: (learned) =>
       learned ? topicsApi.markLearned(languageId, topicId) : topicsApi.unmarkLearned(languageId, topicId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.languages.all }),
+    onSuccess: (_data, learned) => {
+      if (learned) toast.success('Marked as read');
+      return queryClient.invalidateQueries({ queryKey: queryKeys.languages.all });
+    },
   });
 }
 
@@ -69,4 +75,22 @@ export function useActiveSection(elementIds) {
   }, [idsKey]);
 
   return activeId;
+}
+
+const TAB_VALUES = new Set(Object.values(TOPIC_TABS));
+// Older links used ?tab=assessment for the Quiz tab.
+const TAB_ALIASES = { assessment: TOPIC_TABS.QUIZ };
+
+// The open tab of the topic page, kept in the URL (?tab=) so links can open a tab. Returns
+// [activeTab, openTab]; any component on the page (tabs, topic path) can switch tabs.
+export function useTopicTab() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('tab');
+  const tab = TAB_ALIASES[requested] ?? requested;
+  const activeTab = TAB_VALUES.has(tab) ? tab : TOPIC_TABS.LESSON;
+  const openTab = useCallback(
+    (nextTab) => setSearchParams({ tab: nextTab }, { replace: true }),
+    [setSearchParams],
+  );
+  return [activeTab, openTab];
 }

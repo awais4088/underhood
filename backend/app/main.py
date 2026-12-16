@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.ai.client import AIError, AINotConfiguredError
+from app.ai.client import AIError, AINotConfiguredError, AIRateLimitedError
 from app.api.router import api_router
 from app.content.registry import get_registry
 from app.core.config import get_settings
@@ -38,6 +38,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(AINotConfiguredError)
     async def ai_not_configured(_: Request, exc: AINotConfiguredError):
         return JSONResponse(status_code=503, content={"detail": str(exc), "code": "ai_not_configured"})
+
+    @app.exception_handler(AIRateLimitedError)
+    async def ai_rate_limited(_: Request, exc: AIRateLimitedError):
+        return JSONResponse(status_code=502, content={"detail": str(exc), "code": "ai_rate_limited"})
 
     @app.exception_handler(AIError)
     async def ai_error(_: Request, exc: AIError):

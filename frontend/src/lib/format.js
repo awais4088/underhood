@@ -4,6 +4,16 @@ export function formatPercent(value) {
   return value === null || value === undefined ? '—' : `${Math.round(value)}%`;
 }
 
+// A score shown against a pass mark: rounded like formatPercent, except that a score just below the mark
+// keeps one decimal (rounded down), so 89.96 against 90 reads "89.9%" and never looks like a pass.
+export function formatScoreAgainst(score, threshold) {
+  if (score === null || score === undefined) return '—';
+  if (threshold !== null && threshold !== undefined && score < threshold && Math.round(score) >= threshold) {
+    return `${(Math.floor(score * 10) / 10).toFixed(1)}%`;
+  }
+  return formatPercent(score);
+}
+
 export function formatDate(value) {
   if (!value) return '—';
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

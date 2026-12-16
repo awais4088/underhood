@@ -1,5 +1,6 @@
 import { MessageCircleQuestion } from 'lucide-react';
 import { useLanguages } from '@/features/languages/hooks';
+import { useAiStatus } from '@/features/system/hooks';
 import { COMPARE_PROMPT, GENERAL_PROMPTS, TOPIC_PROMPTS } from '../constants';
 
 const fill = (text, languageName) => text.replaceAll('{language}', languageName);
@@ -7,6 +8,7 @@ const fill = (text, languageName) => text.replaceAll('{language}', languageName)
 // Shown while a conversation is empty: what the mentor is for and questions to start with.
 export function MentorSuggestions({ language, hasTopic, onAsk }) {
   const { data: languages } = useLanguages();
+  const { isAiMissing } = useAiStatus();
   const otherLanguages = languages?.filter((other) => other.id !== language.id) ?? [];
   const prompts = (hasTopic ? TOPIC_PROMPTS : GENERAL_PROMPTS).map((prompt) => ({
     label: fill(prompt.label, language.name),
@@ -35,7 +37,8 @@ export function MentorSuggestions({ language, hasTopic, onAsk }) {
             <button
               type="button"
               onClick={() => onAsk(prompt)}
-              className="rounded-full border bg-card px-3 py-1.5 text-left text-sm transition-colors outline-none hover:border-track/50 hover:bg-track/10 focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={isAiMissing}
+              className="rounded-full disabled:pointer-events-none disabled:opacity-50 border bg-card px-3 py-1.5 text-left text-sm transition-colors outline-none hover:border-track/50 hover:bg-track/10 focus-visible:ring-2 focus-visible:ring-ring"
             >
               {prompt.label}
             </button>

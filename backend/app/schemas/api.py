@@ -115,12 +115,19 @@ class ModuleOut(BaseModel):
     topics: list[ConceptOut]
 
 
+class TopicScoreOut(BaseModel):
+    topic_id: str
+    score: float
+
+
 class InterviewSummaryOut(BaseModel):
     id: int
     language_id: str
     topics: list[TopicLink]
     status: str
     score: float | None
+    # Each covered topic's own score once completed (docs/SCORING.md, "Interviews"); empty otherwise.
+    topic_scores: list[TopicScoreOut]
     readiness: str | None
     questions_asked: int
     max_questions: int

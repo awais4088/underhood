@@ -1,59 +1,45 @@
-import { Markdown } from '@/components/common/Markdown';
-import { ScoreBadge } from '@/components/common/ScoreBadge';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatPercent } from '@/lib/format';
-import { READINESS_LABELS, READINESS_TONES } from '../constants';
+import { useEffect, useRef } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetencyScores } from './CompetencyScores';
 import { EvaluationList } from './EvaluationList';
+import { IdealAnswers } from './IdealAnswers';
+import { InterviewVerdict } from './InterviewVerdict';
 
-// The full report for a completed interview.
+// The interview report of a finished interview: the verdict first, then strengths and weaknesses, the
+// competencies as compact bars, what was wrong or missing, ideal answers (collapsed per question) and
+// recommendations. Focus moves to the verdict when the report appears.
 export function InterviewEvaluation({ interview }) {
   const evaluation = interview.evaluation;
-  const topicTitles = Object.fromEntries(interview.topics.map((topic) => [topic.topic_id, topic.title]));
+  const verdictRef = useRef(null);
+
+  useEffect(() => {
+    verdictRef.current?.focus();
+  }, []);
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Interview result</CardTitle>
-          <CardDescription>{evaluation.summary}</CardDescription>
+      <InterviewVerdict ref={verdictRef} interview={interview} />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <EvaluationList title="Strengths" items={evaluation.strengths} />
+        <EvaluationList title="To work on" items={evaluation.weaknesses} />
+      </div>
+
+      <Card className="gap-3 py-4">
+        <CardHeader className="px-4">
+          <CardTitle className="text-base">Competencies</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="text-4xl font-semibold tabular-nums">
-              {formatPercent(evaluation.overall_score)}
-            </span>
-            <StatusBadge tone={READINESS_TONES[evaluation.readiness]}>
-              {READINESS_LABELS[evaluation.readiness]}
-            </StatusBadge>
-          </div>
+        <CardContent className="px-4">
           <CompetencyScores competencies={evaluation.competencies} />
-          {evaluation.topic_scores.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              {evaluation.topic_scores.map((topicScore, index) => (
-                <ScoreBadge
-                  key={index}
-                  label={topicTitles[topicScore.topic_id] ?? topicScore.topic_id}
-                  score={topicScore.score}
-                />
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <EvaluationList title="Strong areas" items={evaluation.strengths} />
-        <EvaluationList title="Weak areas" items={evaluation.weaknesses} />
-      </div>
-
       {evaluation.incorrect_or_incomplete.length > 0 && (
-        <Card>
-          <CardHeader>
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
             <CardTitle className="text-base">Incorrect or incomplete explanations</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 px-4">
             {evaluation.incorrect_or_incomplete.map((item, index) => (
               <div key={index} className="space-y-1">
                 <p className="font-medium">{item.question}</p>
@@ -64,20 +50,7 @@ export function InterviewEvaluation({ interview }) {
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Ideal answers</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {evaluation.ideal_answers.map((item, index) => (
-            <div key={index} className="space-y-2">
-              <p className="font-medium">{item.question}</p>
-              <Markdown className="text-sm">{item.answer}</Markdown>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
+      <IdealAnswers items={evaluation.ideal_answers} />
       <EvaluationList title="Recommendations" items={evaluation.recommendations} />
     </div>
   );

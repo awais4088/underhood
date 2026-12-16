@@ -12,27 +12,28 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
-// Confirms abandoning the interview. `isAbandoning` shows progress while the request runs.
+// Confirms ending the interview without a score (API: abandon). `isAbandoning` shows progress while the
+// request runs.
 export function AbandonInterviewDialog({ onConfirm, disabled, isAbandoning }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="outline" disabled={disabled || isAbandoning}>
           {isAbandoning ? <Loader2 className="animate-spin" /> : <Ban />}
-          {isAbandoning ? 'Abandoning…' : 'Abandon'}
+          {isAbandoning ? 'Ending…' : 'End without scoring'}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Abandon this interview?</AlertDialogTitle>
+          <AlertDialogTitle>End this interview without scoring?</AlertDialogTitle>
           <AlertDialogDescription>
-            It stays in your history but won't be scored or count toward your evaluation. You can start a new
-            interview on these concepts at any time.
+            It stays in your history as stopped, but it won't be scored or count toward your track score. You
+            can start a new interview on these topics at any time.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep going</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Abandon interview</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>End without scoring</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

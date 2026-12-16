@@ -5,7 +5,13 @@ import json
 import httpx
 import pytest
 
-from app.ai.client import AIError, OpenAICompatibleClient, complete_json, parse_json_object
+from app.ai.client import (
+    AIError,
+    AIRateLimitedError,
+    OpenAICompatibleClient,
+    complete_json,
+    parse_json_object,
+)
 
 MESSAGES = [{"role": "user", "content": "Hi"}]
 
@@ -102,7 +108,7 @@ def test_requested_wait_is_capped():
 
 def test_rate_limit_that_persists_gives_a_clear_message():
     provider = Provider(*[httpx.Response(429, text="slow down")] * 3)
-    with pytest.raises(AIError, match="rate limit was reached"):
+    with pytest.raises(AIRateLimitedError, match="rate limit was reached"):
         provider.client(max_retries=2).complete(MESSAGES)
 
 

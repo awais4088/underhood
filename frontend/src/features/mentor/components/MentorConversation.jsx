@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { AiWorkingNotice } from '@/components/common/LoadingState';
 import { Markdown } from '@/components/common/Markdown';
 import { cn } from '@/lib/utils';
 import { MENTOR_ROLES } from '../constants';
 
-// The messages as chat bubbles (the mentor's replies rendered as Markdown), scrolled to the newest.
+// The messages as chat bubbles (the mentor's replies rendered as Markdown), scrolled to the newest. Only
+// the latest reply is announced to screen readers, not the whole conversation again.
 export function MentorConversation({ messages, isThinking }) {
   const endRef = useRef(null);
+  const latestReply = messages.findLast((message) => message.role === MENTOR_ROLES.ASSISTANT);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -14,7 +16,7 @@ export function MentorConversation({ messages, isThinking }) {
 
   return (
     <div className="flex-1 p-4">
-      <ol className="space-y-4" aria-label="Conversation with the mentor" aria-live="polite">
+      <ol className="space-y-4" aria-label="Conversation with the mentor">
         {messages.map((message, index) => {
           const isMentor = message.role === MENTOR_ROLES.ASSISTANT;
           return (
@@ -40,11 +42,14 @@ export function MentorConversation({ messages, isThinking }) {
           );
         })}
         {isThinking && (
-          <li className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin text-track-ink" aria-hidden /> Thinking…
+          <li>
+            <AiWorkingNotice label="The mentor is thinking…" hint="Usually 5–30 s." />
           </li>
         )}
       </ol>
+      <p className="sr-only" aria-live="polite">
+        {latestReply ? `Mentor: ${latestReply.content}` : ''}
+      </p>
       <div ref={endRef} />
     </div>
   );

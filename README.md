@@ -7,17 +7,17 @@ content rather than code.
 Each track has:
 
 - **A full curriculum.** Modules run from history and fundamentals through internals, async and
-  concurrency, ecosystem, frameworks and production, plus aligned **OOP** and **DSA** sections
+  concurrency, ecosystem, frameworks and production, plus aligned **OOP** and **data structures & algorithms** sections
   (the same topics in every language, explained for that language).
 - **AI lessons** for every topic, generated once and cached. Hand-written lessons override them.
-- **Assessments** with a 90% pass mark that unlock the next topic.
+- **Quizzes** with a 90% pass mark. Every lesson is open; quizzes, practice and interviews unlock in order.
 - **Coding challenges** that run in the browser: JavaScript in a Web Worker, Python in Pyodide.
-- **Concept interviews.** An AI interviewer asks one question at a time, follows up, and ends
-  with a scored evaluation. You can run them on a single completed concept or several at once,
+- **Mock interviews.** An AI interviewer asks one question at a time, follows up, and ends
+  with a scored interview report. You can run them on a single completed topic or several at once,
   by text or voice.
 - **A language-aware AI mentor**, which can compare languages when you ask it to.
-- **Transparent scoring.** Assessments, interviews and coding are weighted separately, with
-  mastery tracking and weak-area detection (see [docs/SCORING.md](docs/SCORING.md)).
+- **Transparent scoring.** Quizzes, interviews and coding are weighted separately into a track
+  score, explained on each track's Progress page, with topic statuses and a "Needs work" list (see [docs/SCORING.md](docs/SCORING.md)).
 
 ## Stack
 

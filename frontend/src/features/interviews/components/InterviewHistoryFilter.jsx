@@ -1,22 +1,22 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const ALL_CONCEPTS = 'all';
+const ALL_TOPICS = 'all';
 
-// Filters interview history by concept. value is a topic id, or null for all concepts.
-export function InterviewHistoryFilter({ concepts, value, onChange }) {
+// Filters interview history by topic. value is a topic id, or null for all topics.
+export function InterviewHistoryFilter({ topics, value, onChange }) {
   return (
     <Select
-      value={value ?? ALL_CONCEPTS}
-      onValueChange={(selected) => onChange(selected === ALL_CONCEPTS ? null : selected)}
+      value={value ?? ALL_TOPICS}
+      onValueChange={(selected) => onChange(selected === ALL_TOPICS ? null : selected)}
     >
-      <SelectTrigger className="w-56" aria-label="Filter by concept">
+      <SelectTrigger className="w-56 max-w-full" aria-label="Filter by topic">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL_CONCEPTS}>All concepts</SelectItem>
-        {concepts.map((concept) => (
-          <SelectItem key={concept.topic_id} value={concept.topic_id}>
-            {concept.title}
+        <SelectItem value={ALL_TOPICS}>All topics</SelectItem>
+        {topics.map((topic) => (
+          <SelectItem key={topic.topic_id} value={topic.topic_id}>
+            {topic.title}
           </SelectItem>
         ))}
       </SelectContent>

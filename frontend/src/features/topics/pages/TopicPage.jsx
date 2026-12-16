@@ -1,35 +1,57 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { QueryState } from '@/components/common/QueryState';
+import { routes } from '@/lib/routes';
 import { saveLastTopic } from '@/lib/storage';
-import { LockedTopicNotice } from '../components/LockedTopicNotice';
 import { TopicHeader } from '../components/TopicHeader';
 import { TopicNavigation } from '../components/TopicNavigation';
+import { TopicPath } from '../components/TopicPath';
 import { TopicTabs } from '../components/TopicTabs';
-import { useTopic } from '../hooks';
+import { useTopic, useTopicTab } from '../hooks';
 
-// A topic: header, then the lesson/practice/assessment/interview tabs (or why it's locked), then links
-// to the previous and next topic. The mentor and the curriculum live in the track layout.
+// A topic: header, the topic path (steps and the next action), then the lesson/quiz/practice/interview
+// tabs, then links to the previous and next topic. Every lesson is open; quizzes, practice and
+// interviews unlock in order. The mentor and the curriculum live in the track layout.
 export function TopicPage() {
   const { languageId, topicId } = useParams();
   const topicQuery = useTopic(languageId, topicId);
   const topic = topicQuery.data;
+  const [activeTab, setActiveTab] = useTopicTab();
+  const tabsRef = useRef(null);
 
   useEffect(() => {
     if (topic) saveLastTopic(languageId, topicId);
   }, [topic, languageId, topicId]);
 
+  // Opens a tab; `scroll` also brings the tab content into view (e.g. "Start reading").
+  function openTab(tab, { scroll = false } = {}) {
+    setActiveTab(tab);
+    if (scroll) requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }));
+  }
+
   return (
     <>
-      <QueryState query={topicQuery} loadingLabel="Loading topic…" />
+      <QueryState
+        query={topicQuery}
+        loadingLabel="Loading topic…"
+        notFound={{
+          message: "This topic doesn't exist.",
+          backTo: routes.track(languageId),
+          backLabel: 'Back to the track',
+        }}
+      />
       {topic && (
         <div className="space-y-4">
           <TopicHeader languageId={languageId} topic={topic} />
-          {topic.concept.unlocked ? (
-            <TopicTabs languageId={languageId} concept={topic.concept} />
-          ) : (
-            <LockedTopicNotice languageId={languageId} concept={topic.concept} />
-          )}
+          <TopicPath languageId={languageId} topic={topic} activeTab={activeTab} onOpenTab={openTab} />
+          <div ref={tabsRef} className="scroll-mt-14">
+            <TopicTabs
+              languageId={languageId}
+              concept={topic.concept}
+              activeTab={activeTab}
+              onOpenTab={openTab}
+            />
+          </div>
           <TopicNavigation
             languageId={languageId}
             previousTopic={topic.previous_topic}

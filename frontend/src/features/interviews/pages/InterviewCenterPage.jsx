@@ -3,59 +3,63 @@ import { useParams } from 'react-router-dom';
 import { QueryState } from '@/components/common/QueryState';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { WeakConceptsCard } from '@/features/evaluation/components/WeakConceptsCard';
 import { useLanguage } from '@/features/languages/hooks';
-import { flattenTopics } from '@/features/languages/utils';
+import { findTopicModule, flattenTopics } from '@/features/languages/utils';
 import { routes } from '@/lib/routes';
-import { ConceptScoreTrends } from '../components/ConceptScoreTrends';
-import { InterviewConceptPicker } from '../components/InterviewConceptPicker';
 import { InterviewHistoryFilter } from '../components/InterviewHistoryFilter';
 import { InterviewHistoryTable } from '../components/InterviewHistoryTable';
+import { InterviewStartStatus } from '../components/InterviewStartStatus';
+import { InterviewTopicPicker } from '../components/InterviewTopicPicker';
 import { useInterviews } from '../hooks';
 
+// Interviews of a track: start one on completed topics, and the history of all interviews.
 export function InterviewCenterPage() {
   const { languageId } = useParams();
   const [topicFilter, setTopicFilter] = useState(null);
   const languageQuery = useLanguage(languageId);
-  const allInterviewsQuery = useInterviews(languageId);
-  const filteredInterviewsQuery = useInterviews(languageId, { topicId: topicFilter ?? undefined });
+  const interviewsQuery = useInterviews(languageId, { topicId: topicFilter ?? undefined });
 
   const language = languageQuery.data;
-  const completedConcepts = flattenTopics(language?.modules ?? []).filter((topic) => topic.assessment_passed);
+  const completedTopics = language
+    ? flattenTopics(language.modules)
+        .filter((topic) => topic.assessment_passed)
+        .map((topic) => ({
+          ...topic,
+          module_title: findTopicModule(language.modules, topic.topic_id)?.module.title,
+        }))
+    : [];
+  const hasHistory = topicFilter !== null || interviewsQuery.data?.length > 0;
 
   return (
     <>
       <PageHeader
-        title="Interview Center"
-        description="Practice technical interviews on any concept you've completed. Only completed interviews are scored."
-        breadcrumbs={[{ label: 'Overview', to: routes.track(languageId) }]}
+        title="Interviews"
+        description="Mock technical interviews on topics you've completed. Only finished interviews are scored."
+        breadcrumbs={[{ label: language?.name ?? languageId, to: routes.track(languageId) }]}
       />
-      <QueryState query={languageQuery} loadingLabel="Loading concepts…" />
+      <QueryState query={languageQuery} loadingLabel="Loading topics…" />
       {language && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <InterviewConceptPicker languageId={languageId} completedConcepts={completedConcepts} />
+        <div className="max-w-4xl space-y-6">
+          <InterviewTopicPicker language={language} completedTopics={completedTopics} />
+          <InterviewStartStatus languageId={languageId} />
+          {hasHistory && (
             <Card>
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle>History</CardTitle>
                 <InterviewHistoryFilter
-                  concepts={completedConcepts}
+                  topics={completedTopics}
                   value={topicFilter}
                   onChange={setTopicFilter}
                 />
               </CardHeader>
               <CardContent>
-                <QueryState query={filteredInterviewsQuery} loadingLabel="Loading history…" />
-                {filteredInterviewsQuery.data && (
-                  <InterviewHistoryTable languageId={languageId} interviews={filteredInterviewsQuery.data} />
+                <QueryState query={interviewsQuery} loadingLabel="Loading history…" />
+                {interviewsQuery.data && (
+                  <InterviewHistoryTable languageId={languageId} interviews={interviewsQuery.data} />
                 )}
               </CardContent>
             </Card>
-          </div>
-          <div className="space-y-6">
-            <ConceptScoreTrends interviews={allInterviewsQuery.data ?? []} />
-            <WeakConceptsCard languageId={languageId} concepts={language.needs_improvement} />
-          </div>
+          )}
         </div>
       )}
     </>

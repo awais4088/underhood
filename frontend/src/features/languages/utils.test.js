@@ -6,6 +6,7 @@ import {
   groupModulesBySection,
   moduleCategoryLabel,
   moduleEntryTopic,
+  moduleUnlockHint,
 } from './utils';
 
 const topic = (id, title, { unlocked = false, passed = false } = {}) => ({
@@ -58,8 +59,8 @@ describe('groupModulesBySection', () => {
     const groups = groupModulesBySection(modules, ROADMAP_FILTERS);
     expect(groups.map((group) => [group.label, group.modules.map((entry) => entry.position)])).toEqual([
       ['Core', [1]],
-      ['OOP', [2]],
-      ['DSA', [3]],
+      ['Objects', [2]],
+      ['Algorithms', [3]],
       ['Other', [4]],
     ]);
   });
@@ -75,6 +76,16 @@ describe('module helpers', () => {
   it('finds the module of a topic', () => {
     expect(findTopicModule(modules, 'arr')).toEqual({ module: modules[2], position: 3 });
     expect(findTopicModule(modules, 'nope')).toBeNull();
+  });
+
+  it('says what unlocks a module', () => {
+    const prerequisites = [{ title: 'Basics' }, { title: 'Functions' }];
+    expect(moduleUnlockHint({ prerequisites })).toBe(
+      'Quizzes unlock when you complete “Basics” and “Functions”.',
+    );
+    expect(moduleUnlockHint({ prerequisites: [] })).toBe(
+      'Quizzes unlock when you complete the modules before this one.',
+    );
   });
 
   it('labels unknown categories readably', () => {

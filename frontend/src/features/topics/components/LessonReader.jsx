@@ -16,7 +16,7 @@ const sectionElementId = (sectionId) => `lesson-${sectionId}`;
 // The lesson, split into sections at its ## headings. "Section by section" (default) shows one section
 // with Previous/Next; "Show all" shows the whole lesson. The mode is remembered. An "On this page" list
 // sits on the right on wide screens (a menu above the text otherwise). Render with key={topicId}.
-export function LessonReader({ languageId, concept, content }) {
+export function LessonReader({ languageId, concept, content, onOpenTab }) {
   const sections = useMemo(() => splitLessonSections(content), [content]);
   const [mode, setMode] = useLocalStorage(LESSON_READING_MODE_STORAGE_KEY, LESSON_READING_MODES.SECTIONS);
   const [sectionIndex, setSectionIndex] = useState(0);
@@ -74,7 +74,9 @@ export function LessonReader({ languageId, concept, content }) {
         {!showAll && (
           <LessonSectionPager sections={sections} currentIndex={currentIndex} onSelect={goToSection} />
         )}
-        {(showAll || isLastSection) && <LessonCompleteCard languageId={languageId} concept={concept} />}
+        {(showAll || isLastSection) && (
+          <LessonCompleteCard languageId={languageId} concept={concept} onOpenTab={onOpenTab} />
+        )}
       </div>
       <LessonToc sections={sections} activeIndex={activeIndex} onSelect={goToSection} />
     </div>

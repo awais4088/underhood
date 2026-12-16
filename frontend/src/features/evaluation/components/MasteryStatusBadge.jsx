@@ -2,7 +2,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { MASTERY_STATUS_DESCRIPTIONS, MASTERY_STATUS_LABELS, MASTERY_STATUS_STYLES } from '../constants';
 
-// A topic's mastery status as a badge; hovering or focusing it explains the status.
+// A topic's status (topicDisplayStatus) as a badge; hovering or focusing it explains the status.
 export function MasteryStatusBadge({ status }) {
   const style = MASTERY_STATUS_STYLES[status] ?? MASTERY_STATUS_STYLES.not_started;
   return (

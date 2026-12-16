@@ -1,5 +1,5 @@
 // Must match the backend limits in InterviewStart.topic_ids and InterviewAnswer.content.
-export const MAX_CONCEPTS_PER_INTERVIEW = 6;
+export const MAX_TOPICS_PER_INTERVIEW = 6;
 export const MAX_ANSWER_LENGTH = 6000;
 
 export const INTERVIEW_ROLES = {
@@ -7,10 +7,11 @@ export const INTERVIEW_ROLES = {
   CANDIDATE: 'candidate',
 };
 
+// Verdict on one interview (API `readiness`). Distinct from the topic status "Interview-ready".
 export const READINESS_LABELS = {
-  ready: 'Interview ready',
-  almost_ready: 'Almost ready',
-  not_ready: 'Not ready yet',
+  ready: 'Strong',
+  almost_ready: 'Close',
+  not_ready: 'Keep practicing',
 };
 
 // StatusBadge tone for each readiness verdict.

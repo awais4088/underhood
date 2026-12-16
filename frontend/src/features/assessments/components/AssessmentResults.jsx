@@ -1,51 +1,48 @@
-import { Link } from 'react-router-dom';
-import { Award, RotateCcw } from 'lucide-react';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TOPIC_TABS } from '@/features/topics/constants';
-import { formatPercent } from '@/lib/format';
-import { routes } from '@/lib/routes';
+import { useEffect, useRef } from 'react';
 import { QuestionResult } from './QuestionResult';
+import { QuizOutcome } from './QuizOutcome';
+import { questionsForReview } from '../utils';
 
-export function AssessmentResults({ languageId, assessment }) {
+function QuestionGroup({ title, items }) {
+  if (items.length === 0) return null;
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Result</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-4">
-          <span className="text-4xl font-semibold tabular-nums">{formatPercent(assessment.score)}</span>
-          <StatusBadge
-            tone={assessment.passed ? 'success' : 'danger'}
-            icon={assessment.passed ? Award : undefined}
-          >
-            {assessment.passed ? 'Passed' : 'Not passed'}
-          </StatusBadge>
-          <span className="text-sm text-muted-foreground">
-            Pass mark: {formatPercent(assessment.pass_threshold)}
-          </span>
-          <Button asChild variant="outline" className="ml-auto">
-            <Link
-              to={routes.topic(languageId, assessment.topic_id, {
-                tab: assessment.passed ? TOPIC_TABS.INTERVIEW : TOPIC_TABS.ASSESSMENT,
-              })}
-            >
-              <RotateCcw /> {assessment.passed ? 'Back to topic' : 'Review and try again'}
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-      {assessment.questions.map((question, index) => (
+    <section className="space-y-3" aria-label={title}>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {items.map((item) => (
         <QuestionResult
-          key={index}
-          question={question}
-          index={index}
-          answer={assessment.answers?.[index]}
-          result={assessment.results[index]}
+          key={item.index}
+          question={item.question}
+          index={item.index}
+          answer={item.answer}
+          result={item.result}
         />
       ))}
+    </section>
+  );
+}
+
+// A graded quiz: the outcome and next step first (QuizOutcome), then the questions to review (missed
+// ones first), then the ones answered correctly. Focus moves to the outcome when it appears.
+export function AssessmentResults({ languageId, assessment, topic, isNextTopicUnlocked }) {
+  const outcomeRef = useRef(null);
+  const { missed, correct } = questionsForReview(assessment);
+
+  useEffect(() => {
+    outcomeRef.current?.focus();
+  }, []);
+
+  return (
+    <div className="max-w-3xl space-y-8">
+      <QuizOutcome
+        ref={outcomeRef}
+        languageId={languageId}
+        assessment={assessment}
+        missedCount={missed.length}
+        topic={topic}
+        isNextTopicUnlocked={isNextTopicUnlocked}
+      />
+      <QuestionGroup title={`To review (${missed.length})`} items={missed} />
+      <QuestionGroup title={`Answered correctly (${correct.length})`} items={correct} />
     </div>
   );
 }

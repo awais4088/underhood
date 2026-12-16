@@ -10,7 +10,7 @@ const lazyPage = (loadModule, exportName) => async () => ({ Component: (await lo
 
 export const router = createBrowserRouter([
   {
-    // The dashboard and unknown pages: app header and a centered column.
+    // Home and unknown pages: app header and a centered column.
     element: <AppLayout />,
     children: [
       {
@@ -40,6 +40,10 @@ export const router = createBrowserRouter([
           () => import('@/features/interviews/pages/InterviewCenterPage'),
           'InterviewCenterPage',
         ),
+      },
+      {
+        path: 'progress',
+        lazy: lazyPage(() => import('@/features/evaluation/pages/ProgressPage'), 'ProgressPage'),
       },
       {
         path: 'interviews/:interviewId',

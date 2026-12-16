@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 import { TONE_BADGE_CLASSES } from './tones';
 
 // A label with a semantic tone: neutral, info, success, warning or danger.
-export function StatusBadge({ tone = 'neutral', icon: Icon, children, className }) {
+export function StatusBadge({ tone = 'neutral', icon: Icon, title, children, className }) {
   return (
-    <Badge variant="outline" className={cn(TONE_BADGE_CLASSES[tone], className)}>
+    <Badge variant="outline" title={title} className={cn(TONE_BADGE_CLASSES[tone], className)}>
       {Icon && <Icon aria-hidden />}
       {children}
     </Badge>

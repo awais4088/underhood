@@ -1,6 +1,8 @@
 // Every React Query key lives here. All per-user progress data sits under ['languages', ...],
 // so invalidating ['languages'] refreshes every progress view after any graded activity.
 export const queryKeys = {
+  // Backend status, including whether an AI provider is configured.
+  health: ['health'],
   languages: {
     all: ['languages'],
     detail: (languageId) => ['languages', languageId],
@@ -14,6 +16,9 @@ export const queryKeys = {
   assessments: ['assessments'],
   assessment: (id) => ['assessments', id],
   interview: (id) => ['interviews', id],
+  // Mutation keys of starting a quiz or an interview, so every button and notice for it shares its state.
+  startAssessment: (languageId, topicId) => ['start-assessment', languageId, topicId],
+  startInterview: (languageId) => ['start-interview', languageId],
   // Mutation key of mentor messages in one conversation, so its "thinking" state survives navigation.
   mentorChat: (languageId, topicId) => ['mentor', languageId, topicId ?? 'general'],
 };

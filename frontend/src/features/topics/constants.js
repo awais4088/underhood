@@ -1,7 +1,8 @@
+// Tabs of the topic page, in the order of the learning loop (read, quiz, practice, interview).
 export const TOPIC_TABS = {
   LESSON: 'lesson',
+  QUIZ: 'quiz',
   PRACTICE: 'practice',
-  ASSESSMENT: 'assessment',
   INTERVIEW: 'interview',
 };
 

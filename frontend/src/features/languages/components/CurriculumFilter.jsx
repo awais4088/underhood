@@ -17,9 +17,10 @@ export function CurriculumFilter({ modules, selectedFilterId, onSelect }) {
             key={filter.id}
             type="button"
             aria-pressed={isSelected}
+            title={filter.title}
             onClick={() => onSelect(filter.id)}
             className={cn(
-              'rounded-full border px-2 py-0.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+              'rounded-full border px-2 py-0.5 text-xs transition-colors max-md:px-2.5 max-md:py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
               isSelected
                 ? 'border-transparent bg-sidebar-primary text-sidebar-primary-foreground'
                 : 'text-sidebar-foreground/80 hover:bg-sidebar-accent',

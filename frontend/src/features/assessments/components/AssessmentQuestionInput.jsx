@@ -5,10 +5,10 @@ import { QUESTION_TYPES } from '../constants';
 import { QuestionHeader } from './QuestionHeader';
 
 // One unanswered question: radio options for multiple choice, a text box for short answer.
-export function AssessmentQuestionInput({ question, index, answer, onAnswer }) {
+export function AssessmentQuestionInput({ id, question, index, answer, onAnswer }) {
   const fieldId = `question-${index}`;
   return (
-    <fieldset className="space-y-3 rounded-lg border p-4">
+    <fieldset id={id} className="scroll-mt-32 space-y-3 rounded-lg border p-4">
       <legend className="sr-only">Question {index + 1}</legend>
       <QuestionHeader question={question} number={index + 1} />
       {question.type === QUESTION_TYPES.MULTIPLE_CHOICE ? (

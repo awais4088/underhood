@@ -23,6 +23,10 @@ class AINotConfiguredError(AIError):
     pass
 
 
+class AIRateLimitedError(AIError):
+    """The provider kept refusing with 429 (rate limit) after every retry."""
+
+
 Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
 
 BAD_REQUEST = 400
@@ -82,7 +86,7 @@ class OpenAICompatibleClient:
             payload.pop("response_format")
             res = self._post_with_retries(payload)
         if res.status_code == TOO_MANY_REQUESTS:
-            raise AIError(
+            raise AIRateLimitedError(
                 "The AI provider's rate limit was reached. Wait a minute and try again, or use a model "
                 f"or plan with higher limits. Details: {res.text[:ERROR_TEXT_PREVIEW_CHARS]}"
             )

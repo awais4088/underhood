@@ -2,7 +2,7 @@ import { ROADMAP_FILTERS } from '../constants';
 import { groupModulesBySection } from '../utils';
 import { ModuleCard } from './ModuleCard';
 
-// Every module of a track as cards, grouped by section (Core, OOP, DSA, …) in learning order.
+// Every module of a track as cards, grouped by section (Core, Objects, Algorithms, …) in learning order.
 export function ModuleGrid({ languageId, modules }) {
   const sections = groupModulesBySection(modules, ROADMAP_FILTERS);
   return (
@@ -12,13 +12,14 @@ export function ModuleGrid({ languageId, modules }) {
           Modules
         </h2>
         <p className="text-sm text-muted-foreground">
-          Modules open in order as you pass their topics. The sidebar lists every topic.
+          Quizzes unlock in order: pass a topic's quiz to unlock the next one; complete a module to unlock the
+          modules that build on it. Lessons are always open.
         </p>
       </div>
       {sections.map((section) => (
         <section key={section.id} aria-labelledby={`section-${section.id}`} className="space-y-1.5">
           <h3 id={`section-${section.id}`} className="text-sm font-medium text-muted-foreground">
-            {section.label}
+            {section.title}
           </h3>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {section.modules.map(({ module, position }) => (

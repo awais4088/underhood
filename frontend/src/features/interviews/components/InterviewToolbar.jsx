@@ -2,7 +2,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AbandonInterviewDialog } from './AbandonInterviewDialog';
 
-// Progress through the interview, the read-aloud toggle and the abandon button.
+// Progress through the interview, the read-aloud toggle and "End without scoring".
 // readAloud comes from useReadQuestionsAloud; abandon: { onConfirm, disabled, isAbandoning }.
 export function InterviewToolbar({ interview, readAloud, abandon }) {
   return (

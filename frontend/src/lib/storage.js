@@ -40,3 +40,21 @@ export const saveChallengeDraft = (challengeId, code) => writeItem(challengeDraf
 export const getChallengeDraft = (challengeId) => readItem(challengeDraftKey(challengeId));
 
 export const clearChallengeDraft = (challengeId) => removeItem(challengeDraftKey(challengeId));
+
+// Answers of a quiz (assessment) that isn't submitted yet, by attempt id, so they survive reloads and
+// leaving the page. Stored as JSON: one entry per question (option index, text or null).
+const quizDraftKey = (assessmentId) => `quiz-draft:${assessmentId}`;
+
+export const saveQuizDraft = (assessmentId, answers) =>
+  writeItem(quizDraftKey(assessmentId), JSON.stringify(answers));
+
+export function getQuizDraft(assessmentId) {
+  try {
+    const answers = JSON.parse(readItem(quizDraftKey(assessmentId)));
+    return Array.isArray(answers) ? answers : null;
+  } catch {
+    return null;
+  }
+}
+
+export const clearQuizDraft = (assessmentId) => removeItem(quizDraftKey(assessmentId));

@@ -1,5 +1,5 @@
 import { NavLink, useMatch } from 'react-router-dom';
-import { LayoutDashboard, MessagesSquare } from 'lucide-react';
+import { ChartNoAxesColumn, LayoutDashboard, MessagesSquare } from 'lucide-react';
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -15,16 +15,18 @@ export function TrackSidebarNav({ languageId }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const isOverview = Boolean(useMatch(routes.track(languageId)));
   const isInterviewCenter = Boolean(useMatch(`${routes.interviewCenter(languageId)}/*`));
+  const isProgress = Boolean(useMatch(routes.progress(languageId)));
   const closeOnMobile = () => isMobile && setOpenMobile(false);
 
   const items = [
     { label: 'Overview', to: routes.track(languageId), icon: LayoutDashboard, isActive: isOverview },
     {
-      label: 'Interview Center',
+      label: 'Interviews',
       to: routes.interviewCenter(languageId),
       icon: MessagesSquare,
       isActive: isInterviewCenter,
     },
+    { label: 'Progress', to: routes.progress(languageId), icon: ChartNoAxesColumn, isActive: isProgress },
   ];
 
   return (

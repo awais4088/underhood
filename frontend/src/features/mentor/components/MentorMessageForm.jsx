@@ -1,6 +1,6 @@
 import { Send } from 'lucide-react';
 import { CharacterCount } from '@/components/common/CharacterCount';
-import { Button } from '@/components/ui/button';
+import { AiButton } from '@/features/system/components/AiButton';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_MESSAGE_LENGTH, MENTOR_INPUT_ID } from '../constants';
 
@@ -39,14 +39,14 @@ export function MentorMessageForm({ draft, onDraftChange, onSend, isSending }) {
           <p>Enter to send · Shift+Enter for a new line</p>
           <CharacterCount length={draft.length} maxLength={MAX_MESSAGE_LENGTH} />
         </div>
-        <Button
+        <AiButton
           type="submit"
           size="sm"
           disabled={!canSend}
           className="bg-track text-track-foreground hover:bg-track/90"
         >
           <Send aria-hidden /> Send
-        </Button>
+        </AiButton>
       </div>
     </form>
   );

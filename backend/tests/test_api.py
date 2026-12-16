@@ -283,6 +283,12 @@ def test_multi_concept_interview_scores_each_concept(client):
     }
     assert client.get("/api/languages/alpha/topics/first").json()["concept"]["interview"]["score"] == 90.0
     assert client.get("/api/languages/alpha/topics/second").json()["concept"]["interview"]["score"] == 50.0
+    # the history list carries the same per-topic scores, so trends can chart each topic's own score
+    (summary,) = client.get("/api/languages/alpha/interviews").json()
+    assert summary["topic_scores"] == [
+        {"topic_id": "first", "score": 90.0},
+        {"topic_id": "second", "score": 50.0},
+    ]
 
 
 def test_continue_retries_after_ai_failure(client, fake_llm):

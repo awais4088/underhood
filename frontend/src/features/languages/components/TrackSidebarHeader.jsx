@@ -16,7 +16,7 @@ export function TrackSidebarHeader({ language }) {
         />
         <p className="flex justify-between text-xs text-muted-foreground tabular-nums">
           <span>
-            {language.completed_topics}/{language.total_topics} topics passed
+            {language.completed_topics}/{language.total_topics} topics complete
           </span>
           <span>{formatPercent(language.progress_percent)}</span>
         </p>

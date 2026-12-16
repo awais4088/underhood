@@ -13,6 +13,7 @@ export const routes = {
   track: (languageId) => `/${languageId}`,
   // options.tab opens a tab of the topic page (TOPIC_TABS).
   topic: (languageId, topicId, { tab } = {}) => withQuery(`/${languageId}/topics/${topicId}`, { tab }),
+  progress: (languageId) => `/${languageId}/progress`,
   assessment: (languageId, assessmentId) => `/${languageId}/assessments/${assessmentId}`,
   interviewCenter: (languageId) => `/${languageId}/interviews`,
   interview: (languageId, interviewId) => `/${languageId}/interviews/${interviewId}`,

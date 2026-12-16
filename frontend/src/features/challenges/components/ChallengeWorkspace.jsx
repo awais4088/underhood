@@ -60,6 +60,7 @@ export function ChallengeWorkspace({ challenge, editor }) {
           isRunning={lastRun.status === 'running'}
           statusText={lastRun.status === 'running' ? lastRun.statusText : ''}
           canSubmit={isInProgress && hasResultsForCurrentCode}
+          isInProgress={isInProgress}
           isSubmitting={submitChallenge.isPending}
           onRun={runTests}
           onSubmit={submitResult}
@@ -69,7 +70,7 @@ export function ChallengeWorkspace({ challenge, editor }) {
           Code execution isn't available for this language yet, so results can't be recorded.
         </p>
       )}
-      <ErrorBanner error={submitChallenge.error} />
+      <ErrorBanner error={submitChallenge.error} title="Couldn't submit the score" />
       {lastRun.status === 'done' && <TestResults output={lastRun.output} tests={spec.tests} />}
       {isCompleted && spec.solution_explanation && (
         <div className="space-y-1 border-t pt-4">

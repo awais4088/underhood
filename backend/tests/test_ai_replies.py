@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from app.ai.client import AIRateLimitedError
 from app.ai.prompts import COMPETENCIES
 from tests.conftest import answer_all_questions, pass_assessment, start_interview
 
@@ -215,3 +216,13 @@ def test_empty_mentor_reply_is_an_ai_error(client, fake_llm):
     fake_llm.overrides["mentor"] = ""
     res = client.post("/api/languages/alpha/mentor", json={"messages": [{"role": "user", "content": "Hi"}]})
     assert_ai_error(res)
+
+
+def test_rate_limit_has_its_own_error_code(client, fake_llm, monkeypatch):
+    def rate_limited(*_args, **_kwargs):
+        raise AIRateLimitedError("The AI provider's rate limit was reached.")
+
+    monkeypatch.setattr(fake_llm, "complete", rate_limited)
+    res = client.post(f"{LANG_TOPIC}/assessments")
+    assert res.status_code == 502
+    assert res.json()["code"] == "ai_rate_limited"

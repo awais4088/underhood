@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
-import { History, PartyPopper } from 'lucide-react';
+import { ArrowRight, History, PartyPopper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { routes } from '@/lib/routes';
-import { NextTopicButton } from './NextTopicButton';
 
 // The one main action of the track overview: the next topic to study, plus a way back to the topic
-// visited last. Once every topic is passed, points to the Interview Center instead.
+// visited last. Once every topic is complete, points to interviews instead.
 export function ContinueLearningCard({ language, lastVisitedTopic }) {
   const { next_topic: nextTopic } = language;
+  const hasStarted = language.completed_topics > 0 || language.learned_topics > 0;
   const showLastVisited = lastVisitedTopic && lastVisitedTopic.topic_id !== nextTopic?.topic_id;
 
   return (
@@ -21,7 +21,7 @@ export function ContinueLearningCard({ language, lastVisitedTopic }) {
             id="continue-learning-heading"
             className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
           >
-            {language.completed_topics === 0 ? 'Start here' : 'Continue learning'}
+            {hasStarted ? 'Continue learning' : 'Start here'}
           </h2>
           <p className="text-lg font-semibold">{nextTopic.title}</p>
           <p className="text-sm text-muted-foreground">Module: {nextTopic.module_title}</p>
@@ -31,10 +31,10 @@ export function ContinueLearningCard({ language, lastVisitedTopic }) {
           <PartyPopper className="size-6 text-track-ink" aria-hidden />
           <div>
             <h2 id="continue-learning-heading" className="font-semibold">
-              You've passed every topic in this track
+              Every topic in this track is complete
             </h2>
             <p className="text-sm text-muted-foreground">
-              Practice mock interviews to become interview ready.
+              Keep taking mock interviews to make your topics interview-ready.
             </p>
           </div>
         </div>
@@ -47,17 +47,15 @@ export function ContinueLearningCard({ language, lastVisitedTopic }) {
             </Link>
           </Button>
         )}
-        {nextTopic ? (
-          <NextTopicButton
-            languageId={language.id}
-            nextTopic={nextTopic}
-            label={language.completed_topics === 0 ? 'Start' : 'Continue'}
-          />
-        ) : (
-          <Button asChild className="bg-track text-track-foreground hover:bg-track/90">
-            <Link to={routes.interviewCenter(language.id)}>Open the Interview Center</Link>
-          </Button>
-        )}
+        <Button asChild className="bg-track text-track-foreground hover:bg-track/90">
+          {nextTopic ? (
+            <Link to={routes.topic(language.id, nextTopic.topic_id)}>
+              {hasStarted ? 'Continue' : 'Start'} <ArrowRight aria-hidden />
+            </Link>
+          ) : (
+            <Link to={routes.interviewCenter(language.id)}>Go to interviews</Link>
+          )}
+        </Button>
       </div>
     </section>
   );

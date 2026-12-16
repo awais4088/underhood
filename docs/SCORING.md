@@ -5,34 +5,39 @@ score, and the other way round. All numbers are percentages (0–100). The defau
 below can be changed in `backend/.env` (see `backend/.env.example`).
 
 The code is in `backend/app/services/scoring.py` (the formulas) and
-`backend/app/services/progress.py` (statuses and weak areas).
+`backend/app/services/progress.py` (statuses and weak areas). In the app, the
+**Progress** page of each track shows the same numbers with a plain-language summary.
+
+Words used here match the app. The API and code use older names for some of them:
+quiz = `assessment`, topic = `concept` in some places, read = `learned`,
+stopped = `abandoned`, track score = `overall`, early estimate = `provisional`.
 
 ## The three categories
 
 | Category | Where scores come from | One attempt's score |
 |---|---|---|
-| **Assessments** | Topic assessments | Average of the question scores: multiple choice is 0 or 1, short answers are graded 0–1 by the AI against a rubric |
-| **Interviews** | Concept interviews | One score per concept: the average of the 7 competency scores for a single-concept interview, the evaluator's per-concept score for a multi-concept one (see [Interviews](#interviews)) |
-| **Coding** | Coding challenges | Tests passed ÷ tests total |
+| **Quizzes** | Topic quizzes | Average of the question scores: multiple choice is 0 or 1, short answers are graded 0–1 by the AI against a rubric |
+| **Interviews** | Mock interviews | One score per topic: the average of the 7 competency scores for a single-topic interview, the evaluator's per-topic score for a multi-topic one (see [Interviews](#interviews)) |
+| **Coding** | Coding challenges (self-checked: tests run in your browser) | Tests passed ÷ tests total |
 
 Only **completed** attempts count:
 
-- An assessment counts once it is submitted and graded.
+- A quiz counts once it is submitted and graded.
 - A challenge counts once it is submitted.
 - An interview counts only after its last question is answered and the evaluation
   is produced.
-- **Abandoned attempts never count**, though they stay in the history. You can
-  abandon an assessment, challenge or interview yourself; starting a new
-  assessment or challenge for a topic automatically abandons the unfinished one.
+- **Stopped attempts never count**, though they stay in the history. You can
+  stop a quiz, challenge or interview yourself; starting a new quiz or
+  challenge for a topic automatically stops the unfinished one.
 - Every retry is stored as a **separate attempt**. Nothing is overwritten.
 - If the AI fails to grade every short answer, or fails to score every interview
-  competency (or every concept), nothing is counted as 0: the attempt stays in
-  progress and you can retry (resubmit the assessment, or continue the interview).
+  competency (or every topic), nothing is counted as 0: the attempt stays in
+  progress and you can retry (resubmit the quiz, or continue the interview).
 - Attempts for a topic that has since been removed from the curriculum are ignored.
 
-## Step 1: a concept's score in a category
+## Step 1: a topic's score in a category
 
-For each concept (topic), the latest **5** completed attempts in that category are
+For each topic, the latest **5** completed attempts in that category are
 combined into a **recency-weighted average**. The newest attempt has weight 1, the
 one before it 0.7, then 0.49, and so on (each older attempt is worth 0.7 of the next
 newer one):
@@ -45,33 +50,33 @@ Example: attempts 50 (newest) and 85 give (50 + 0.7 × 85) / 1.7 = 64.4.
 
 ## Step 2: a category's score
 
-The plain average of the concept scores of every concept with at least one
-completed attempt in that category. Concepts with no attempts are not included.
+The plain average of the topic scores of every topic with at least one
+completed attempt in that category. Topics with no attempts are not included.
 
-## Step 3: the overall language score
+## Step 3: the track score
 
 | Category | Weight |
 |---|---:|
-| Assessments | 35% |
+| Quizzes | 35% |
 | Interviews | 35% |
 | Coding | 30% |
 
-The overall score is the weighted average of the categories **that have data**. If
+The track score is the weighted average of the categories **that have data**. If
 a category has no completed attempts yet, it is left out and the remaining weights
 are scaled up to add to 100%. A missing category is **never counted as 0 and never
 as 100**.
 
-Example: assessments 100 and interviews 50, with no coding yet. The weights become
-50% and 50%, so the overall score is 75.
+Example: quizzes 100 and interviews 50, with no coding yet. The weights become
+50% and 50%, so the track score is 75.
 
 Each category's **contribution** (its effective weight × its score) is shown
-separately, and the contributions add up to the overall score.
+separately, and the contributions add up to the track score. The app shows it in the **Points** column.
 
-### Provisional scores
+### Early estimates
 
-The overall score is marked **provisional** while any category has no data, or has
-fewer than **3** evaluated concepts. The reasons are listed alongside the score.
-With no completed attempts at all, there is no overall score (it shows as empty,
+The track score is marked **early estimate** while any category has no data, or has
+fewer than **3** evaluated topics. The reasons are listed alongside the score.
+With no completed attempts at all, there is no track score (it shows as empty,
 not 0% or 100%).
 
 ## Why scores can't be inflated
@@ -79,19 +84,19 @@ not 0% or 100%).
 - **No best-of.** The recency-weighted average uses all of the last 5 attempts, so
   one lucky attempt can't hide weaker ones. Older results fade gradually instead of
   disappearing.
-- **No easy mode.** Assessments, challenges and interviews are generated fresh by
+- **No easy mode.** Quizzes, challenges and interviews are generated fresh by
   the AI each time, always at intermediate interview level. You can't choose an
   easier difficulty.
-- **Abandoning doesn't help.** Abandoning an interview that is going badly leaves
+- **Stopping doesn't help.** Stopping an interview that is going badly leaves
   your score unchanged, but it also earns nothing.
-- **Multi-concept interviews score each concept.** The evaluator gives a separate
-  score for every concept covered, so a strong concept can't carry a weak one.
-- **Categories stay separate.** Assessment and interview scores are never mixed
-  within a concept; they only meet in the weighted overall score.
+- **Multi-topic interviews score each topic.** The evaluator gives a separate
+  score for every topic covered, so a strong topic can't carry a weak one.
+- **Categories stay separate.** Quiz and interview scores are never mixed
+  within a topic; they only meet in the weighted track score.
 
 ## Interviews
 
-An interview asks 6 questions per concept (at most 12 for multi-concept practice).
+An interview asks 6 questions per topic (at most 12 for a multi-topic interview).
 The evaluator scores 7 competencies from 0–100:
 
 1. Technical accuracy
@@ -105,38 +110,40 @@ The evaluator scores 7 competencies from 0–100:
 The **interview score** (shown on the interview, and used for readiness) is the
 plain average of the 7.
 
-What an interview adds to each concept's **interview category** score:
+What an interview adds to each topic's **interview category** score:
 
-- **Single-concept interview:** the concept gets the interview score (the
+- **Single-topic interview:** the topic gets the interview score (the
   competency average).
-- **Multi-concept interview:** the evaluator must also give a separate 0–100
-  score for **every** concept covered (`topic_scores`), and each concept gets its
-  own score. If any concept is missing, the evaluation is rejected and can be
-  retried; the interview score is never used as a fallback, so a strong concept
-  can't carry a weak one.
+- **Multi-topic interview:** the evaluator must also give a separate 0–100
+  score for **every** topic covered (`topic_scores`, also returned on each
+  interview in the API), and each topic gets its own score. If any topic is
+  missing, the evaluation is rejected and can be retried; the interview score is
+  never used as a fallback, so a strong topic can't carry a weak one.
 
-Readiness of one interview:
+Verdict of one interview (API `readiness`):
 
-| Interview score | Readiness | Setting |
-|---|---|---|
-| 80 or more | Ready | `INTERVIEW_READY_THRESHOLD` |
-| 70 to just below 80 | Almost ready | `INTERVIEW_ALMOST_READY_THRESHOLD` |
-| Below 70 | Not ready | |
+| Interview score | Verdict | API value | Setting |
+|---|---|---|---|
+| 80 or more | Strong | `ready` | `INTERVIEW_READY_THRESHOLD` |
+| 70 to just below 80 | Close | `almost_ready` | `INTERVIEW_ALMOST_READY_THRESHOLD` |
+| Below 70 | Keep practicing | `not_ready` | |
 
-You can start an interview for a concept once its assessment is passed, even if
+You can start an interview for a topic once its quiz is passed, even if
 later topics are still locked.
 
-## Concept mastery statuses
+## Topic statuses
 
-Each concept has one status, from lowest to highest:
+Each topic has one status, from lowest to highest (API value in brackets). Every
+lesson is open from the start; only quizzes, practice and interviews unlock in
+order, and the app shows a topic whose quiz is still locked as **Quiz locked**.
 
 | Status | Meaning |
 |---|---|
-| Not started | Nothing done yet |
-| Learned | You marked the lesson as learned |
-| Assessment passed | An assessment scored at least **90%** (the exact score is compared, so 89.96% fails even though it is shown rounded as 90.0%). This completes the topic and unlocks the next topic in its module. A module unlocks when all of its prerequisite modules are complete (see [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md#prerequisites-and-unlocking)) |
-| Interview attempted | At least one completed interview, but the interview score is below 80 |
-| Interview ready | Assessment passed and interview score of at least **80** |
+| Not started (`not_started`) | Nothing done yet |
+| Read (`learned`) | You marked the lesson as read |
+| Complete (`assessment_passed`) | A quiz scored at least **90%**. The exact score is compared, so 89.96% fails; the app shows it as 89.9%, never as a rounded 90%. This completes the topic and unlocks the next topic in its module. A module unlocks when all of its prerequisite modules are complete (see [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md#prerequisites-and-unlocking)) |
+| Interviewed (`interview_attempted`) | At least one completed interview, but the interview score is below 80 |
+| Interview-ready (`interview_ready`) | Quiz passed and interview score of at least **80** |
 
-A concept is flagged as **needing improvement** when its assessment hasn't been
+A topic is listed under **Needs work** when its quiz hasn't been
 passed after an attempt, or its interview or coding score is below **70**.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findUnlockBlocker, plainHeadingText, slugify, splitLessonSections } from './utils';
+import { findUnlockBlocker, plainHeadingText, slugify, splitLessonSections, topicNextStep } from './utils';
 
 describe('splitLessonSections', () => {
   it('keeps the text before the first ## as an introduction', () => {
@@ -117,5 +117,81 @@ describe('findUnlockBlocker', () => {
       module('b', [topic('b1')], { prerequisites: ['a'] }),
     ];
     expect(findUnlockBlocker(circular, 'a1')).toMatchObject({ reason: 'module', topic: null });
+  });
+});
+
+const concept = (overrides = {}) => ({
+  unlocked: true,
+  learned: false,
+  assessment_passed: false,
+  status: 'not_started',
+  assessment: { attempts: 0 },
+  ...overrides,
+});
+const attempt = (status, id = 1) => ({ id, status });
+
+describe('topicNextStep', () => {
+  it('opens the lesson of a locked topic and points to the blocker once read', () => {
+    const unread = topicNextStep(concept({ unlocked: false }));
+    expect(unread).toMatchObject({ state: 'quiz_locked_unread', action: 'read' });
+    expect(unread.steps).toEqual({
+      read: 'current',
+      quiz: 'locked',
+      practice: 'locked',
+      interview: 'locked',
+    });
+    const read = topicNextStep(concept({ unlocked: false, learned: true, status: 'learned' }));
+    expect(read).toMatchObject({ state: 'quiz_locked_read', action: 'go_to_blocker' });
+    expect(read.steps.read).toBe('done');
+  });
+
+  it('starts with reading, then the quiz', () => {
+    expect(topicNextStep(concept())).toMatchObject({ state: 'not_started', action: 'read' });
+    const learned = topicNextStep(concept({ learned: true, status: 'learned' }));
+    expect(learned).toMatchObject({ state: 'ready_for_quiz', action: 'start_quiz' });
+    expect(learned.steps).toEqual({
+      read: 'done',
+      quiz: 'current',
+      practice: 'optional',
+      interview: 'locked',
+    });
+  });
+
+  it('continues an unfinished quiz instead of starting a new one', () => {
+    const step = topicNextStep(concept({ learned: true }), [
+      attempt('in_progress', 7),
+      attempt('completed', 3),
+    ]);
+    expect(step).toMatchObject({ state: 'quiz_in_progress', action: 'continue_quiz' });
+    expect(step.inProgressAttempt.id).toBe(7);
+    expect(step.lastAttempt.id).toBe(3);
+  });
+
+  it('offers a retake after a failed quiz, even without reading', () => {
+    const step = topicNextStep(concept({ assessment: { attempts: 1 } }), [attempt('completed', 4)]);
+    expect(step).toMatchObject({ state: 'quiz_failed', action: 'retake_quiz' });
+    expect(step.lastAttempt.id).toBe(4);
+  });
+
+  it('moves on to interviews once the quiz is passed', () => {
+    const passed = { assessment_passed: true, learned: true };
+    expect(topicNextStep(concept({ ...passed, status: 'assessment_passed' }))).toMatchObject({
+      state: 'complete',
+      action: 'start_interview',
+      steps: { quiz: 'done', interview: 'current' },
+    });
+    expect(topicNextStep(concept({ ...passed, status: 'interview_attempted' }))).toMatchObject({
+      state: 'interviewed',
+      action: 'interview_again',
+    });
+    const next = { topic_id: 'next' };
+    expect(
+      topicNextStep(concept({ ...passed, status: 'interview_ready' }), [], { nextTopic: next }),
+    ).toMatchObject({
+      state: 'interview_ready',
+      action: 'next_topic',
+      steps: { interview: 'done' },
+    });
+    expect(topicNextStep(concept({ ...passed, status: 'interview_ready' })).action).toBe('interview_again');
   });
 });

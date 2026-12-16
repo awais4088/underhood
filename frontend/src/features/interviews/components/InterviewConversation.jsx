@@ -14,7 +14,8 @@ import { InterviewTranscript } from './InterviewTranscript';
 
 const NO_REPLY_ERROR = { message: 'The last step did not finish.' };
 
-// An interview in progress: transcript, answer box, retry after AI errors, abandon, read aloud.
+// An interview in progress: transcript, answer box, retry after AI errors, end without scoring, read
+// aloud.
 // onResync reloads the interview after a failed action, whose effect on the server is unknown.
 export function InterviewConversation({ interview, onResync }) {
   const answerInterview = useAnswerInterview(interview.id);
@@ -52,7 +53,7 @@ export function InterviewConversation({ interview, onResync }) {
         readAloud={readAloud}
         abandon={{ onConfirm: abandon, disabled: isWorking, isAbandoning: abandonInterview.isPending }}
       />
-      <ErrorBanner title="Couldn't abandon the interview" error={abandonInterview.error} />
+      <ErrorBanner title="Couldn't end the interview" error={abandonInterview.error} />
 
       <InterviewTranscript turns={interview.turns} />
       {/* Announces each new question to screen readers. */}
@@ -62,7 +63,8 @@ export function InterviewConversation({ interview, onResync }) {
 
       {isWorking && (
         <AiWorkingNotice
-          label={isFinalAnswer ? 'Evaluating your interview…' : 'The interviewer is thinking…'}
+          label={isFinalAnswer ? 'Writing your interview report…' : 'The interviewer is reading your answer…'}
+          hint={isFinalAnswer ? 'This one takes longest, up to a minute.' : 'Usually 5–30 s.'}
         />
       )}
       {stepError && !isWorking && (

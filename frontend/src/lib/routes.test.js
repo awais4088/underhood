@@ -6,6 +6,7 @@ describe('routes', () => {
     expect(routes.dashboard()).toBe('/');
     expect(routes.track('python')).toBe('/python');
     expect(routes.interviewCenter('python')).toBe('/python/interviews');
+    expect(routes.progress('python')).toBe('/python/progress');
     expect(routes.interview('python', 7)).toBe('/python/interviews/7');
     expect(routes.assessment('javascript', 3)).toBe('/javascript/assessments/3');
   });

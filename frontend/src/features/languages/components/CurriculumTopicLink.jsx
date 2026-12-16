@@ -4,7 +4,8 @@ import { MasteryStatusIcon } from '@/features/evaluation/components/MasteryStatu
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-// One topic in the curriculum tree: status icon and title. The current topic is highlighted.
+// One topic in the curriculum tree: status icon and title. The current topic is highlighted. Every topic
+// links to its lesson; the icon shows a small lock while the topic's quiz is locked.
 export function CurriculumTopicLink({ languageId, concept, isCurrent }) {
   const { isMobile, setOpenMobile } = useSidebar();
   return (
@@ -15,7 +16,6 @@ export function CurriculumTopicLink({ languageId, concept, isCurrent }) {
         className={cn(
           'h-auto items-start py-1.5 leading-snug',
           isCurrent && 'font-medium shadow-[inset_2px_0_0_var(--track)]',
-          !concept.unlocked && 'text-sidebar-foreground/60',
         )}
       >
         <Link

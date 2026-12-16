@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Page title with optional breadcrumbs and actions. breadcrumbs: [{ label, to }]
+// Page title with optional breadcrumbs and actions. breadcrumbs: [{ label, to }] or [{ label, onClick }]
+// (e.g. revealing a module in the curriculum sidebar).
 export function PageHeader({ title, description, breadcrumbs = [], actions, children, className }) {
   return (
     <header className={cn('mb-6 space-y-2', className)}>
@@ -11,11 +12,21 @@ export function PageHeader({ title, description, breadcrumbs = [], actions, chil
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
         >
-          {breadcrumbs.map((crumb) => (
-            <span key={crumb.to} className="flex items-center gap-1">
-              <Link to={crumb.to} className="hover:text-foreground hover:underline">
-                {crumb.label}
-              </Link>
+          {breadcrumbs.map((crumb, index) => (
+            <span key={index} className="flex items-center gap-1">
+              {crumb.to ? (
+                <Link to={crumb.to} className="hover:text-foreground hover:underline">
+                  {crumb.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={crumb.onClick}
+                  className="text-left hover:text-foreground hover:underline"
+                >
+                  {crumb.label}
+                </button>
+              )}
               <ChevronRight className="size-3.5" aria-hidden />
             </span>
           ))}

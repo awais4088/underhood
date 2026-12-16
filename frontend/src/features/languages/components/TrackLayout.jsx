@@ -10,6 +10,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Kbd } from '@/components/ui/kbd';
 import { MentorProvider } from '@/features/mentor/components/MentorProvider';
+import { AiStatusBanner } from '@/features/system/components/AiStatusBanner';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { trackThemeStyle } from '@/lib/trackTheme';
 import { SIDEBAR_OPEN_STORAGE_KEY } from '../constants';
@@ -21,7 +22,8 @@ import { TrackSidebar } from './TrackSidebar';
 const SIDEBAR_STYLE = { '--sidebar-width': '18rem' };
 
 // Wraps every page of a track: checks the language exists, sets its accent color variables
-// (lib/trackTheme.js), and lays out the app header, the track sidebar and the mentor around the page.
+// (lib/trackTheme.js), and lays out the app header, the track sidebar and the mentor around the page,
+// with the "AI isn't set up" notice on top when it applies.
 export function TrackLayout() {
   const { languageId } = useParams();
   const currentTopicId = useMatch('/:languageId/topics/:topicId')?.params.topicId;
@@ -79,6 +81,7 @@ export function TrackLayout() {
               <TrackSidebar languageId={languageId} currentTopicId={currentTopicId} />
               <SidebarInset className="min-w-0">
                 <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
+                  <AiStatusBanner className="mb-6" />
                   <Outlet />
                 </div>
               </SidebarInset>
