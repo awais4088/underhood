@@ -1,0 +1,39 @@
+id: python
+name: Python
+track_name: Python Engineering
+tagline: From the CPython eval loop and data model to production backends and tooling.
+description: >-
+  The Python language, its data model and implementations (CPython above all), its
+  packaging and tooling, its frameworks, and how it is used to build and run production systems.
+color: "#3572a5"
+
+editor:
+  mode: python
+  file_extension: .py
+  runner: python
+
+ai:
+  code_fence: python
+  expertise: >-
+    A senior Python engineer who knows the language reference, the data model and CPython
+    internals in depth, and who has built and shipped production Python services, libraries
+    and tooling.
+  runtime_context: >-
+    Python is defined by its language reference and PEPs; CPython is the reference
+    implementation. CPython compiles source to bytecode (code objects, cached as .pyc) that
+    its evaluation loop executes, with a specializing adaptive interpreter since 3.11 and an
+    experimental JIT in newer releases. Memory is managed by reference counting plus a cyclic
+    garbage collector, with pymalloc for small objects. In the default build the Global
+    Interpreter Lock lets one thread run Python bytecode at a time; a free-threaded build
+    without the GIL exists (PEP 703). Concurrency uses threading, multiprocessing or asyncio's
+    event loop. Other implementations include PyPy, MicroPython, GraalPy and Jython.
+  conventions:
+    - Follow PEP 8 and use type hints in examples where they help.
+    - Say whether behavior is defined by the language or is a CPython implementation detail.
+    - Prefer the standard library and idiomatic constructs (comprehensions, context managers, iterators).
+  never_confuse:
+    - Python has no hoisting, no `var`/`let` distinction and no `this`; scope follows LEGB and `self` is explicit.
+    - asyncio is cooperative concurrency on one thread; it is not the JavaScript event loop and has no microtask/macrotask split.
+    - The GIL is a CPython detail, not part of the Python language.
+    - Python's `==`/`is` and truthiness rules are not JavaScript's loose/strict equality or coercion rules.
+    - Classes use C3 method resolution order, not prototype chains.

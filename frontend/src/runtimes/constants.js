@@ -1,0 +1,17 @@
+// How long a single test run may take before the worker is stopped.
+export const RUN_TIMEOUT_MS = 5000;
+
+// How long loading a runtime (e.g. downloading Pyodide) may take.
+export const RUNTIME_LOAD_TIMEOUT_MS = 60000;
+
+// Pyodide (CPython compiled to WebAssembly) is loaded from the jsDelivr CDN. The URL is sent to the
+// worker in its load message, so this is the only place it is written.
+export const PYODIDE_VERSION = '314.0.8';
+export const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+
+// Shown when a test run is stopped by RUN_TIMEOUT_MS.
+export const RUN_TIMEOUT_MESSAGE = `Stopped after ${RUN_TIMEOUT_MS / 1000}s. Check for an infinite loop or very slow code.`;
+
+// Shown when a runtime can't be downloaded or started.
+export const runtimeLoadErrorMessage = (runtimeName) =>
+  `Couldn't load the ${runtimeName} runtime — check your network connection and run the tests again.`;

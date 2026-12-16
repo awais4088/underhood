@@ -1,0 +1,97 @@
+"""How scores are combined. Documented for users in docs/SCORING.md.
+
+1. Concept score (per category): recency-weighted average of the latest
+   `recent_attempts` completed attempts. The newest has weight 1, the next
+   `decay`, then `decay**2`... Only completed attempts count. Best-of is not
+   used, so one lucky attempt can't hide weak ones, and old results fade.
+2. Category score: average of the concept scores of every concept that has at
+   least one completed attempt in that category.
+3. Overall: weighted average of the category scores that have data, with the
+   weights renormalized over those categories. Missing categories count neither
+   as 0 nor as 100. The result is "provisional" while any category has no data
+   or fewer than `min_concepts` evaluated concepts. With no data at all it is None.
+"""
+
+from dataclasses import dataclass, field
+
+CATEGORIES = ("assessments", "interviews", "coding")
+SCORE_DECIMALS = 1  # stored and displayed scores; comparisons use the unrounded value
+
+
+def round_score(value: float) -> float:
+    return round(value, SCORE_DECIMALS)
+
+
+def recency_weighted(scores_newest_first: list[float], recent_attempts: int, decay: float) -> float | None:
+    recent = scores_newest_first[:recent_attempts]
+    if not recent:
+        return None
+    weights = [decay**i for i in range(len(recent))]
+    return sum(w * s for w, s in zip(weights, recent, strict=True)) / sum(weights)
+
+
+@dataclass
+class CategoryResult:
+    category: str
+    weight: float  # configured weight
+    score: float | None = None
+    concepts_evaluated: int = 0
+    attempts: int = 0
+    effective_weight: float = 0.0  # weight after renormalizing over categories with data
+    contribution: float = 0.0  # points this category adds to the overall score
+
+
+@dataclass
+class LanguageEvaluation:
+    overall: float | None
+    provisional: bool
+    reasons: list[str] = field(default_factory=list)
+    categories: list[CategoryResult] = field(default_factory=list)
+
+
+def evaluate_language(
+    attempts: dict[str, dict[str, list[float]]],
+    weights: dict[str, float],
+    *,
+    recent_attempts: int,
+    decay: float,
+    min_concepts: int,
+) -> LanguageEvaluation:
+    """attempts: category -> topic_id -> completed attempt scores (0-100), newest first."""
+    results: list[CategoryResult] = []
+    for category in CATEGORIES:
+        per_topic = attempts.get(category, {})
+        concept_scores = [
+            s
+            for s in (recency_weighted(v, recent_attempts, decay) for v in per_topic.values())
+            if s is not None
+        ]
+        results.append(
+            CategoryResult(
+                category=category,
+                weight=weights[category],
+                score=sum(concept_scores) / len(concept_scores) if concept_scores else None,
+                concepts_evaluated=len(concept_scores),
+                attempts=sum(len(v) for v in per_topic.values()),
+            )
+        )
+
+    with_data = [r for r in results if r.score is not None]
+    total_weight = sum(r.weight for r in with_data)
+    overall = None
+    if with_data and total_weight > 0:
+        for r in with_data:
+            r.effective_weight = r.weight / total_weight
+            r.contribution = r.effective_weight * r.score
+        overall = sum(r.contribution for r in with_data)
+
+    reasons = []
+    for r in results:
+        if r.score is None:
+            reasons.append(f"No completed {r.category} yet.")
+        elif r.concepts_evaluated < min_concepts:
+            reasons.append(
+                f"Only {r.concepts_evaluated} concept(s) evaluated in {r.category} (need {min_concepts})."
+            )
+
+    return LanguageEvaluation(overall=overall, provisional=bool(reasons), reasons=reasons, categories=results)

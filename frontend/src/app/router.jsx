@@ -1,0 +1,51 @@
+// Every route in the app. Track routes live under /:languageId, so every language from the
+// backend gets the same pages without code changes. Pages load lazily to keep the first load small.
+import { createBrowserRouter } from 'react-router-dom';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { NotFoundPage } from '@/components/layout/NotFoundPage';
+import { TrackLayout } from '@/features/languages/components/TrackLayout';
+
+// Turns a module's named page export into the shape React Router's `lazy` expects.
+const lazyPage = (loadModule, exportName) => async () => ({ Component: (await loadModule())[exportName] });
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      {
+        index: true,
+        lazy: lazyPage(() => import('@/features/languages/pages/DashboardPage'), 'DashboardPage'),
+      },
+      {
+        path: ':languageId',
+        element: <TrackLayout />,
+        children: [
+          { index: true, lazy: lazyPage(() => import('@/features/languages/pages/TrackPage'), 'TrackPage') },
+          {
+            path: 'topics/:topicId',
+            lazy: lazyPage(() => import('@/features/topics/pages/TopicPage'), 'TopicPage'),
+          },
+          {
+            path: 'assessments/:assessmentId',
+            lazy: lazyPage(() => import('@/features/assessments/pages/AssessmentPage'), 'AssessmentPage'),
+          },
+          {
+            path: 'interviews',
+            lazy: lazyPage(
+              () => import('@/features/interviews/pages/InterviewCenterPage'),
+              'InterviewCenterPage',
+            ),
+          },
+          {
+            path: 'interviews/:interviewId',
+            lazy: lazyPage(
+              () => import('@/features/interviews/pages/InterviewSessionPage'),
+              'InterviewSessionPage',
+            ),
+          },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);

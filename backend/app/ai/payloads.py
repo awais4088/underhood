@@ -1,0 +1,233 @@
+"""Validation of everything the AI returns, before any of it is stored.
+
+AI replies are untrusted: a field can be missing, null, a list instead of a string,
+or a number written as "85/100". Each reply is checked against a small Pydantic
+model here. Harmless variations are coerced (a list of lines becomes one string),
+anything else raises AIError so the user gets a 502 and can retry, instead of a
+broken record that fails on every later read.
+"""
+
+from collections.abc import Collection, Iterable
+from typing import Annotated, Any, Literal
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    model_validator,
+)
+
+from app.ai.client import AIError
+
+MIN_OPTIONS = 2
+MAX_SCORE = 100.0
+MAX_GRADE = 1.0
+DEFAULT_QUESTION_KIND = "concept"
+
+
+# ---------------------------------------------------------------- coercing field types
+
+
+def _to_text(value: Any) -> str:
+    """Text fields accept a string, a number, null (empty) or a list of lines."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return str(value)
+    if isinstance(value, list) and all(isinstance(v, str | int | float) for v in value):
+        return "\n".join(str(v) for v in value)
+    raise ValueError("expected text")
+
+
+def _to_text_list(value: Any) -> list[str]:
+    """List fields accept a list of texts, a single text, or null (empty)."""
+    if value is None:
+        return []
+    items = value if isinstance(value, list) else [value]
+    return [text for text in (_to_text(v).strip() for v in items) if text]
+
+
+def _none_to_empty_list(value: Any) -> Any:
+    return [] if value is None else value
+
+
+def _required(text: str) -> str:
+    if not text.strip():
+        raise ValueError("must not be empty")
+    return text
+
+
+def _clamp(upper: float):
+    return lambda value: min(upper, max(0.0, value))
+
+
+Text = Annotated[str, BeforeValidator(_to_text)]
+RequiredText = Annotated[str, BeforeValidator(_to_text), AfterValidator(_required)]
+OptionalText = Annotated[str | None, BeforeValidator(lambda v: _to_text(v).strip() or None)]
+TextList = Annotated[list[str], BeforeValidator(_to_text_list)]
+type NullableList[T] = Annotated[list[T], BeforeValidator(_none_to_empty_list)]
+Percent = Annotated[float, AfterValidator(_clamp(MAX_SCORE))]  # "85" is accepted, "85/100" is not
+Grade = Annotated[float, AfterValidator(_clamp(MAX_GRADE))]
+
+
+class Payload(BaseModel):
+    """Base for AI replies: unknown extra keys are ignored."""
+
+
+def _validate[M: BaseModel](model: type[M], data: Any, what: str) -> M:
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        raise AIError(f"The AI returned an unusable {what}. Please try again.") from exc
+
+
+def require_text(reply: str, what: str) -> str:
+    """A plain-text reply (lesson, interviewer question, mentor answer) must not be empty."""
+    text = reply.strip()
+    if not text:
+        raise AIError(f"The AI returned an empty {what}. Please try again.")
+    return text
+
+
+# ---------------------------------------------------------------- assessments
+
+
+class _Question(Payload):
+    kind: Text = DEFAULT_QUESTION_KIND  # replaced by the default when not a known kind
+    prompt: RequiredText
+    code: OptionalText = None
+    explanation: Text = ""
+
+
+class MultipleChoiceQuestion(_Question):
+    type: Literal["multiple_choice"]
+    options: list[Text] = Field(min_length=MIN_OPTIONS)
+    correct_index: int
+
+    @model_validator(mode="after")
+    def _correct_option_exists(self) -> "MultipleChoiceQuestion":
+        if not 0 <= self.correct_index < len(self.options):
+            raise ValueError("correct_index is out of range")
+        return self
+
+
+class ShortAnswerQuestion(_Question):
+    type: Literal["short_answer"]
+    rubric: RequiredText
+
+
+_QUESTION = TypeAdapter(Annotated[MultipleChoiceQuestion | ShortAnswerQuestion, Field(discriminator="type")])
+
+
+class _AssessmentReply(Payload):
+    questions: list[Any]
+
+
+def parse_questions(data: dict[str, Any], kinds: Collection[str]) -> list[dict[str, Any]]:
+    """The well-formed questions of a generated assessment. Malformed questions are
+    dropped (the caller checks enough are left); a missing question list is an error."""
+    reply = _validate(_AssessmentReply, data, "assessment")
+    questions = []
+    for raw in reply.questions:
+        try:
+            question = _QUESTION.validate_python(raw)
+        except ValidationError:
+            continue
+        if question.kind not in kinds:
+            question.kind = DEFAULT_QUESTION_KIND
+        questions.append(question.model_dump())
+    return questions
+
+
+class GradeItem(Payload):
+    index: int
+    score: Grade
+    feedback: Text = ""
+
+
+class _GradingReply(Payload):
+    grades: list[GradeItem]
+
+
+def parse_grades(data: dict[str, Any], expected_indices: Iterable[int]) -> dict[int, GradeItem]:
+    """Grades by question index. Every expected answer must be graded."""
+    grades = {g.index: g for g in _validate(_GradingReply, data, "grading").grades}
+    if missing := set(expected_indices) - grades.keys():
+        raise AIError(f"The AI did not grade every answer (missing {sorted(missing)}). Please try again.")
+    return grades
+
+
+# ---------------------------------------------------------------- coding challenges
+
+
+class ChallengeTestCase(Payload):
+    args: list[Any]
+    expected: Any  # required; null is a valid expected value
+
+
+class ChallengeReply(Payload):
+    title: Text = ""
+    description: Text = ""
+    function_name: RequiredText
+    starter_code: RequiredText
+    tests: list[ChallengeTestCase] = Field(min_length=1)
+    hints: TextList = []
+    solution_explanation: Text = ""
+
+
+def parse_challenge(data: dict[str, Any]) -> ChallengeReply:
+    return _validate(ChallengeReply, data, "coding challenge")
+
+
+# ---------------------------------------------------------------- interview evaluation
+
+
+class TopicScore(Payload):
+    topic_id: str
+    score: Percent
+
+
+class QuestionIssue(Payload):
+    question: Text = ""
+    issue: Text = ""
+
+
+class IdealAnswer(Payload):
+    question: Text = ""
+    answer: Text = ""
+
+
+class EvaluationReply(Payload):
+    competencies: dict[str, Percent]
+    topic_scores: NullableList[TopicScore] = []
+    summary: Text = ""
+    strengths: TextList = []
+    weaknesses: TextList = []
+    incorrect_or_incomplete: NullableList[QuestionIssue] = []
+    ideal_answers: NullableList[IdealAnswer] = []
+    recommendations: TextList = []
+
+
+def parse_evaluation(
+    data: dict[str, Any], competencies: Collection[str], topic_ids: Collection[str]
+) -> EvaluationReply:
+    """The evaluator must score every competency, and every topic when there are several.
+
+    A missing score is an error rather than a silent 0, so the interview stays in
+    progress and the evaluation can be retried.
+    """
+    reply = _validate(EvaluationReply, data, "interview evaluation")
+    if missing := set(competencies) - reply.competencies.keys():
+        raise AIError(f"The AI evaluation is missing competency scores: {sorted(missing)}.")
+    reply.competencies = {key: reply.competencies[key] for key in competencies}
+
+    latest_per_topic = {s.topic_id: s for s in reply.topic_scores if s.topic_id in topic_ids}
+    reply.topic_scores = list(latest_per_topic.values())
+    if len(topic_ids) > 1 and (missing := set(topic_ids) - latest_per_topic.keys()):
+        raise AIError(f"The AI evaluation is missing scores for: {sorted(missing)}.")
+    return reply

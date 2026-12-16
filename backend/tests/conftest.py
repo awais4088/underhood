@@ -1,0 +1,262 @@
+"""Test setup: a temporary database, two small fake languages and a fake LLM.
+
+API tests use fake content so they don't depend on the real curriculum files;
+test_content.py checks the real ones.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
+
+from app.ai.client import AINotConfiguredError, get_llm
+from app.content.registry import get_registry
+from app.core.config import get_settings
+from app.core.db import get_db, init_db, make_engine
+from app.main import create_app
+
+LANGUAGE_YAML = """\
+id: {id}
+name: {name}
+track_name: {name} Engineering
+tagline: Test track.
+description: A fake language for tests.
+color: "#123456"
+editor:
+  mode: {id}
+  file_extension: .{id}
+  runner: {id}
+ai:
+  code_fence: {id}
+  expertise: An expert in {name}.
+  runtime_context: {name} runs on a test runtime.
+  conventions: [Be precise.]
+  never_confuse: [Do not mix languages.]
+"""
+
+CURRICULUM_YAML = """\
+modules:
+  - id: basics
+    title: Basics
+    category: foundations
+    description: The basics.
+    topics:
+      - id: first
+        title: First Topic
+        level: beginner
+        summary: The first thing.
+        subtopics: [a, b]
+      - id: second
+        title: Second Topic
+        level: intermediate
+        summary: The second thing.
+        subtopics: [c]
+  - id: deeper
+    title: Deeper
+    category: internals
+    description: Deeper things.
+    topics:
+      - id: third
+        title: Third Topic
+        level: advanced
+        summary: The third thing.
+        subtopics: [d]
+"""
+
+MC_COUNT, SHORT_COUNT = 7, 3
+
+
+class FakeLLM:
+    """Returns canned responses, chosen by what the prompt asks for."""
+
+    model = "fake"
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []  # kind of each call
+        self.short_answer_score = 1.0
+        self.competency_score = 85.0
+        self.configured = True
+        self.last_messages: list[dict] = []
+        self.overrides: dict[str, str] = {}  # call kind -> raw reply to return instead
+
+    def complete(self, messages, *, json_output=False, temperature=0.4):
+        if not self.configured:
+            raise AINotConfiguredError("No AI provider configured.")
+        self.last_messages = messages
+        reply = self._canned_reply(messages)
+        return self.overrides.get(self.calls[-1], reply)
+
+    def _canned_reply(self, messages) -> str:
+        system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+        last = messages[-1]["content"]
+
+        if "Write a detailed lesson" in last:
+            self.calls.append("lesson")
+            return "## Why it matters\n\nBecause."
+        if "Create a topic assessment" in last:
+            self.calls.append("assessment")
+            questions = [
+                {
+                    "type": "multiple_choice",
+                    "kind": "concept",
+                    "prompt": f"MC {i}?",
+                    "code": None,
+                    "options": ["right", "wrong", "wrong", "wrong"],
+                    "correct_index": 0,
+                    "explanation": "Because.",
+                }
+                for i in range(MC_COUNT)
+            ] + [
+                {
+                    "type": "short_answer",
+                    "kind": "scenario",
+                    "prompt": f"Explain {i}.",
+                    "code": None,
+                    "rubric": "Key points.",
+                    "explanation": "Model answer.",
+                }
+                for i in range(SHORT_COUNT)
+            ]
+            return "```json\n" + json.dumps({"questions": questions}) + "\n```"
+        if "Grade these short answers" in last:
+            self.calls.append("grading")
+            indices = [int(i) for i in re.findall(r'"index": (\d+)', last)]
+            return json.dumps(
+                {
+                    "grades": [
+                        {"index": i, "score": self.short_answer_score, "feedback": "ok"} for i in indices
+                    ]
+                }
+            )
+        if "Create one coding challenge" in last:
+            self.calls.append("challenge")
+            return json.dumps(
+                {
+                    "title": "Add",
+                    "description": "Add two numbers.",
+                    "function_name": "add",
+                    "starter_code": "def add(a, b):\n    pass",
+                    "tests": [
+                        {"args": [1, 2], "expected": 3},
+                        {"args": [0, 0], "expected": 0},
+                        {"args": [-1, 1], "expected": 0},
+                        {"args": [2, 2], "expected": 4},
+                    ],
+                    "hints": ["Use +."],
+                    "solution_explanation": "Return a + b.",
+                }
+            )
+        if "Evaluate this technical interview" in last:
+            self.calls.append("evaluation")
+            topic_ids = re.findall(r'"topic_id": "([^"]+)"', last)
+            return json.dumps(
+                {
+                    "competencies": {
+                        k: self.competency_score
+                        for k in [
+                            "technical_accuracy",
+                            "conceptual_understanding",
+                            "depth_of_explanation",
+                            "practical_application",
+                            "problem_solving",
+                            "internal_implementation",
+                            "tradeoffs",
+                        ]
+                    },
+                    # first concept strong, the rest weak, to test per-concept scores
+                    "topic_scores": [
+                        {"topic_id": t, "score": 90 if i == 0 else 50} for i, t in enumerate(topic_ids)
+                    ],
+                    "summary": "Solid.",
+                    "strengths": ["Clear"],
+                    "weaknesses": ["Depth"],
+                    "incorrect_or_incomplete": [{"question": "Q1", "issue": "Missed X"}],
+                    "ideal_answers": [{"question": "Q1", "answer": "X"}],
+                    "recommendations": ["Study X"],
+                }
+            )
+        if "conducting a realistic technical interview" in system:
+            self.calls.append("question")
+            n = sum(1 for m in messages if m["role"] == "assistant") + 1
+            return f"Question {n}?"
+        if "mentor" in system:
+            self.calls.append("mentor")
+            return "Mentor reply."
+        raise AssertionError(f"Unexpected prompt: {last[:200]}")
+
+
+@pytest.fixture
+def content_dir(tmp_path: Path) -> Path:
+    root = tmp_path / "languages"
+    for lang_id, name in [("alpha", "Alpha"), ("beta", "Beta")]:
+        d = root / lang_id
+        d.mkdir(parents=True)
+        (d / "language.yaml").write_text(LANGUAGE_YAML.format(id=lang_id, name=name))
+        (d / "curriculum.yaml").write_text(CURRICULUM_YAML)
+    return root
+
+
+@pytest.fixture
+def settings_env(monkeypatch, content_dir, tmp_path):
+    monkeypatch.setenv("CONTENT_DIR", str(content_dir))
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    get_settings.cache_clear()
+    get_registry.cache_clear()
+    yield
+    get_settings.cache_clear()
+    get_registry.cache_clear()
+
+
+@pytest.fixture
+def fake_llm() -> FakeLLM:
+    return FakeLLM()
+
+
+@pytest.fixture
+def session_factory(settings_env, tmp_path):
+    """Opens sessions on the test database, for tests that read or write rows directly."""
+    engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    init_db(bind=engine)
+    yield sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    engine.dispose()
+
+
+@pytest.fixture
+def client(session_factory, fake_llm):
+    def override_db():
+        db = session_factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_llm] = lambda: fake_llm
+    return TestClient(app)
+
+
+def start_interview(client, lang: str, topic_ids: list[str]) -> dict:
+    res = client.post(f"/api/languages/{lang}/interviews", json={"topic_ids": topic_ids})
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def answer_all_questions(client, interview: dict) -> dict:
+    while interview["status"] == "in_progress":
+        res = client.post(f"/api/interviews/{interview['id']}/answer", json={"content": "My answer."})
+        assert res.status_code == 200, res.text
+        interview = res.json()
+    return interview
+
+
+def pass_assessment(client, lang: str, topic: str) -> dict:
+    a = client.post(f"/api/languages/{lang}/topics/{topic}/assessments").json()
+    answers = [0 if q["type"] == "multiple_choice" else "A full answer." for q in a["questions"]]
+    res = client.post(f"/api/assessments/{a['id']}/submit", json={"answers": answers}).json()
+    assert res["passed"], res
+    return res

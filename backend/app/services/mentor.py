@@ -1,0 +1,29 @@
+from app.ai.client import LLMClient, Message
+from app.ai.payloads import require_text
+from app.ai.prompts import mentor_system_prompt
+from app.content.registry import LanguageTrack, TopicRef
+from app.core.limits import MENTOR_HISTORY_MESSAGES
+
+MENTOR_TEMPERATURE = 0.5
+
+
+def chat_with_mentor(
+    llm: LLMClient,
+    track: LanguageTrack,
+    ref: TopicRef | None,
+    compare: LanguageTrack | None,
+    history: list[Message],
+) -> str:
+    """The conversation lives on the client; each call sends the recent history, which
+    must end with the learner's message (the request schema checks that)."""
+    messages: list[Message] = [{"role": "system", "content": mentor_system_prompt(track, ref, compare)}]
+    messages += recent_history(history)
+    return require_text(llm.complete(messages, temperature=MENTOR_TEMPERATURE), "mentor reply")
+
+
+def recent_history(history: list[Message]) -> list[Message]:
+    """The latest messages, starting with a learner message (chat APIs expect the
+    conversation after the system prompt to start with the user)."""
+    recent = history[-MENTOR_HISTORY_MESSAGES:]
+    first_user = next((i for i, m in enumerate(recent) if m["role"] == "user"), len(recent))
+    return [{"role": m["role"], "content": m["content"]} for m in recent[first_user:]]

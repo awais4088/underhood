@@ -1,0 +1,2097 @@
+modules:
+  - id: history-and-evolution
+    title: History, Standardization and Evolution
+    category: foundations
+    description: Where JavaScript came from, who shapes it through TC39, how its editions evolved, and
+      how its original design constraints still explain its quirks.
+    topics:
+      - id: js-origins-netscape
+        title: Origins at Netscape and the Road to Standardization
+        level: beginner
+        summary: How Brendan Eich created Mocha/LiveScript/JavaScript in about ten days in May 1995 for
+          Netscape Navigator 2, and how the first browser war led to standardization as ECMAScript.
+        subtopics:
+          - Brendan Eich, Netscape Communications and the "scripting language for the web" mandate
+          - Naming history from Mocha to LiveScript to JavaScript and the Sun Microsystems marketing deal
+          - Influences from Scheme (first-class functions, closures), Self (prototypes) and Java (C-style
+            syntax)
+          - Microsoft JScript in Internet Explorer 3 and the first browser war
+          - Submission to Ecma International (1996), ECMA-262 (1997) and why it is called ECMAScript
+      - id: ajax-and-js-renaissance
+        title: From Ajax to Node.js - JavaScript Becomes a Platform
+        level: beginner
+        summary: The shift from a toy scripting language to an application platform driven by Ajax, jQuery,
+          V8 and Node.js.
+        subtopics:
+          - XMLHttpRequest, the term Ajax (2005), Gmail and Google Maps
+          - jQuery and Douglas Crockford (JSON, JSLint, "The Good Parts")
+          - V8 and Chrome (2008) triggering the JIT performance race
+          - Node.js (Ryan Dahl, 2009), npm and the server-side ecosystem
+          - Deno, Bun, Electron, React Native and WinterTC runtime interoperability
+      - id: js-design-philosophy
+        title: Design Philosophy and "Don't Break the Web"
+        level: intermediate
+        summary: Why JavaScript is dynamically typed, prototype-based, multi-paradigm and permanently
+          backward compatible, and how that shapes every language addition.
+        subtopics:
+          - Dynamic and weak typing as a forgiving-by-default design
+          - Prototype-based objects versus class-based languages
+          - Single-threaded, event-driven model for UI responsiveness
+          - The "don't break the web" rule (One JavaScript) and examples like typeof null and Array.prototype.flatten
+            renamed to flat
+          - Strict mode as an opt-in fix rather than a breaking change
+      - id: js-host-environments
+        title: Language versus Host Environment
+        level: beginner
+        summary: The distinction between the ECMAScript language and the APIs provided by hosts such as
+          browsers (Web APIs) and Node.js.
+        subtopics:
+          - What ECMA-262 defines versus what WHATWG/W3C and Node define
+          - Global object differences (window, self, global) and globalThis
+          - Why setTimeout, fetch and console are not part of the language spec
+          - Engines (V8, SpiderMonkey, JavaScriptCore) versus runtimes (Chrome, Node, Deno, Bun)
+      - id: tc39-process
+        title: TC39 and the Proposal Process
+        level: intermediate
+        summary: How Ecma TC39 evolves the language through a staged, consensus-driven proposal process
+          requiring multiple shipping implementations.
+        subtopics:
+          - TC39 membership, delegates, champions and consensus decision-making
+          - Proposal stages 0 to 4 including the newer Stage 2.7
+          - Test262 conformance suite and the requirement for two implementations
+          - How to read a proposal repository and track feature status
+      - id: es1-to-es5
+        title: Edition History from ES1 to ES2015
+        level: beginner
+        summary: What the early editions contained, why ES4 was abandoned, and how ES5 and ES2015 (ES6)
+          defined modern JavaScript.
+        subtopics:
+          - ES1-ES3 (1997-1999) and ES3 additions such as regular expressions and try/catch
+          - The abandoned ES4 effort and the Harmony compromise (2008)
+          - ES5 (2009) strict mode, JSON, property descriptors, Object.create, array extras and bind
+          - ES2015 syntax (let/const, arrows, classes, destructuring, template literals, modules)
+          - ES2015 built-ins (Promise, Symbol, Map/Set, WeakMap, Proxy, Reflect, iterators, generators)
+      - id: yearly-releases
+        title: The Yearly Release Train from ES2016 Onward
+        level: intermediate
+        summary: The annual edition model and the headline features of each release, plus how to verify
+          engine support and polyfill or transpile.
+        subtopics:
+          - ES2016-ES2017 exponent operator, includes, async/await, Object.entries, SharedArrayBuffer
+            and Atomics
+          - ES2018-ES2019 object rest/spread, async iteration, Promise.finally, regex named groups, flat/flatMap,
+            Object.fromEntries
+          - ES2020-ES2021 BigInt, optional chaining, nullish coalescing, Promise.allSettled/any, logical
+            assignment, WeakRef
+          - ES2022-ES2023 class fields and private methods, top-level await, at(), Object.hasOwn, Error
+            cause, change-array-by-copy
+          - ES2024-ES2025 Object.groupBy, Promise.withResolvers, Iterator helpers, Set methods, import
+            attributes, RegExp.escape
+          - Checking compatibility with MDN, caniuse and compat-table; core-js polyfills
+  - id: language-fundamentals
+    title: Language Fundamentals
+    category: language-core
+    description: Core syntax, declarations, operators, control flow, strings, arrays and error handling
+      every JavaScript engineer must know precisely.
+    topics:
+      - id: syntax-statements-asi
+        title: Syntax, Statements and Automatic Semicolon Insertion
+        level: beginner
+        summary: Expressions versus statements, the rules of ASI and the classic bugs it causes.
+        subtopics:
+          - Expressions, statements and expression statements
+          - ASI rules and restricted productions (return, throw, postfix ++)
+          - Hazards when lines start with ( [ or template literals
+          - Comments, identifiers, reserved words and Unicode escapes
+      - id: variable-declarations
+        title: var, let and const
+        level: beginner
+        summary: Differences in scope, hoisting, redeclaration and mutability between the three declaration
+          keywords.
+        subtopics:
+          - Function scope of var versus block scope of let and const
+          - const prevents rebinding but not mutation; Object.freeze for shallow immutability
+          - Redeclaration rules and global object properties created by var
+          - Per-iteration bindings of let in for loops
+      - id: operators-and-expressions
+        title: Operators and Expressions
+        level: beginner
+        summary: Arithmetic, comparison, logical, bitwise and newer operators including precedence and
+          short-circuit semantics.
+        subtopics:
+          - Logical operators returning operands (|| and && short-circuiting)
+          - Nullish coalescing (??) versus || and mixing restrictions
+          - Optional chaining (?.) on properties, calls and computed access
+          - Comma, void, delete, in and instanceof operators
+          - Operator precedence, associativity and the exponent operator
+      - id: control-flow
+        title: Control Flow and Iteration Statements
+        level: beginner
+        summary: Conditionals, switch semantics, and the differences between for, for...in, for...of and
+          array iteration methods.
+        subtopics:
+          - switch using strict equality and fall-through behavior
+          - for...in enumerating enumerable string keys including inherited ones
+          - for...of using the iteration protocol
+          - Labeled statements with break and continue
+          - Choosing loops versus forEach/map/reduce and early exit trade-offs
+      - id: strings-and-template-literals
+        title: Strings, Unicode and Template Literals
+        level: beginner
+        summary: String immutability, UTF-16 code units versus code points, and template and tagged template
+          literals.
+        subtopics:
+          - UTF-16 encoding, surrogate pairs, length pitfalls and String.prototype.codePointAt
+          - Common methods (slice vs substring, padStart, trim, split, replaceAll, localeCompare)
+          - Template literals and tagged templates with strings.raw
+          - Normalization (normalize) and Intl.Segmenter for grapheme clusters
+      - id: arrays-and-array-methods
+        title: Arrays and Array Methods
+        level: beginner
+        summary: Arrays as exotic objects, mutating versus non-mutating methods, and sparse array behavior.
+        subtopics:
+          - Array length semantics, holes and sparse arrays
+          - Mutating methods (push, splice, sort, reverse) versus copying methods (toSorted, toSpliced,
+            with)
+          - map, filter, reduce, some, every, find, findLast, flatMap
+          - Default sort comparing strings and writing correct comparators
+          - Array.from, Array.of, spread and array-likes
+      - id: error-handling
+        title: Errors and Exception Handling
+        level: beginner
+        summary: The Error hierarchy, try/catch/finally semantics and creating meaningful custom errors.
+        subtopics:
+          - Built-in error types (TypeError, RangeError, SyntaxError, ReferenceError, AggregateError)
+          - try/catch/finally control flow including return overriding in finally
+          - Custom Error subclasses, error.cause and stack traces
+          - Throwing non-Error values and why it is an anti-pattern
+  - id: types-and-coercion
+    title: Type System, Coercion and Equality
+    category: language-core
+    description: JavaScript's eight types, how values convert between them, and how equality and typeof
+      really work.
+    topics:
+      - id: primitive-and-object-types
+        title: Primitives versus Objects
+        level: beginner
+        summary: The seven primitive types plus Object, value versus reference semantics, and primitive
+          wrapper objects.
+        subtopics:
+          - undefined, null, boolean, number, bigint, string, symbol and object
+          - Immutability of primitives and pass-by-sharing for objects
+          - Autoboxing with String, Number and Boolean wrappers
+          - Why new Boolean(false) is truthy
+      - id: typeof-and-type-checking
+        title: typeof Quirks and Reliable Type Checking
+        level: beginner
+        summary: What typeof returns for each type, its historical bugs and better type-checking techniques.
+        subtopics:
+          - typeof null === "object" and its origin in type tags
+          - typeof for functions, undeclared variables and TDZ bindings
+          - Array.isArray, instanceof pitfalls across realms and Object.prototype.toString
+          - Symbol.toStringTag and custom type checks
+      - id: numbers-and-bigint
+        title: Numbers, IEEE 754 and BigInt
+        level: intermediate
+        summary: Double-precision floating point behavior, special values and arbitrary-precision BigInt.
+        subtopics:
+          - Why 0.1 + 0.2 !== 0.3 and Number.EPSILON comparisons
+          - NaN, Infinity, -0 and Object.is
+          - Number.MAX_SAFE_INTEGER, Number.isSafeInteger and precision loss
+          - parseInt radix, parseFloat, Number() and unary plus differences
+          - BigInt arithmetic, mixing restrictions and JSON serialization
+      - id: type-coercion
+        title: Implicit and Explicit Type Coercion
+        level: intermediate
+        summary: The abstract operations ToPrimitive, ToNumber, ToString and ToBoolean and how operators
+          trigger them.
+        subtopics:
+          - Truthy and falsy values (including document.all and 0n)
+          - ToPrimitive with valueOf, toString and Symbol.toPrimitive hints
+          - The + operator string concatenation versus numeric addition
+          - Classic puzzles such as [] + {}, [] == ![] and "5" - 2
+      - id: equality-algorithms
+        title: Equality Algorithms
+        level: intermediate
+        summary: Loose equality, strict equality, SameValue and SameValueZero and where each is used.
+        subtopics:
+          - Abstract (==) equality algorithm steps and null == undefined
+          - Strict (===) equality and NaN
+          - Object.is (SameValue) and -0 handling
+          - SameValueZero in includes, Map and Set
+          - Reference equality for objects and deep equality strategies
+      - id: symbols-and-well-known-symbols
+        title: Symbols and Well-Known Symbols
+        level: intermediate
+        summary: Symbols as unique property keys and well-known symbols as hooks into language behavior.
+        subtopics:
+          - Symbol(), description and the global registry with Symbol.for
+          - Symbol-keyed properties and their exclusion from for...in and JSON.stringify
+          - Symbol.iterator, Symbol.asyncIterator, Symbol.toPrimitive, Symbol.hasInstance
+          - Using symbols to avoid property name collisions
+      - id: reading-the-spec
+        title: Reading the ECMA-262 Specification
+        level: advanced
+        summary: Understanding spec notation so the learner can explain behavior precisely using abstract
+          operations and internal slots.
+        subtopics:
+          - Abstract operations such as ToPrimitive, ToNumber, OrdinaryGetPrototypeOf
+          - Internal slots and internal methods ([[Prototype]], [[Get]], [[Call]])
+          - Completion records and the ? and ! shorthand
+          - Spec types (Reference Record, Environment Record, Property Descriptor) versus language types
+  - id: scope-closures-functions
+    title: Functions, Scope and Closures
+    category: language-core
+    description: Functions as first-class objects and how the engine resolves identifiers through execution
+      contexts and lexical environments, and how closures capture state.
+    topics:
+      - id: function-forms
+        title: Function Declarations, Expressions and Arrow Functions
+        level: beginner
+        summary: The different ways to create functions and their behavioral differences.
+        subtopics:
+          - Declarations, named and anonymous function expressions and the name property
+          - Arrow functions lacking own this, arguments, super and new.target
+          - Methods shorthand and the [[HomeObject]] for super
+          - Functions as first-class objects with properties like length
+          - Recursion, stack depth limits and proper tail calls (only Safari implements them)
+      - id: parameters-and-arguments
+        title: Parameters, Defaults, Rest and the arguments Object
+        level: beginner
+        summary: How arguments map to parameters, default parameter evaluation and rest versus arguments.
+        subtopics:
+          - Default parameters evaluated at call time with their own scope
+          - Rest parameters versus the array-like arguments object
+          - Mapped arguments in sloppy mode versus unmapped in strict mode
+          - Destructured parameters and options objects
+      - id: execution-contexts
+        title: Execution Contexts and the Call Stack
+        level: intermediate
+        summary: Global, function and eval execution contexts, their creation and execution phases, and
+          the call stack.
+        subtopics:
+          - Creation phase versus execution phase
+          - Components of an execution context (LexicalEnvironment, VariableEnvironment, this binding,
+            realm)
+          - The call stack, stack frames and "Maximum call stack size exceeded"
+          - Realms and why iframes have separate built-ins
+      - id: lexical-environments
+        title: Lexical Environments and Scope Chains
+        level: intermediate
+        summary: Environment Records and outer references that implement lexical scoping and identifier
+          resolution.
+        subtopics:
+          - Declarative, object, function, global and module Environment Records
+          - Lexical (static) scoping versus dynamic scoping
+          - Block scope, function scope and module scope
+          - Shadowing and identifier resolution through the outer chain
+          - with and sloppy-mode eval as scope-breaking features
+      - id: hoisting-and-tdz
+        title: Hoisting and the Temporal Dead Zone
+        level: beginner
+        summary: How declarations are instantiated before code runs and why let, const and class are uninitialized
+          until evaluated.
+        subtopics:
+          - Function declaration hoisting versus function expressions
+          - var hoisting initialized to undefined
+          - TDZ for let, const and class and the ReferenceError it produces
+          - typeof inside the TDZ and default parameter TDZ cases
+      - id: closures
+        title: Closures
+        level: intermediate
+        summary: Functions retaining access to their defining lexical environment and the practical patterns
+          this enables.
+        subtopics:
+          - Closure definition in terms of the [[Environment]] internal slot
+          - The classic var-in-a-loop setTimeout bug and fixes (let, IIFE)
+          - Data privacy, IIFEs and the module pattern before native modules
+          - Function factories, memoization and once() implemented with closures
+          - Closures retaining memory and accidental leaks
+      - id: strict-mode
+        title: Strict Mode
+        level: beginner
+        summary: What "use strict" changes and where strict mode is implicit.
+        subtopics:
+          - Errors for implicit globals and assignments to read-only properties
+          - this undefined in plain function calls
+          - Restrictions on with, arguments aliasing, octal literals and duplicate parameters
+          - Implicit strict mode in classes and ES modules
+  - id: objects-prototypes-oop
+    title: Objects, Prototypes, this and Classes
+    category: language-core
+    description: The object model, this binding, prototype chains, class syntax as sugar over prototypes,
+      and object-oriented design in JavaScript.
+    topics:
+      - id: object-fundamentals
+        title: Objects, Properties and Descriptors
+        level: beginner
+        summary: Property keys, data versus accessor properties, descriptors and object integrity levels.
+        subtopics:
+          - Object literals, computed keys, shorthand and spread
+          - Property descriptors (writable, enumerable, configurable) and Object.defineProperty
+          - Getters and setters
+          - Object.preventExtensions, Object.seal and Object.freeze
+          - Property enumeration order and Object.keys/entries/getOwnPropertyNames/Reflect.ownKeys
+      - id: this-binding-rules
+        title: The Four Rules of this Binding
+        level: intermediate
+        summary: Default, implicit, explicit and new binding, their precedence, and lexical this for arrows.
+        subtopics:
+          - Default binding (undefined in strict mode, globalThis in sloppy)
+          - Implicit binding and losing this when extracting methods or passing callbacks
+          - Explicit binding with call, apply and bind and hard binding
+          - new binding and precedence order
+          - Arrow functions capturing this lexically and class field arrow methods
+      - id: call-apply-bind
+        title: call, apply and bind in Depth
+        level: intermediate
+        summary: Using and implementing call, apply and bind, including partial application and bound
+          function behavior with new.
+        subtopics:
+          - Differences in argument passing between call and apply
+          - Bound function exotic objects and immutability of bound this
+          - Partial application with bind
+          - Polyfilling Function.prototype.bind including new support
+      - id: prototype-chain
+        title: The Prototype Chain
+        level: intermediate
+        summary: How [[Prototype]] links enable property lookup and delegation.
+        subtopics:
+          - '[[Prototype]] versus the prototype property of functions'
+          - Property lookup and shadowing along the chain
+          - Object.create, Object.getPrototypeOf, Object.setPrototypeOf and __proto__
+          - Object.create(null) dictionaries
+          - Performance cost of mutating prototypes
+      - id: constructor-functions-and-new
+        title: Constructor Functions and the new Operator
+        level: intermediate
+        summary: What new does step by step and how pre-ES2015 inheritance was built.
+        subtopics:
+          - The four steps of new and returning objects from constructors
+          - Prototype-based inheritance with Parent.call(this) and Object.create
+          - The constructor property and instanceof via Symbol.hasInstance
+          - Implementing a custom new function
+      - id: es-classes
+        title: ES Classes in Depth
+        level: intermediate
+        summary: Class syntax, inheritance with extends and super, and how classes differ from constructor
+          functions.
+        subtopics:
+          - Class declarations, TDZ and strict mode by default
+          - extends, super() calls and derived constructor this initialization
+          - Static methods, static blocks and inheritance of statics
+          - Public and private fields (#), private methods and the in check for brands
+          - Subclassing built-ins like Array and Error
+  - id: oop-principles
+    title: OOP Principles and Design
+    category: oop
+    description: Applying the core object-oriented principles in JavaScript - encapsulation, abstraction,
+      inheritance, polymorphism, composition, interfaces and SOLID - using classes, closures, modules
+      and duck typing rather than Java-style ceremony.
+    prerequisites:
+      - objects-prototypes-oop
+    topics:
+      - id: oop-encapsulation-abstraction
+        title: Encapsulation and Abstraction
+        level: beginner
+        summary: 'How JavaScript hides internal state and exposes a minimal public API, comparing #private
+          fields, closures, WeakMaps and module scope, and how abstraction differs from encapsulation.'
+        subtopics:
+          - Encapsulation versus abstraction - hiding state versus hiding complexity behind a small API
+          - 'Hard privacy with #private fields and methods (ES2022) and the #x in obj brand check'
+          - Closure-based privacy with factory functions and the module pattern, and its per-instance
+            memory cost
+          - WeakMap-keyed private state and non-exported module bindings as encapsulation boundaries
+          - Getters/setters for invariants, Object.freeze/Object.seal and defensive copies of returned
+            arrays and objects
+      - id: oop-inheritance-polymorphism
+        title: Inheritance, Polymorphism and Duck Typing
+        level: intermediate
+        summary: Using class inheritance and polymorphism in JavaScript, where any object with the right
+          methods works - duck typing - and method overriding replaces overloading.
+        subtopics:
+          - Single inheritance with extends, overriding methods and calling super.method()
+          - Subtype polymorphism versus duck typing - 'if it has a quack() method it is a duck'
+          - Protocol-based polymorphism via Symbol.iterator, Symbol.toPrimitive, toString and toJSON
+          - No method overloading - the last definition wins, so dispatch on argument count or type manually
+            (or with TypeScript overload signatures)
+          - When inheritance is appropriate (true is-a, shared invariants) and the fragile base class
+            problem
+      - id: oop-composition-over-inheritance
+        title: Composition over Inheritance
+        level: intermediate
+        summary: Building behavior by combining small objects and functions instead of deep class hierarchies,
+          and the JavaScript-specific tools for doing so.
+        subtopics:
+          - Has-a versus is-a and why deep hierarchies become rigid
+          - Object composition with delegation to injected collaborators
+          - Factory functions combining behaviors with Object.assign and spread
+          - Mixins via class-expression factories (const Serializable = Base => class extends Base {})
+            and their pitfalls
+          - Refactoring an inheritance hierarchy into composition - a worked example
+      - id: oop-interfaces-contracts
+        title: Interfaces, Protocols and Abstract Classes
+        level: intermediate
+        summary: Designing to interfaces in a language without an interface keyword - implicit contracts,
+          abstract base classes emulated at runtime, and TypeScript interfaces.
+        subtopics:
+          - JavaScript has no interfaces - contracts are implicit and documented (JSDoc @interface/@implements)
+          - Emulating abstract classes with new.target checks and methods that throw 'not implemented'
+          - TypeScript interface, implements and abstract class - structural typing erased at compile
+            time
+          - Runtime contract checks (typeof obj.method === 'function') versus trusting duck typing
+          - Programming to an interface - depending on the contract, not the concrete class
+      - id: oop-solid-srp-ocp
+        title: SOLID - Single Responsibility and Open/Closed
+        level: intermediate
+        summary: Applying the Single Responsibility and Open/Closed principles to JavaScript modules,
+          classes and functions.
+        subtopics:
+          - Single Responsibility - one reason to change, applied to classes, modules and React components
+          - Spotting SRP violations - classes mixing validation, persistence, formatting and HTTP concerns
+          - Open/Closed - extending behavior without editing existing code
+          - Replacing switch statements with strategy objects, lookup maps and plugin registries
+          - Over-applying SOLID - premature abstraction and YAGNI
+      - id: oop-solid-lsp-isp-dip
+        title: SOLID - Liskov Substitution, Interface Segregation and Dependency Inversion
+        level: advanced
+        summary: Applying LSP, ISP and DIP in JavaScript, where interfaces are implicit and substitution
+          failures appear at runtime.
+        subtopics:
+          - Liskov Substitution - subtypes must honor preconditions, postconditions and invariants (Rectangle/Square)
+          - LSP violations in JS - overrides that throw, return different types or ignore arguments
+          - Interface Segregation - small role-specific contracts instead of fat objects (TypeScript interfaces)
+          - Dependency Inversion - high-level modules depend on abstractions, with concrete adapters injected
+          - Recognizing which SOLID principle a code-review smell violates
+      - id: oop-coupling-cohesion-di
+        title: Coupling, Cohesion and Dependency Injection
+        level: intermediate
+        summary: Measuring design quality by coupling and cohesion, and decoupling JavaScript code with
+          dependency injection, with or without a container.
+        subtopics:
+          - High cohesion and low coupling, the Law of Demeter and tell-don't-ask
+          - Constructor and parameter injection with plain classes and factory functions
+          - DI containers in the ecosystem - NestJS providers, InversifyJS and Awilix
+          - Testing with injected fakes versus module mocking (jest.mock/vi.mock)
+          - Circular dependencies between modules (ESM TDZ errors, CommonJS partial exports) as a coupling
+            smell
+  - id: oop-design-patterns
+    title: Design Patterns
+    category: oop
+    description: Classic Gang of Four creational, structural and behavioral patterns translated into idiomatic
+      JavaScript - often as functions, closures, modules, Proxy and EventEmitter rather than class hierarchies
+      - plus anti-patterns and low-level design interviews.
+    prerequisites:
+      - oop-principles
+    topics:
+      - id: pattern-creational
+        title: Creational Patterns - Factory, Builder and Singleton
+        level: intermediate
+        summary: Creating objects in JavaScript with factories, builders and singletons, and recognizing
+          when the language already provides a simpler alternative.
+        subtopics:
+          - Factory functions and static factory methods versus calling new directly
+          - Factory registries mapping type strings to constructors
+          - Builder with fluent method chaining (returning this) versus an options object with defaults
+          - Singletons via ES module caching (one evaluation per module graph) and pitfalls with duplicated
+            packages
+          - Why singletons hurt testability and how injection replaces them
+      - id: pattern-structural
+        title: Structural Patterns - Adapter, Decorator, Facade and Proxy
+        level: intermediate
+        summary: Wrapping and combining objects in JavaScript, including the difference between the decorator
+          pattern and TC39/TypeScript decorators and the built-in Proxy object.
+        subtopics:
+          - Adapter - wrapping a third-party or callback API to match an expected interface (util.promisify
+            as an adapter)
+          - Decorator pattern - wrapping an object with the same interface to add behavior, and higher-order
+            functions as decorators
+          - Decorator pattern versus language decorators (TC39 standard decorators, TypeScript experimentalDecorators)
+          - Facade - one simple API over a complex subsystem (e.g. a payments or storage service)
+          - Proxy pattern and the Proxy object with Reflect - validation, lazy loading, access control
+            and Vue reactivity
+          - Composite - treating trees uniformly (DOM nodes, UI component trees)
+      - id: pattern-observer-pubsub
+        title: Behavioral Patterns - Observer and Publish/Subscribe
+        level: intermediate
+        summary: Decoupling producers from consumers in JavaScript with observers, EventEmitter, EventTarget
+          and publish/subscribe buses.
+        subtopics:
+          - Observer (direct subscription) versus publish/subscribe (mediated through a broker or channel)
+          - Node's EventEmitter - on, once, off, synchronous emit order and the special 'error' event
+          - EventTarget and CustomEvent in browsers and Node
+          - Listener leaks, removing listeners and the MaxListenersExceededWarning
+          - Reactive streams overview - RxJS Observables versus EventEmitter
+      - id: pattern-strategy-command-template
+        title: Behavioral Patterns - Strategy, Command and Template Method
+        level: intermediate
+        summary: Encapsulating interchangeable algorithms and actions in JavaScript, where functions are
+          often enough.
+        subtopics:
+          - Strategy as plain functions in a lookup object versus strategy classes
+          - Command objects with execute/undo for undo/redo stacks, queues and macro recording
+          - Template method - a base class fixing the algorithm skeleton with overridable hook methods
+          - Template method versus passing callbacks (inversion via higher-order functions)
+          - Choosing between strategy and template method - composition versus inheritance
+      - id: pattern-state-iterator
+        title: Behavioral Patterns - State and Iterator
+        level: intermediate
+        summary: Modeling state machines and custom traversal in JavaScript with state objects, transition
+          tables, iterators and generators.
+        subtopics:
+          - State pattern - delegating behavior to the current state object instead of conditionals
+          - Finite state machines with transition tables and frozen state constants (XState overview)
+          - Iterator pattern via the iteration protocol - Symbol.iterator and next()
+          - Generator functions as concise iterators, including lazy and infinite sequences
+          - Iterating composite structures (tree traversal iterators)
+      - id: oop-anti-patterns
+        title: Anti-Patterns and Code Smells
+        level: intermediate
+        summary: Recognizing common object-oriented anti-patterns and JavaScript-specific smells, and
+          refactoring away from them.
+        subtopics:
+          - God objects, deep inheritance trees and anemic domain models
+          - Singleton abuse and hidden global state
+          - Speculative generality and pattern overuse
+          - Monkey patching built-in prototypes (the SmooshGate lesson)
+          - Code smells - long parameter lists, feature envy, shotgun surgery - and their refactorings
+      - id: oop-low-level-design
+        title: Low-Level Design Interview Problems
+        level: advanced
+        summary: Approaching object-oriented low-level design interviews in JavaScript - from requirements
+          to classes, relationships and patterns - with classic problems.
+        subtopics:
+          - A repeatable approach - clarify requirements, identify entities, define relationships and
+            responsibilities, then refine
+          - Expressing designs in JavaScript - classes, modules, frozen enums and TypeScript interfaces
+          - Parking lot - spot types, allocation strategy and fee calculation
+          - Library management system - books, copies, members, loans and reservations
+          - Elevator and vending machine - state pattern and request scheduling
+          - Discussing extensibility, testability and concurrency (async races) in the design
+  - id: functional-programming
+    title: Functional Programming in JavaScript
+    category: advanced
+    description: Applying functional programming principles idiomatically in JavaScript, from purity to
+      composition and immutable data.
+    topics:
+      - id: fp-principles
+        title: Pure Functions, Higher-Order Functions and Side Effects
+        level: beginner
+        summary: The core ideas of FP and why they improve testability and reasoning.
+        subtopics:
+          - Pure functions and referential transparency
+          - Identifying and isolating side effects
+          - Higher-order functions and synchronous versus asynchronous callbacks
+          - Implementing map, filter and reduce from scratch
+          - Declarative versus imperative code
+      - id: immutability
+        title: Immutability and Persistent Data
+        level: intermediate
+        summary: Techniques for avoiding mutation and their performance trade-offs.
+        subtopics:
+          - Spread-based shallow copies and nested update patterns
+          - Object.freeze and deep freeze limitations
+          - structuredClone versus JSON.stringify/parse round-tripping (dropped values, Dates, cycles,
+            BigInt)
+          - Immer structural sharing and copy-on-write
+          - Change-array-by-copy methods (toSorted, toReversed, with)
+      - id: currying-and-partial-application
+        title: Currying and Partial Application
+        level: intermediate
+        summary: Transforming functions by arity and implementing a generic curry.
+        subtopics:
+          - Currying versus partial application
+          - Implementing curry using fn.length and closures
+          - Placeholder-based partial application
+          - Point-free style and its readability trade-offs
+      - id: composition-and-pipelines
+        title: Function Composition and Pipelines
+        level: intermediate
+        summary: Building programs from small functions with compose and pipe.
+        subtopics:
+          - Implementing compose and pipe with reduce
+          - Async pipelines with promises
+          - The pipeline operator proposal status
+          - Method chaining versus composition
+      - id: reduce-and-data-transformations
+        title: Declarative Data Transformation
+        level: intermediate
+        summary: Using map/filter/reduce, Object.groupBy and iterator helpers to transform collections.
+        subtopics:
+          - reduce for aggregation, indexing and flattening
+          - Object.groupBy and Map.groupBy
+          - Avoiding O(n^2) patterns like spread in reduce accumulators
+          - Lazy evaluation with generators and Iterator helpers
+      - id: functional-error-handling
+        title: Functional Patterns for Errors and Absence
+        level: advanced
+        summary: Representing failure and optionality as values with Maybe/Either-style patterns.
+        subtopics:
+          - Result/Either objects instead of throwing
+          - Optional chaining and nullish coalescing as lightweight Maybe
+          - Functors and monads explained practically (Array, Promise)
+          - Libraries such as fp-ts, Ramda and lodash/fp
+  - id: engine-internals
+    title: JavaScript Engines and V8 Internals
+    category: internals
+    description: How engines parse, interpret and JIT-compile JavaScript, with a focus on V8's pipeline
+      and optimizations.
+    topics:
+      - id: engine-pipeline-overview
+        title: From Source Code to Execution
+        level: intermediate
+        summary: The pipeline from source to AST to bytecode to optimized machine code in modern engines.
+        subtopics:
+          - Scanner, parser and the AST; lazy parsing and preparsing
+          - Bytecode generation and interpretation
+          - Tiered compilation and profiling feedback
+          - Comparison of V8, SpiderMonkey and JavaScriptCore tiers
+      - id: v8-ignition-sparkplug-maglev-turbofan
+        title: V8 Tiers - Ignition, Sparkplug, Maglev and TurboFan
+        level: advanced
+        summary: The roles of V8's interpreter, baseline compiler, mid-tier and optimizing compilers.
+        subtopics:
+          - Ignition register-based bytecode interpreter and feedback vectors
+          - Sparkplug non-optimizing baseline compiler
+          - Maglev mid-tier optimizing compiler (SSA based)
+          - TurboFan speculative optimization and sea-of-nodes (and the Turboshaft transition)
+          - On-stack replacement (OSR)
+      - id: hidden-classes-shapes
+        title: Hidden Classes (Shapes / Maps)
+        level: advanced
+        summary: How engines give dynamic objects a static layout and what code patterns keep shapes stable.
+        subtopics:
+          - Hidden classes, transitions and transition trees
+          - In-object versus out-of-object properties
+          - Effects of property order, delete and dynamic additions
+          - Dictionary mode objects
+          - Elements kinds for arrays (PACKED_SMI, HOLEY_DOUBLE, etc.)
+      - id: inline-caches
+        title: Inline Caches and Polymorphism
+        level: advanced
+        summary: How inline caches speed up property access and how monomorphic, polymorphic and megamorphic
+          sites differ.
+        subtopics:
+          - Monomorphic, polymorphic and megamorphic inline caches
+          - Feedback vectors driving speculative optimization
+          - Writing shape-consistent functions
+          - Smis versus heap numbers and boxing
+      - id: deoptimization
+        title: Speculative Optimization and Deoptimization
+        level: advanced
+        summary: Why optimized code bails out and how to diagnose deopts.
+        subtopics:
+          - Type guards and assumptions in optimized code
+          - Common deopt triggers (type changes, out-of-bounds access, arguments misuse)
+          - Eager versus lazy deoptimization
+          - Using --trace-opt, --trace-deopt and %OptimizeFunctionOnNextCall
+      - id: microbenchmarks-and-engine-myths
+        title: Engine Performance Myths and Microbenchmarking
+        level: advanced
+        summary: Measuring performance correctly and separating outdated folklore from current engine
+          behavior.
+        subtopics:
+          - Pitfalls of microbenchmarks (dead code elimination, warm-up, JIT effects)
+          - Benchmarking tools (Benchmark.js, mitata, performance.now)
+          - Outdated advice (try/catch deopts, for vs forEach) re-evaluated
+          - Optimizing for readability first and profiling before tuning
+  - id: memory-management
+    title: Memory Management and Garbage Collection
+    category: internals
+    description: How JavaScript allocates and reclaims memory, how V8's garbage collector works, and how
+      to find and fix leaks.
+    topics:
+      - id: memory-model-basics
+        title: Stack, Heap and Reachability
+        level: intermediate
+        summary: Where values live, how reachability from GC roots determines liveness, and the memory
+          lifecycle.
+        subtopics:
+          - Stack frames versus heap allocation
+          - GC roots (globals, stack, handles) and reachability
+          - Why reference counting fails on cycles
+          - Memory lifecycle of allocate, use and release
+      - id: v8-garbage-collection
+        title: V8 Generational Garbage Collection (Orinoco)
+        level: advanced
+        summary: The generational hypothesis and how V8's young and old generation collectors work.
+        subtopics:
+          - Young generation semi-space Scavenger (Cheney's algorithm) and promotion
+          - Old generation mark-sweep and mark-compact
+          - Tri-color marking and write barriers
+          - Incremental, concurrent and parallel GC to reduce pause times
+          - Heap limits and --max-old-space-size
+      - id: memory-leaks
+        title: Common Memory Leak Patterns
+        level: intermediate
+        summary: Recognizing the code patterns that keep memory reachable unintentionally.
+        subtopics:
+          - Accidental globals and forgotten timers or intervals
+          - Event listeners and subscriptions not removed
+          - Closures capturing large scopes
+          - Detached DOM nodes
+          - Unbounded caches and Maps keyed by objects
+      - id: weak-references
+        title: WeakMap, WeakSet, WeakRef and FinalizationRegistry
+        level: advanced
+        summary: Weakly held references and cleanup callbacks, and when they are appropriate.
+        subtopics:
+          - WeakMap and WeakSet semantics and non-enumerability
+          - Private data and metadata caches with WeakMap
+          - WeakRef deref and non-deterministic collection
+          - FinalizationRegistry callbacks and why not to rely on them
+          - Symbols as WeakMap keys (ES2023)
+      - id: memory-profiling
+        title: Profiling and Debugging Memory
+        level: advanced
+        summary: Using heap snapshots and allocation tools to locate leaks in browsers and Node.
+        subtopics:
+          - Chrome DevTools heap snapshots, comparison view and retainers
+          - Allocation timeline and allocation sampling
+          - Node.js --inspect, heapdump and process.memoryUsage
+          - Shallow versus retained size and dominators
+      - id: binary-data-and-buffers
+        title: ArrayBuffer, Typed Arrays and Shared Memory
+        level: advanced
+        summary: Working with raw binary memory and sharing it across threads.
+        subtopics:
+          - ArrayBuffer, TypedArray views and DataView endianness
+          - Resizable and transferable ArrayBuffers
+          - SharedArrayBuffer, Atomics and cross-origin isolation requirements
+          - Using typed arrays for performance-critical code
+  - id: async-foundations
+    title: Asynchronous JavaScript - Callbacks, Promises and async/await
+    category: async-concurrency
+    description: The evolution of asynchronous patterns in JavaScript and how to write correct, robust
+      async code.
+    topics:
+      - id: callbacks-and-callback-hell
+        title: Callbacks and Their Limits
+        level: beginner
+        summary: Asynchronous callbacks, Node-style error-first callbacks and the problems that led to
+          promises.
+        subtopics:
+          - Error-first callback convention
+          - Callback hell and inversion of control
+          - Zalgo problem (mixing sync and async callbacks)
+          - util.promisify and converting callback APIs
+      - id: promises-fundamentals
+        title: Promises Fundamentals
+        level: beginner
+        summary: Promise states, chaining and error propagation as defined by the Promises/A+ and ECMAScript
+          specs.
+        subtopics:
+          - Pending, fulfilled and rejected states and settled immutability
+          - then chaining, returned values and thenable assimilation
+          - catch, finally and error propagation through chains
+          - The Promise constructor executor and resolve vs reject
+          - Unhandled rejections in browsers and Node
+      - id: promise-combinators
+        title: Promise Combinators and Utilities
+        level: intermediate
+        summary: Coordinating multiple promises with all, allSettled, race and any, plus newer helpers.
+        subtopics:
+          - Promise.all fail-fast semantics
+          - Promise.allSettled for independent tasks
+          - Promise.race for timeouts and Promise.any with AggregateError
+          - Promise.withResolvers and Promise.try
+      - id: async-await
+        title: async/await in Depth
+        level: intermediate
+        summary: How async functions desugar to promises and generators, and common mistakes.
+        subtopics:
+          - async functions always return promises
+          - await semantics and the microtask ticks it costs
+          - Error handling with try/catch and returning await
+          - Sequential versus parallel awaits and await in loops
+          - Top-level await in modules
+      - id: cancellation-and-timeouts
+        title: Cancellation, Timeouts and Concurrency Control
+        level: intermediate
+        summary: Using AbortController to cancel work and implementing robust timeouts, retries and bounded
+          concurrency.
+        subtopics:
+          - AbortController, AbortSignal and abort reasons
+          - AbortSignal.timeout and AbortSignal.any
+          - Retry with exponential backoff and jitter
+          - Bounded concurrency pools (p-limit style) and batching
+          - Request deduplication and backpressure concepts
+      - id: async-iteration-and-generators
+        title: Generators and Async Iteration
+        level: intermediate
+        summary: Generator functions, async generators and for await...of for streaming data.
+        subtopics:
+          - Generator objects, yield and two-way communication with next
+          - Coroutine-based async (co) as precursor to async/await
+          - Async generators and for await...of
+          - Paginated APIs and streams as async iterables
+  - id: event-loop-concurrency
+    title: The Event Loop and Concurrency Model
+    category: async-concurrency
+    description: How the single-threaded event loop schedules tasks and microtasks, and how true parallelism
+      is achieved.
+    topics:
+      - id: event-loop-model
+        title: The Event Loop Model
+        level: intermediate
+        summary: Call stack, task queues and the run-to-completion model that underpin all JavaScript
+          concurrency.
+        subtopics:
+          - Run-to-completion semantics
+          - Call stack, task queue and microtask queue
+          - The HTML event loop processing model
+          - Why long tasks block rendering and input
+      - id: microtasks-vs-macrotasks
+        title: Microtasks versus Macrotasks
+        level: intermediate
+        summary: Ordering between promise reactions, queueMicrotask, MutationObserver and timer tasks.
+        subtopics:
+          - Promise jobs and queueMicrotask
+          - setTimeout/setInterval as tasks and minimum delay clamping
+          - Microtask starvation
+          - Predicting output order of mixed timers and promises
+      - id: rendering-and-animation-timing
+        title: Rendering Opportunities and Animation Timing
+        level: advanced
+        summary: Where requestAnimationFrame and requestIdleCallback fit relative to tasks and rendering.
+        subtopics:
+          - requestAnimationFrame timing before style and layout
+          - requestIdleCallback and scheduler.postTask priorities
+          - scheduler.yield and breaking up long tasks
+          - Frame budget at 60 Hz and beyond
+      - id: web-workers
+        title: Web Workers and Parallelism in the Browser
+        level: intermediate
+        summary: Running JavaScript off the main thread with dedicated, shared and service workers.
+        subtopics:
+          - Dedicated workers and postMessage
+          - Structured clone algorithm and transferable objects
+          - SharedWorker and BroadcastChannel
+          - Comlink-style RPC and when workers are worth the overhead
+      - id: shared-memory-concurrency
+        title: Shared Memory, Atomics and Race Conditions
+        level: advanced
+        summary: Data races and synchronization when threads share memory, and logical races in async
+          code.
+        subtopics:
+          - SharedArrayBuffer and Atomics.wait/notify
+          - Memory model and atomic operations
+          - Logical race conditions in async code (stale responses, double submits)
+          - Mutex and semaphore patterns in async JavaScript
+  - id: metaprogramming-and-modern-features
+    title: Iterators, Metaprogramming and Modern Language Features
+    category: advanced
+    description: Protocols, reflection and recent ECMAScript additions that power libraries and frameworks.
+    topics:
+      - id: iteration-protocols
+        title: Iterable and Iterator Protocols
+        level: intermediate
+        summary: How Symbol.iterator, next() and return() power for...of, spread and destructuring.
+        subtopics:
+          - Iterable versus iterator objects
+          - Implementing custom iterables with generators
+          - Iterator return() and cleanup on early exit
+          - Iterator helpers (map, filter, take, drop, toArray) and Iterator.from
+      - id: proxy-and-reflect
+        title: Proxy and Reflect
+        level: advanced
+        summary: Intercepting fundamental object operations with Proxy traps and forwarding with Reflect.
+        subtopics:
+          - Handler traps (get, set, has, deleteProperty, apply, construct)
+          - Proxy invariants
+          - Reflect API and receiver semantics
+          - Use cases in reactivity systems (Vue 3), validation and logging
+          - Revocable proxies and performance considerations
+      - id: collections-map-set
+        title: Map, Set and Keyed Collections
+        level: beginner
+        summary: When to use Map and Set over plain objects and arrays, including new Set methods.
+        subtopics:
+          - Map versus Object for dictionaries (key types, ordering, size, prototype pollution)
+          - Set for uniqueness and Set methods (union, intersection, difference, isSubsetOf)
+          - Iteration order guarantees
+          - Converting between Maps, objects and arrays
+      - id: destructuring-spread-rest
+        title: Destructuring, Spread and Rest in Depth
+        level: beginner
+        summary: Pattern-based extraction and the exact semantics of spread for arrays and objects.
+        subtopics:
+          - Array and object destructuring with defaults and renaming
+          - Nested destructuring and swapping variables
+          - Object spread copying own enumerable properties (not setters/prototypes)
+          - Rest in patterns and parameters
+      - id: dates-intl-temporal
+        title: Dates, Intl and Temporal
+        level: intermediate
+        summary: The Date object's pitfalls, internationalization APIs and the Temporal API.
+        subtopics:
+          - Date epoch milliseconds, time zones and month indexing pitfalls
+          - Intl.DateTimeFormat, NumberFormat, RelativeTimeFormat and Collator
+          - Temporal types (PlainDate, ZonedDateTime, Instant, Duration)
+          - Date libraries (date-fns, Luxon, Day.js)
+      - id: recent-and-upcoming-features
+        title: Recent and Stage 3 Features
+        level: advanced
+        summary: Newly shipped features and notable proposals an engineer should be able to discuss.
+        subtopics:
+          - Explicit resource management (using, await using, Symbol.dispose, DisposableStack)
+          - Decorators (Stage 3) and decorator metadata
+          - Import attributes, JSON modules and import defer
+          - Array.fromAsync, RegExp v flag and duplicate named groups
+          - Error.isError, Math.sumPrecise and other recent additions
+  - id: modules-system
+    title: Modules - ES Modules and CommonJS
+    category: ecosystem
+    description: How JavaScript code is organized into modules, the differences between ESM and CommonJS,
+      and interop between them.
+    topics:
+      - id: module-history
+        title: The History of JavaScript Modules
+        level: beginner
+        summary: From script tags and globals to AMD, CommonJS, UMD and finally native ES modules.
+        subtopics:
+          - Global script concatenation problems
+          - AMD and RequireJS for browsers
+          - CommonJS in Node.js
+          - UMD as a universal wrapper
+      - id: commonjs-in-depth
+        title: CommonJS in Depth
+        level: intermediate
+        summary: require resolution, the module wrapper and caching semantics.
+        subtopics:
+          - The module wrapper function (exports, require, module, __filename, __dirname)
+          - module.exports versus exports pitfalls
+          - Synchronous loading, require.cache and circular dependency partial exports
+          - Node module resolution algorithm and node_modules lookup
+      - id: es-modules-in-depth
+        title: ES Modules in Depth
+        level: intermediate
+        summary: Static import/export syntax, live bindings and the three-phase loading process.
+        subtopics:
+          - Named, default and namespace imports and re-exports
+          - Live bindings versus copied values
+          - Construction, instantiation (linking) and evaluation phases
+          - Module scope, strict mode and top-level this undefined
+          - Circular dependencies in ESM
+      - id: dynamic-import-and-code-splitting
+        title: Dynamic import() and Lazy Loading
+        level: intermediate
+        summary: Loading modules on demand and how bundlers use dynamic import for code splitting.
+        subtopics:
+          - import() returning a promise of the namespace object
+          - import.meta (url, resolve, dirname)
+          - Route-based and component-based code splitting
+          - Top-level await impact on module graph evaluation
+      - id: esm-cjs-interop
+        title: ESM and CommonJS Interoperability in Node
+        level: advanced
+        summary: Making ESM and CJS coexist, package.json configuration and dual-package hazards.
+        subtopics:
+          - type field, .mjs and .cjs extensions
+          - Importing CJS from ESM and require(esm) in modern Node
+          - exports and imports fields with conditional exports
+          - Dual package hazard and publishing strategies
+      - id: browser-module-loading
+        title: Modules in the Browser
+        level: intermediate
+        summary: Native module scripts, import maps and module preloading.
+        subtopics:
+          - script type="module" deferral and CORS requirements
+          - Import maps for bare specifiers
+          - modulepreload and waterfall avoidance
+          - Tree shaking and side-effect-free modules
+  - id: browser-runtime
+    title: Browser Runtime and Web APIs
+    category: ecosystem
+    description: The browser as a JavaScript host - DOM, events, rendering pipeline, networking, storage
+      and platform APIs.
+    topics:
+      - id: dom-fundamentals
+        title: The DOM and DOM Manipulation
+        level: beginner
+        summary: The DOM tree, node types, querying and efficient mutation.
+        subtopics:
+          - Node, Element and Document interfaces
+          - querySelector, live HTMLCollection versus static NodeList
+          - Creating and inserting nodes, DocumentFragment and template elements
+          - innerHTML versus textContent and XSS implications
+          - MutationObserver, IntersectionObserver and ResizeObserver
+      - id: dom-events
+        title: Events, Propagation and Delegation
+        level: intermediate
+        summary: The DOM event model including capture, target and bubble phases, and delegation.
+        subtopics:
+          - addEventListener options (capture, once, passive, signal)
+          - Capturing, target and bubbling phases
+          - stopPropagation, stopImmediatePropagation and preventDefault
+          - Event delegation and event.target versus currentTarget
+          - CustomEvent and EventTarget
+      - id: critical-rendering-path
+        title: The Critical Rendering Path
+        level: intermediate
+        summary: How HTML, CSS and JavaScript become pixels and what causes reflow and repaint.
+        subtopics:
+          - DOM, CSSOM, render tree, layout, paint and composite
+          - Render-blocking resources, async and defer scripts
+          - Layout thrashing and forced synchronous layout
+          - Compositor-only properties (transform, opacity) and will-change
+      - id: networking-fetch
+        title: Networking with fetch and Beyond
+        level: intermediate
+        summary: The Fetch API, CORS and real-time communication options.
+        subtopics:
+          - fetch, Request, Response and streaming bodies
+          - fetch not rejecting on HTTP errors and handling status
+          - CORS, preflight requests and credentials
+          - WebSockets, Server-Sent Events and WebTransport
+          - URL, URLSearchParams, FormData and the History/Navigation API for client-side routing
+      - id: browser-storage
+        title: Browser Storage and Caching
+        level: intermediate
+        summary: Choosing between cookies, Web Storage, IndexedDB and the Cache API.
+        subtopics:
+          - Cookies (HttpOnly, Secure, SameSite) and their size limits
+          - localStorage versus sessionStorage synchronous API limits
+          - IndexedDB transactions and wrappers like idb
+          - Cache API and storage quotas/eviction
+      - id: service-workers-pwa
+        title: Service Workers and Progressive Web Apps
+        level: advanced
+        summary: Service worker lifecycle and caching strategies for offline-capable apps.
+        subtopics:
+          - Registration, install, activate and update lifecycle
+          - Fetch interception and caching strategies (cache-first, stale-while-revalidate)
+          - Web App Manifest and installability
+          - Push notifications and background sync
+  - id: nodejs-runtime
+    title: Node.js Runtime and Internals
+    category: internals
+    description: Node.js architecture, its event loop phases, core modules, streams and multi-core scaling.
+    topics:
+      - id: node-architecture
+        title: Node.js Architecture
+        level: intermediate
+        summary: How V8, libuv, C++ bindings and the JavaScript core library fit together.
+        subtopics:
+          - V8, libuv, llhttp, c-ares, OpenSSL and the bindings layer
+          - libuv thread pool (UV_THREADPOOL_SIZE) versus OS async I/O (epoll, kqueue, IOCP)
+          - Which operations use the thread pool (fs, dns.lookup, crypto, zlib)
+          - Native addons and N-API
+      - id: node-event-loop-phases
+        title: The Node.js Event Loop Phases
+        level: advanced
+        summary: libuv loop phases and how Node schedules nextTick, promises, timers and setImmediate.
+        subtopics:
+          - Timers, pending callbacks, idle/prepare, poll, check and close phases
+          - process.nextTick queue versus promise microtask queue
+          - setImmediate versus setTimeout(fn, 0) ordering
+          - Blocking the event loop and monitoring event loop lag
+      - id: node-streams
+        title: Streams and Backpressure
+        level: advanced
+        summary: Readable, Writable, Duplex and Transform streams and correct backpressure handling.
+        subtopics:
+          - Stream types and flowing versus paused modes
+          - highWaterMark, write() return values and the drain event
+          - stream.pipeline and error propagation
+          - Async iteration over streams and Web Streams interop
+          - Object mode streams
+      - id: buffers-and-binary
+        title: Buffers and Binary Data in Node
+        level: intermediate
+        summary: The Buffer class, encodings and its relationship to Uint8Array.
+        subtopics:
+          - Buffer as a Uint8Array subclass and the buffer pool
+          - Buffer.alloc versus allocUnsafe and security implications
+          - Encodings (utf8, base64, hex) and string conversion
+          - Reading and writing binary protocols
+      - id: node-core-modules
+        title: Core Modules - fs, path, events, http and process
+        level: beginner
+        summary: The most used Node core modules and their idiomatic usage.
+        subtopics:
+          - fs promises API versus sync and callback variants
+          - EventEmitter, error events and listener leak warnings
+          - http module request/response lifecycle and keep-alive
+          - process (env, argv, exit codes, signals) and graceful shutdown
+          - AsyncLocalStorage for request context
+      - id: node-multicore-scaling
+        title: worker_threads, child_process and cluster
+        level: advanced
+        summary: Using multiple cores in Node.js and choosing the right mechanism.
+        subtopics:
+          - worker_threads for CPU-bound work and MessageChannel
+          - child_process spawn, exec, fork and IPC
+          - cluster module and load distribution across workers
+          - Process managers (PM2) and container-level scaling
+      - id: modern-node-and-runtimes
+        title: Modern Node Features and Alternative Runtimes
+        level: intermediate
+        summary: Built-in capabilities in recent Node versions and how Deno and Bun compare.
+        subtopics:
+          - Built-in test runner, watch mode, --env-file and native fetch
+          - Type stripping for TypeScript in Node
+          - Permission model and Node release schedule (LTS)
+          - Deno and Bun design differences and compatibility
+  - id: typescript
+    title: TypeScript and Typed JavaScript
+    category: ecosystem
+    description: TypeScript as a typed superset of JavaScript, its type system and how it compiles to
+      JavaScript.
+    topics:
+      - id: typescript-fundamentals
+        title: TypeScript Fundamentals and Relationship to JavaScript
+        level: beginner
+        summary: Structural typing, type erasure and how TypeScript relates to JavaScript runtime behavior.
+        subtopics:
+          - Type annotations, inference and type erasure at compile time
+          - Structural versus nominal typing
+          - any, unknown, never and void
+          - Interfaces versus type aliases
+          - JSDoc type checking with checkJs
+      - id: typescript-narrowing-unions
+        title: Unions, Narrowing and Type Guards
+        level: intermediate
+        summary: Modeling variants with unions and narrowing them safely.
+        subtopics:
+          - Union and intersection types
+          - Narrowing with typeof, instanceof, in and equality
+          - Discriminated unions and exhaustive checks with never
+          - User-defined type guards and assertion functions
+      - id: typescript-generics
+        title: Generics
+        level: intermediate
+        summary: Writing reusable, type-safe functions and types with generics.
+        subtopics:
+          - Generic functions, constraints with extends and defaults
+          - Generic classes and interfaces
+          - keyof and indexed access types
+          - const type parameters and inference from arguments
+      - id: typescript-advanced-types
+        title: Advanced Type-Level Programming
+        level: advanced
+        summary: Mapped, conditional and template literal types and built-in utility types.
+        subtopics:
+          - Utility types (Partial, Pick, Omit, Record, ReturnType, Awaited)
+          - Mapped types with key remapping
+          - Conditional types, infer and distributivity
+          - Template literal types
+          - satisfies operator and variance annotations
+      - id: typescript-tooling-config
+        title: TypeScript Compiler and Configuration
+        level: intermediate
+        summary: tsconfig options that matter and how TypeScript integrates with build tools.
+        subtopics:
+          - strict family flags (strictNullChecks, noImplicitAny, noUncheckedIndexedAccess)
+          - target, module and moduleResolution (node16, bundler)
+          - Declaration files (.d.ts), DefinitelyTyped and @types
+          - Type-checking with tsc versus transpile-only (esbuild, swc, isolatedModules)
+          - Project references and the native Go-based compiler (TypeScript 7)
+      - id: typescript-runtime-validation
+        title: Bridging Types and Runtime Validation
+        level: intermediate
+        summary: Why static types do not validate external data and how schema libraries close the gap.
+        subtopics:
+          - Trust boundaries for API responses and user input
+          - Zod, Valibot and similar schema-first validation with inferred types
+          - enums versus union literals and const objects
+          - Type-safe API contracts (tRPC, OpenAPI codegen)
+  - id: tooling-and-build
+    title: Package Managers, Bundlers and Build Tools
+    category: ecosystem
+    description: How JavaScript projects manage dependencies and transform, bundle and ship code.
+    topics:
+      - id: package-managers
+        title: npm, pnpm and Yarn
+        level: beginner
+        summary: Dependency installation strategies, lockfiles and differences between the major package
+          managers.
+        subtopics:
+          - package.json fields (dependencies, devDependencies, peerDependencies, scripts, engines)
+          - Lockfiles and npm ci for reproducible installs
+          - Flat node_modules hoisting versus pnpm content-addressable store and symlinks
+          - Yarn Plug'n'Play and Corepack
+          - npx and package execution
+      - id: semver-and-dependency-management
+        title: Semantic Versioning and Dependency Hygiene
+        level: intermediate
+        summary: Version ranges, updates and managing the risks of a deep dependency tree.
+        subtopics:
+          - Semver and range specifiers (^, ~, exact)
+          - Phantom and duplicate dependencies, overrides and resolutions
+          - Monorepos with workspaces (npm, pnpm, Yarn), Turborepo and Nx
+          - Renovate/Dependabot and update strategies
+      - id: transpilers
+        title: Transpilers - Babel, SWC and tsc
+        level: intermediate
+        summary: Transforming modern or typed syntax into target-compatible JavaScript.
+        subtopics:
+          - Babel parse, transform and generate pipeline and plugins/presets
+          - preset-env, browserslist targets and core-js polyfill injection
+          - SWC and esbuild as native-speed transpilers
+          - Source maps
+      - id: bundlers
+        title: Bundlers - webpack, Rollup, esbuild, Vite and Rspack
+        level: intermediate
+        summary: What bundlers do and how the major tools differ in architecture and use cases.
+        subtopics:
+          - Module graph construction, loaders and plugins in webpack
+          - Rollup for libraries and ESM output
+          - Vite dev server using native ESM with esbuild/Rolldown and production bundling
+          - Rspack and Turbopack as Rust-based alternatives
+          - Hot Module Replacement
+      - id: bundle-optimization
+        title: Bundle Optimization
+        level: intermediate
+        summary: Shrinking and splitting bundles for faster loads.
+        subtopics:
+          - Tree shaking and sideEffects field
+          - Code splitting and chunking strategies
+          - Minification (Terser, esbuild) and compression (gzip, Brotli)
+          - Bundle analysis tools and dependency cost
+      - id: code-quality-tooling
+        title: Linting, Formatting and Developer Tooling
+        level: beginner
+        summary: Enforcing consistency and catching bugs statically.
+        subtopics:
+          - ESLint flat config, rules and typescript-eslint
+          - Prettier and Biome
+          - Git hooks with Husky and lint-staged
+          - EditorConfig and CI enforcement
+  - id: frontend-frameworks
+    title: Frontend Frameworks - React, Angular, Vue and Others
+    category: frameworks
+    description: The dominant UI frameworks, their rendering and reactivity models, and how to reason
+      about trade-offs between them.
+    topics:
+      - id: react-fundamentals
+        title: React Fundamentals
+        level: intermediate
+        summary: Components, JSX, props, state and the rendering model of React.
+        subtopics:
+          - JSX compiling to jsx() calls and React elements
+          - Function components, props and one-way data flow
+          - useState, batching and state updates as snapshots
+          - Lists, keys and reconciliation
+          - Controlled versus uncontrolled inputs
+      - id: react-hooks-and-rendering
+        title: React Hooks, Rendering and Performance
+        level: advanced
+        summary: Effects, memoization and the Fiber reconciler's rendering behavior.
+        subtopics:
+          - useEffect dependency arrays, cleanup and stale closures
+          - useMemo, useCallback, React.memo and the React Compiler
+          - useRef, useReducer, useContext and custom hooks
+          - Fiber architecture, concurrent rendering, useTransition and Suspense
+          - Rules of hooks and why hook order matters
+      - id: react-ecosystem
+        title: React Ecosystem and Server Rendering
+        level: advanced
+        summary: State management, data fetching and meta-frameworks around React.
+        subtopics:
+          - Categorizing state (local, global, server, URL) and avoiding prop drilling
+          - State management (Context, Redux Toolkit, Zustand) and server state (TanStack Query)
+          - SSR, SSG, hydration and streaming
+          - React Server Components and Server Actions
+          - Next.js App Router and React Router (Remix)
+      - id: angular
+        title: Angular
+        level: intermediate
+        summary: Angular's opinionated architecture with TypeScript, dependency injection, RxJS and signals.
+        subtopics:
+          - Components, templates and standalone components
+          - Dependency injection and services
+          - Change detection with Zone.js versus signals and zoneless mode
+          - RxJS observables, operators and async pipe
+          - Angular CLI, routing and forms (reactive vs template-driven)
+      - id: vue
+        title: Vue
+        level: intermediate
+        summary: Vue's Proxy-based reactivity and component model.
+        subtopics:
+          - Options API versus Composition API
+          - ref, reactive, computed and watch
+          - Proxy-based reactivity and dependency tracking
+          - Single-file components and template compilation
+          - Pinia and Nuxt
+      - id: other-frameworks-and-paradigms
+        title: Svelte, Solid and Rendering Paradigms
+        level: intermediate
+        summary: Compiler-based and fine-grained reactive frameworks and how they compare with virtual
+          DOM approaches.
+        subtopics:
+          - Virtual DOM diffing versus fine-grained signals
+          - Svelte compiler and runes; SolidJS signals
+          - Islands architecture (Astro) and resumability (Qwik)
+          - Web Components (Custom Elements, Shadow DOM) and Lit
+          - Choosing a framework based on team, performance and ecosystem
+  - id: backend-frameworks
+    title: Backend JavaScript - Express, Fastify, NestJS and More
+    category: frameworks
+    description: Building HTTP APIs and services with Node.js frameworks, data access and real-time communication.
+    topics:
+      - id: express
+        title: Express
+        level: beginner
+        summary: Express's middleware pipeline, routing and error handling.
+        subtopics:
+          - Middleware signature and next() chaining
+          - Routers, route parameters and query parsing
+          - Error-handling middleware with four arguments and async error handling in Express 5
+          - Common middleware (helmet, cors, body parsing, compression)
+      - id: fastify
+        title: Fastify
+        level: intermediate
+        summary: Fastify's performance-oriented design with schemas, hooks and plugins.
+        subtopics:
+          - JSON Schema validation and fast serialization
+          - Plugin encapsulation and decorators
+          - Lifecycle hooks (onRequest, preHandler, onSend)
+          - Logging with Pino
+      - id: nestjs
+        title: NestJS
+        level: intermediate
+        summary: NestJS's modular, decorator-based architecture inspired by Angular.
+        subtopics:
+          - Modules, controllers and providers
+          - Dependency injection container and scopes
+          - Pipes, guards, interceptors and exception filters
+          - Microservices transports and CQRS module
+      - id: api-design-in-node
+        title: API Design - REST, GraphQL and RPC
+        level: intermediate
+        summary: Designing and implementing APIs in Node.js with appropriate styles.
+        subtopics:
+          - RESTful resources, status codes, pagination and idempotency
+          - GraphQL schemas, resolvers and the N+1 problem with DataLoader
+          - gRPC and tRPC
+          - Validation, versioning and OpenAPI documentation
+      - id: data-access
+        title: Databases and Data Access in Node
+        level: intermediate
+        summary: Connecting to databases with drivers, query builders and ORMs.
+        subtopics:
+          - Connection pooling and pool sizing
+          - Prisma, Drizzle, TypeORM, Sequelize and Knex trade-offs
+          - Mongoose and MongoDB
+          - Transactions, migrations and SQL injection prevention with parameterized queries
+          - Redis for caching and sessions
+      - id: auth-in-node
+        title: Authentication and Authorization
+        level: intermediate
+        summary: Implementing sessions, tokens and access control in Node services.
+        subtopics:
+          - Session cookies versus JWTs and their trade-offs
+          - OAuth 2.0 and OpenID Connect flows
+          - Password hashing with bcrypt or argon2
+          - RBAC and middleware-based authorization
+      - id: realtime-and-messaging
+        title: Real-Time and Background Processing
+        level: intermediate
+        summary: WebSockets and job queues in Node.js backends.
+        subtopics:
+          - WebSockets with ws and Socket.IO
+          - Scaling real-time with Redis pub/sub adapters
+          - Job queues with BullMQ
+          - Message brokers (Kafka, RabbitMQ) from Node
+  - id: testing-debugging-performance
+    title: Testing, Debugging and Performance Optimization
+    category: production
+    description: Verifying correctness, diagnosing problems and making JavaScript fast in browsers and
+      Node.
+    topics:
+      - id: unit-testing
+        title: Unit Testing with Jest, Vitest and node:test
+        level: beginner
+        summary: Writing fast, isolated tests and using test runners effectively.
+        subtopics:
+          - Test structure, assertions and matchers
+          - Mocks, spies and stubs (jest.fn, vi.fn, module mocking)
+          - Fake timers and testing async code
+          - Coverage metrics and their limits
+      - id: integration-and-e2e-testing
+        title: Integration, Component and End-to-End Testing
+        level: intermediate
+        summary: Testing larger slices of the system with the right tools.
+        subtopics:
+          - Testing pyramid versus testing trophy
+          - React Testing Library and user-centric queries
+          - Playwright and Cypress for E2E
+          - Supertest for HTTP APIs and Testcontainers for databases
+          - Mock Service Worker for network mocking
+      - id: debugging-techniques
+        title: Debugging JavaScript
+        level: intermediate
+        summary: Systematic debugging with DevTools and Node inspector.
+        subtopics:
+          - Breakpoints, conditional breakpoints and logpoints
+          - Chrome DevTools Sources, Network and Console features
+          - node --inspect and VS Code debugging
+          - Async stack traces and source maps
+      - id: frontend-performance
+        title: Frontend Performance and Core Web Vitals
+        level: intermediate
+        summary: Measuring and improving loading and runtime performance in the browser.
+        subtopics:
+          - Core Web Vitals (LCP, INP, CLS) and measuring with web-vitals
+          - Lighthouse and the DevTools Performance panel
+          - Lazy loading, preloading, image optimization and caching headers
+          - Virtualization of long lists
+      - id: node-performance
+        title: Node.js Performance and Profiling
+        level: advanced
+        summary: Diagnosing CPU, memory and latency issues in Node services.
+        subtopics:
+          - CPU profiling with --prof, --cpu-prof and flame graphs (Clinic.js, 0x)
+          - Event loop utilization and lag monitoring
+          - Offloading CPU work and avoiding sync APIs in hot paths
+          - Load testing with autocannon and k6
+  - id: security-architecture-production
+    title: Security, Architecture and Production Engineering
+    category: production
+    description: Writing secure JavaScript, architecting maintainable systems and running them reliably
+      in production.
+    topics:
+      - id: web-security
+        title: Web Security for JavaScript Applications
+        level: intermediate
+        summary: The most common browser-side vulnerabilities and their mitigations.
+        subtopics:
+          - XSS types (stored, reflected, DOM-based) and output encoding
+          - Content Security Policy and Trusted Types
+          - CSRF and SameSite cookies
+          - Clickjacking, CORS misconfiguration and Subresource Integrity
+      - id: node-security
+        title: Node.js and Supply Chain Security
+        level: advanced
+        summary: Server-side vulnerabilities and securing the npm dependency chain.
+        subtopics:
+          - Prototype pollution and safe object merging
+          - Injection (SQL, NoSQL, command) and ReDoS
+          - npm audit, lockfile integrity, typosquatting and install scripts
+          - Secrets management and the OWASP Top 10
+          - Rate limiting and input validation
+      - id: application-architecture
+        title: Application Architecture for JavaScript Systems
+        level: advanced
+        summary: Structuring codebases and services for maintainability and scale.
+        subtopics:
+          - Layered and hexagonal (ports and adapters) architecture in Node
+          - Monolith versus microservices versus modular monolith
+          - Micro-frontends and Module Federation
+          - Event-driven architecture and domain events
+          - Serverless (AWS Lambda) and edge runtimes cold-start considerations
+      - id: observability
+        title: Logging, Monitoring and Observability
+        level: intermediate
+        summary: Making production behavior visible through logs, metrics and traces.
+        subtopics:
+          - Structured logging with Pino and correlation IDs
+          - Metrics (Prometheus) and health checks
+          - Distributed tracing with OpenTelemetry
+          - Error tracking with Sentry and frontend RUM
+      - id: reliability-and-error-handling-production
+        title: Reliability and Error Handling in Production
+        level: advanced
+        summary: Handling failure gracefully in long-running Node processes.
+        subtopics:
+          - uncaughtException and unhandledRejection handling strategies
+          - Graceful shutdown on SIGTERM and connection draining
+          - Timeouts, circuit breakers and bulkheads
+          - Idempotency and retries in distributed systems
+      - id: deployment-and-ci-cd
+        title: Deployment, Containers and CI/CD
+        level: intermediate
+        summary: Building and shipping JavaScript applications to production.
+        subtopics:
+          - Dockerizing Node apps (multi-stage builds, node user, npm ci)
+          - Environment configuration and twelve-factor principles
+          - CI pipelines for lint, test, build and deploy
+          - Static hosting, CDNs and cache busting for frontends
+          - Feature flags and canary releases
+  - id: dsa-foundations
+    title: Complexity Analysis and Problem Solving
+    category: dsa
+    description: The analytical toolkit for data structures and algorithms in JavaScript - asymptotic
+      notation, amortized analysis, recursion and stack limits, the real cost of built-in operations,
+      numeric limits, and a repeatable interview problem-solving framework.
+    prerequisites:
+      - language-fundamentals
+      - scope-closures-functions
+    topics:
+      - id: dsa-big-o
+        title: Big-O, Big-Theta and Big-Omega
+        level: beginner
+        summary: Describing how running time and memory grow with input size, and analyzing JavaScript
+          code with loops, nested callbacks and chained array methods.
+        subtopics:
+          - Big-O (upper bound), Big-Omega (lower bound) and Big-Theta (tight bound) and how interviews
+            use Big-O loosely
+          - Common growth classes - O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n), O(n!)
+          - Dropping constants and lower-order terms, and multiple variables (O(n + m), O(n * m))
+          - Hidden loops in chained array methods (map/filter/includes inside a loop)
+          - Best, worst and average case
+      - id: dsa-space-amortized
+        title: Space Complexity and Amortized Analysis
+        level: intermediate
+        summary: Accounting for auxiliary memory and recursion depth, and understanding amortized O(1)
+          operations such as Array push.
+        subtopics:
+          - Auxiliary versus total space and counting recursion stack frames
+          - Amortized analysis with dynamic arrays - geometric growth makes push O(1) amortized
+          - V8 array backing stores (packed versus holey elements kinds) and their effect on performance
+          - Space costs of slice, spread, concat and Array.from copies
+          - Time-space trade-offs - caching, precomputation and in-place algorithms
+      - id: dsa-recursion-call-stack
+        title: Recursion and the Call Stack
+        level: beginner
+        summary: Writing correct recursive functions in JavaScript and understanding engine stack limits
+          and the absence of tail-call optimization in practice.
+        subtopics:
+          - Base cases, recursive cases and recursion trees for analyzing cost
+          - 'Call stack frames and ''RangeError: Maximum call stack size exceeded'''
+          - Proper tail calls are in ES2015 but only JavaScriptCore (Safari) implements them - V8 and
+            Node do not
+          - Converting recursion to iteration with an explicit stack array
+          - Increasing the stack in Node with --stack-size and why it is a last resort
+      - id: dsa-builtin-costs
+        title: Cost of Built-in Operations
+        level: intermediate
+        summary: The time complexity of JavaScript's array, string, Map, Set and object operations, and
+          the hidden costs that turn linear solutions quadratic.
+        subtopics:
+          - Array - push/pop O(1), shift/unshift/splice O(n), includes/indexOf O(n), at and indexing O(1)
+          - Map and Set - average O(1) get/set/has/delete and Map versus plain object for dictionaries
+          - Strings - immutable, so slice/concat create new strings; += in loops (V8 ropes) versus array
+            join
+          - sort is O(n log n) and mutates; toSorted, toReversed and with (ES2023) return copies
+          - Spread and Object.keys/entries inside loops as hidden O(n) work
+      - id: dsa-numeric-limits
+        title: Numeric Limits, Integer Math and Overflow
+        level: intermediate
+        summary: How JavaScript's single double-precision number type affects algorithm problems, and
+          when to reach for BigInt.
+        subtopics:
+          - All numbers are IEEE 754 doubles - Number.MAX_SAFE_INTEGER (2^53 - 1) and Number.isSafeInteger
+          - Integer division with Math.floor versus Math.trunc for negatives, and % taking the sign of
+            the dividend
+          - BigInt for large results (factorials, modular arithmetic) and its restrictions (no mixing
+            with Number, no Math)
+          - Infinity and -Infinity as sentinels and Number.EPSILON for float comparisons
+          - Modular arithmetic (1e9 + 7) and when intermediate products exceed safe integers
+      - id: dsa-problem-solving-framework
+        title: Problem-Solving Framework for Coding Interviews
+        level: beginner
+        summary: A repeatable process for solving and communicating coding problems in JavaScript under
+          interview conditions.
+        subtopics:
+          - Clarifying inputs, constraints and edge cases before coding
+          - Brute force first, then optimizing using constraints to infer the target complexity
+          - Recognizing patterns from problem cues (sorted input, 'top k', 'subarray', 'shortest path')
+          - Writing clean JavaScript under pressure - helper functions, const/let, avoiding sort and float
+            pitfalls
+          - Testing by hand with edge cases (empty, single element, duplicates, negatives) and stating
+            complexity
+  - id: dsa-linear
+    title: Arrays, Hashing and Linear Data Structures
+    category: dsa
+    description: Arrays, strings, hash maps and sets, linked lists, stacks, queues and deques in JavaScript
+      - how the built-ins are implemented, what is missing from the standard library, and how to implement
+      it.
+    topics:
+      - id: dsa-arrays-strings
+        title: Arrays and Strings
+        level: beginner
+        summary: Manipulating arrays and immutable strings in JavaScript efficiently, including 2D grids
+          and Unicode pitfalls.
+        subtopics:
+          - Dynamic arrays, in-place updates and reversing or rotating in place
+          - 'Creating 2D grids with Array.from({ length: n }, () => Array(m).fill(0)) instead of shared
+            rows from fill([])'
+          - Strings are immutable UTF-16 sequences - split/join, char arrays and building results with
+            arrays
+          - Character codes (charCodeAt, String.fromCharCode) and counting letters with a 26-slot array
+          - Code points versus code units - surrogate pairs, [...str] and length pitfalls with emoji
+          - Typed arrays (Int32Array, Uint8Array) for compact numeric buffers
+      - id: dsa-hash-maps-sets
+        title: Hash Maps and Hash Sets
+        level: intermediate
+        summary: How hash tables work and how to use Map, Set and plain objects as hash maps in JavaScript,
+          including V8's implementation and key-equality rules.
+        subtopics:
+          - Hash table fundamentals - hashing, buckets, collisions (chaining versus open addressing),
+            load factor and resizing
+          - V8 Map/Set as deterministic ordered hash tables that preserve insertion order
+          - Key equality via SameValueZero - objects compare by reference, so tuple keys need string encoding
+            like `${r},${c}`
+          - Map versus plain object - arbitrary key types, size, iteration order and prototype pitfalls
+          - Frequency counting, grouping and two-sum style lookups with Map
+          - Set operations (union, intersection, difference) and ES2025 Set methods
+      - id: dsa-linked-lists
+        title: Linked Lists
+        level: intermediate
+        summary: Implementing singly and doubly linked lists in JavaScript and solving classic pointer-manipulation
+          problems.
+        subtopics:
+          - Node classes or object literals ({ val, next }) and when linked lists beat arrays
+          - Dummy (sentinel) head nodes to simplify insertions and deletions
+          - Reversing a list iteratively and recursively
+          - Fast and slow pointers - middle node, cycle detection (Floyd) and cycle start
+          - Merging sorted lists and removing the nth node from the end
+          - Doubly linked lists for O(1) removal given a node reference
+      - id: dsa-stacks
+        title: Stacks
+        level: beginner
+        summary: Using arrays as stacks in JavaScript and recognizing stack-shaped problems.
+        subtopics:
+          - LIFO semantics with push, pop and peeking via at(-1)
+          - Balanced parentheses and bracket matching
+          - Evaluating expressions - postfix evaluation and the shunting-yard idea
+          - Min stack with O(1) getMin
+          - Using a stack to simulate recursion and undo history
+      - id: dsa-queues-deques
+        title: Queues and Deques
+        level: intermediate
+        summary: Building efficient FIFO queues and double-ended queues in JavaScript, which has no built-in
+          queue, and avoiding the O(n) Array shift trap.
+        subtopics:
+          - Why array.shift() is O(n) and makes BFS quadratic on large inputs
+          - Queue with a head index into an array (and periodic compaction)
+          - Linked-list queue and circular buffer deque implementations
+          - Implementing a queue with two stacks (amortized O(1))
+          - Bounded queues and ring buffers for streaming data
+      - id: dsa-lru-cache
+        title: Designing an LRU Cache
+        level: intermediate
+        summary: Implementing an LRU cache with O(1) get and put in JavaScript, both with Map insertion
+          order and with a hash map plus doubly linked list.
+        subtopics:
+          - Cache eviction policies - LRU, LFU and FIFO
+          - Map-based LRU - delete and re-set on access, evict map.keys().next().value
+          - Hash map plus doubly linked list implementation for explicit O(1) operations
+          - Extending to TTL expiry and size-based eviction
+          - Explaining why both approaches are O(1) and their memory trade-offs
+  - id: dsa-trees-heaps
+    title: Trees, Heaps and Tries
+    category: dsa
+    description: Hierarchical data structures in JavaScript - binary trees, traversals, binary search
+      trees, heaps and priority queues (which must be implemented by hand), tries and an overview of balanced
+      trees.
+    topics:
+      - id: dsa-binary-trees
+        title: Binary Trees
+        level: beginner
+        summary: Representing binary trees in JavaScript and solving the core recursive tree problems.
+        subtopics:
+          - Terminology - root, leaf, height, depth, full, complete and perfect trees
+          - TreeNode classes and building trees from level-order arrays with nulls
+          - Recursive thinking - max depth, same tree, invert tree and path sum
+          - Diameter and balanced-tree checks returning multiple values from recursion
+          - Lowest common ancestor in a binary tree
+      - id: dsa-tree-traversals
+        title: Tree Traversals - Recursive and Iterative
+        level: intermediate
+        summary: Implementing depth-first and breadth-first tree traversals in JavaScript, recursively,
+          iteratively and with generators.
+        subtopics:
+          - Preorder, inorder and postorder traversal recursively
+          - Iterative traversals with an explicit stack to avoid stack overflow on deep trees
+          - Level-order (BFS) traversal with a queue and level-by-level processing
+          - Generator-based traversal with function* and yield*
+          - Serializing and deserializing a binary tree
+      - id: dsa-binary-search-trees
+        title: Binary Search Trees
+        level: intermediate
+        summary: Implementing and validating binary search trees in JavaScript and understanding why their
+          performance depends on balance.
+        subtopics:
+          - BST invariant and search, insert and delete (including the two-children case)
+          - Validating a BST with min/max bounds (using -Infinity and Infinity)
+          - Inorder traversal yields sorted order - kth smallest and BST iterators
+          - Lowest common ancestor in a BST
+          - O(log n) when balanced versus O(n) when degenerate
+      - id: dsa-heaps-priority-queues
+        title: Heaps and Priority Queues
+        level: intermediate
+        summary: Implementing a binary heap in JavaScript, which has no built-in priority queue, and applying
+          it to top-k and merging problems.
+        subtopics:
+          - Array-backed binary heap - parent/child index math, sift up and sift down
+          - Writing a MinHeap/PriorityQueue class with a comparator for min, max and custom ordering
+          - Heapify in O(n) versus n pushes in O(n log n)
+          - Top-k elements, kth largest and merging k sorted lists
+          - Two heaps for a running median
+          - When to sort instead, and libraries such as @datastructures-js/priority-queue
+      - id: dsa-tries
+        title: Tries (Prefix Trees)
+        level: intermediate
+        summary: Implementing a trie in JavaScript for prefix search and word problems.
+        subtopics:
+          - Trie node design with Map children or object literals and an end-of-word flag
+          - insert, search and startsWith in O(length of word)
+          - Autocomplete - collecting words under a prefix
+          - Word search on a grid with trie pruning
+          - Memory trade-offs versus a Set of strings
+      - id: dsa-balanced-trees
+        title: Balanced Trees and Sorted Containers
+        level: advanced
+        summary: An interview-level overview of self-balancing trees and how JavaScript developers get
+          ordered-map behavior without a built-in TreeMap.
+        subtopics:
+          - Why balancing matters - AVL rotations and red-black tree invariants at a conceptual level
+          - B-trees and B+ trees in databases and file systems
+          - No built-in sorted map or set in JavaScript - options are sorted arrays with binary search,
+            heaps or libraries
+          - Segment trees and Fenwick (binary indexed) trees for range queries
+          - Choosing a structure from the required operations (ordered iteration, range queries, floor/ceiling)
+  - id: dsa-graphs
+    title: Graphs
+    category: dsa
+    description: Graph representations and algorithms in JavaScript - BFS, DFS, cycle detection, topological
+      sort, shortest paths and union-find - implemented with Maps, arrays and hand-written queues and
+      heaps.
+    topics:
+      - id: dsa-graph-representations
+        title: Graph Representations
+        level: beginner
+        summary: Modeling directed, undirected and weighted graphs in JavaScript and choosing a representation.
+        subtopics:
+          - Terminology - vertices, edges, directed/undirected, weighted, sparse versus dense, connected
+            components
+          - Adjacency lists with Map<node, node[]> or arrays of arrays for integer-labeled nodes
+          - Adjacency matrices and edge lists, and the space/time trade-offs
+          - Building graphs from edge lists and implicit graphs (grids, word ladders)
+          - Encoding grid coordinates as keys (r * cols + c or `${r},${c}`) for visited sets
+      - id: dsa-bfs
+        title: Breadth-First Search and Grid Traversal
+        level: intermediate
+        summary: Implementing BFS in JavaScript with an O(1) queue for level-order exploration and unweighted
+          shortest paths.
+        subtopics:
+          - BFS with an index-pointer queue (not shift) and marking visited on enqueue
+          - Shortest path in unweighted graphs and reconstructing paths with a parent map
+          - Grid BFS with direction arrays - number of islands, rotting oranges
+          - Multi-source BFS
+          - Complexity O(V + E) and memory considerations
+      - id: dsa-dfs-cycles
+        title: Depth-First Search and Cycle Detection
+        level: intermediate
+        summary: Implementing DFS in JavaScript recursively and iteratively, and using it for connectivity
+          and cycle detection.
+        subtopics:
+          - Recursive DFS with a visited Set and iterative DFS with an explicit stack
+          - Stack overflow risk on large graphs and grids in V8
+          - Connected components and flood fill
+          - Cycle detection in undirected graphs (parent tracking) and directed graphs (three-color/recursion
+            stack)
+          - Path finding and enumerating all paths with backtracking
+      - id: dsa-topological-sort
+        title: Topological Sort
+        level: intermediate
+        summary: Ordering tasks with dependencies in JavaScript using Kahn's algorithm and DFS-based topological
+          sort.
+        subtopics:
+          - Directed acyclic graphs and dependency ordering (course schedule, build systems, package managers)
+          - Kahn's algorithm with in-degree counts and a queue
+          - DFS post-order topological sort
+          - Detecting cycles when not all nodes are emitted
+          - Lexicographically smallest ordering with a priority queue
+      - id: dsa-shortest-paths
+        title: Shortest Paths - BFS, Dijkstra and Beyond
+        level: advanced
+        summary: Computing shortest paths in JavaScript - BFS for unweighted graphs, Dijkstra with a hand-written
+          heap, and when other algorithms apply.
+        subtopics:
+          - Choosing an algorithm - BFS (unweighted), 0-1 BFS (deque), Dijkstra (non-negative weights),
+            Bellman-Ford (negative edges)
+          - Dijkstra with a binary min-heap and lazy deletion of stale entries - O((V + E) log V)
+          - Why Dijkstra fails with negative weights
+          - Bellman-Ford and Floyd-Warshall at an overview level
+          - Modified shortest-path problems (cheapest flights within k stops, network delay time)
+      - id: dsa-union-find
+        title: Union-Find (Disjoint Set Union)
+        level: advanced
+        summary: Implementing union-find in JavaScript with path compression and union by rank, and applying
+          it to connectivity problems.
+        subtopics:
+          - parent and rank (or size) arrays with Int32Array for integer nodes
+          - find with path compression and union by rank - near O(1) amortized (inverse Ackermann)
+          - Counting connected components and detecting cycles in undirected graphs
+          - Kruskal's minimum spanning tree
+          - Union-find versus BFS/DFS for dynamic connectivity
+  - id: dsa-patterns
+    title: Algorithm Patterns
+    category: dsa
+    description: The recurring problem-solving patterns behind most array and string interview questions
+      - two pointers, sliding window, prefix sums, binary search, sorting, intervals and monotonic stacks
+      - implemented idiomatically in JavaScript.
+    topics:
+      - id: dsa-two-pointers
+        title: Two Pointers
+        level: beginner
+        summary: Using converging and same-direction pointers in JavaScript to solve array and string
+          problems in linear time.
+        subtopics:
+          - Converging pointers on sorted arrays - two-sum II, container with most water
+          - Palindrome checks with character filtering
+          - Same-direction (read/write) pointers for in-place removal and deduplication
+          - Three-sum with sorting and duplicate skipping
+          - Destructuring swaps ([a[i], a[j]] = [a[j], a[i]]) and their cost
+      - id: dsa-sliding-window
+        title: Sliding Window
+        level: intermediate
+        summary: Solving contiguous subarray and substring problems in JavaScript with fixed and variable-size
+          windows.
+        subtopics:
+          - Fixed-size windows - maximum sum subarray of size k
+          - Variable-size windows - longest substring without repeating characters
+          - Window state with Map counts or 26-slot arrays
+          - Minimum window substring and the 'formed' counter technique
+          - Recognizing when sliding window does not apply (negative numbers) and switching to prefix
+            sums
+      - id: dsa-prefix-sums
+        title: Prefix Sums and Difference Arrays
+        level: intermediate
+        summary: Precomputing cumulative sums in JavaScript for O(1) range queries and combining them
+          with hash maps.
+        subtopics:
+          - 1D prefix sums with a leading zero for O(1) range sum queries
+          - Subarray sum equals k with prefix sums plus a Map of counts
+          - 2D prefix sums for matrix region queries
+          - Difference arrays for batched range updates
+          - Prefix products and product of array except self
+      - id: dsa-binary-search
+        title: Binary Search and Binary Search on the Answer
+        level: intermediate
+        summary: Writing bug-free binary search in JavaScript, including boundary variants and searching
+          over the answer space.
+        subtopics:
+          - Loop invariants and half-open [lo, hi) versus closed [lo, hi] templates
+          - Lower and upper bound (first true) variants
+          - Midpoint computation with Math.floor((lo + hi) / 2) or (lo + hi) >>> 1 and its 32-bit limit
+          - Rotated sorted arrays and peak finding
+          - Binary search on the answer - minimum capacity, Koko eating bananas, split array
+      - id: dsa-sorting
+        title: Sorting Algorithms and Built-in Sort
+        level: intermediate
+        summary: Classic sorting algorithms and the behavior of JavaScript's built-in sort, including
+          stability and comparator pitfalls.
+        subtopics:
+          - Merge sort, quicksort (pivot choice, worst case) and heap sort complexities
+          - Counting sort and bucket sort for bounded integer keys
+          - Array.prototype.sort - TimSort in V8, stable since ES2019, sorts in place
+          - The default comparator converts to strings ([10, 9, 1].sort() gives [1, 10, 9]) - always pass
+            (a, b) => a - b
+          - Multi-key sorting with comparator chaining and localeCompare, and toSorted for non-mutating
+            sorts
+          - Quickselect for kth element in average O(n)
+      - id: dsa-intervals
+        title: Interval Problems
+        level: intermediate
+        summary: Sorting and sweeping intervals in JavaScript to merge, insert and schedule.
+        subtopics:
+          - Sorting intervals by start with a numeric comparator
+          - Merge overlapping intervals and insert interval
+          - Non-overlapping intervals and greedy by end time
+          - Meeting rooms - minimum rooms with a min-heap or sweep line over sorted starts and ends
+          - Interval intersection with two pointers
+      - id: dsa-monotonic-stack
+        title: Monotonic Stack and Monotonic Queue
+        level: advanced
+        summary: Using stacks and deques kept in sorted order in JavaScript to answer next-greater and
+          sliding-maximum questions in linear time.
+        subtopics:
+          - Monotonic increasing versus decreasing stacks and the amortized O(n) argument
+          - Next greater element and daily temperatures
+          - Largest rectangle in histogram
+          - Sliding window maximum with a monotonic deque (array with head index)
+          - Storing indices versus values on the stack
+  - id: dsa-advanced
+    title: Backtracking, Dynamic Programming and Advanced Techniques
+    category: dsa
+    description: Advanced algorithmic techniques in JavaScript - backtracking, dynamic programming with
+      memoization and tabulation, greedy algorithms, divide and conquer, and bit manipulation with JavaScript's
+      32-bit bitwise semantics.
+    topics:
+      - id: dsa-backtracking
+        title: Backtracking
+        level: intermediate
+        summary: Exploring solution spaces in JavaScript with choose-explore-unchoose recursion and pruning.
+        subtopics:
+          - The choose-explore-unchoose template with a shared path array
+          - Subsets, permutations and combinations (with and without duplicates)
+          - Copying results with [...path] or path.slice() to avoid aliasing bugs
+          - Constraint problems - N-Queens, Sudoku, word search
+          - Pruning and complexity estimates (O(2^n), O(n!))
+      - id: dsa-dp-fundamentals
+        title: Dynamic Programming - Memoization and Tabulation
+        level: intermediate
+        summary: Recognizing overlapping subproblems and optimal substructure, and implementing top-down
+          and bottom-up DP in JavaScript.
+        subtopics:
+          - Overlapping subproblems and optimal substructure - Fibonacci and climbing stairs
+          - Top-down memoization with a Map or array and composite keys (`${i},${j}`)
+          - Bottom-up tabulation with arrays or typed arrays and avoiding stack overflow
+          - Space optimization with rolling arrays or variables
+          - Defining state, transition, base cases and answer location
+      - id: dsa-dp-patterns
+        title: Dynamic Programming Patterns
+        level: advanced
+        summary: The common dynamic programming families asked in interviews, solved in JavaScript.
+        subtopics:
+          - 1D DP - house robber, coin change, longest increasing subsequence (O(n log n) variant)
+          - 2D grid DP - unique paths and minimum path sum
+          - String DP - longest common subsequence, edit distance and word break
+          - Knapsack (0/1 and unbounded) and subset sum
+          - Interval and state-machine DP (buy and sell stock with cooldown)
+      - id: dsa-greedy
+        title: Greedy Algorithms
+        level: intermediate
+        summary: Making locally optimal choices in JavaScript and proving (or disproving) that they lead
+          to global optima.
+        subtopics:
+          - Greedy choice property and exchange-argument proofs
+          - Jump game, gas station and task scheduling
+          - Activity selection and interval scheduling by end time
+          - Greedy with heaps - meeting rooms, reorganize string
+          - Counterexamples where greedy fails (coin change with arbitrary denominations)
+      - id: dsa-divide-and-conquer
+        title: Divide and Conquer
+        level: advanced
+        summary: Splitting problems into independent subproblems in JavaScript and analyzing them with
+          recurrences.
+        subtopics:
+          - The divide, conquer and combine structure
+          - Recurrence relations and the Master Theorem (T(n) = aT(n/b) + f(n))
+          - Merge sort applications - counting inversions
+          - Quickselect and median finding
+          - Fast exponentiation and its BigInt variant
+      - id: dsa-bit-manipulation
+        title: Bit Manipulation
+        level: intermediate
+        summary: Using bitwise operators in JavaScript, where operands are converted to 32-bit signed
+          integers, and the tricks interviews ask about.
+        subtopics:
+          - Bitwise operators &, |, ^, ~, <<, >> and >>> and the ToInt32 conversion of operands
+          - Unsigned results with >>> 0 and why 1 << 31 is negative
+          - XOR tricks - single number, swapping and missing number
+          - Counting bits (n & (n - 1)), power-of-two checks and Math.clz32
+          - Bitmasks for subsets and BigInt bitwise operations beyond 32 bits
+  - id: interview-language-mastery
+    title: Interview Prep - Language Concepts and Output Prediction
+    category: interview-prep
+    description: Targeted practice on the JavaScript concept questions and output-prediction puzzles common
+      in intermediate interviews.
+    topics:
+      - id: output-prediction-scope-hoisting
+        title: Output Prediction - Scope, Hoisting and Closures
+        level: intermediate
+        summary: Systematically tracing code involving hoisting, TDZ, closures and loop bindings.
+        subtopics:
+          - var versus let in loops with setTimeout
+          - Function versus variable hoisting conflicts
+          - TDZ ReferenceErrors and shadowing traps
+          - Closure counters and shared state puzzles
+      - id: output-prediction-this-prototypes
+        title: Output Prediction - this and Prototypes
+        level: intermediate
+        summary: Predicting this values and prototype lookups in tricky snippets.
+        subtopics:
+          - Method extraction and callbacks losing this
+          - Arrow functions inside object literals and classes
+          - Prototype property shadowing and instanceof puzzles
+          - new versus bind precedence
+      - id: output-prediction-async
+        title: Output Prediction - Event Loop and Promises
+        level: intermediate
+        summary: Ordering console output across sync code, microtasks, timers and Node-specific queues.
+        subtopics:
+          - Promise.then versus setTimeout ordering
+          - async/await ordering and await of non-promises
+          - process.nextTick, setImmediate and promise ordering in Node
+          - Errors thrown inside promises and timers
+      - id: output-prediction-coercion
+        title: Output Prediction - Coercion and Equality
+        level: intermediate
+        summary: Explaining surprising results using the spec's abstract operations.
+        subtopics:
+          - Addition and comparison operator coercion puzzles
+          - Loose equality edge cases
+          - Floating point and NaN puzzles
+          - Array and object toString/valueOf puzzles
+      - id: conceptual-questions
+        title: Frequently Asked Conceptual Questions
+        level: intermediate
+        summary: Concise, accurate answers to the most common JavaScript theory questions.
+        subtopics:
+          - Explaining closures, the event loop and prototypal inheritance in two minutes
+          - 'Differences: == vs ===, null vs undefined, map vs forEach, call vs apply vs bind'
+          - Shallow versus deep copy and pass-by-value versus pass-by-sharing
+          - How garbage collection and memory leaks work
+          - ESM versus CommonJS and how bundlers work
+  - id: interview-coding-and-design
+    title: Interview Prep - Implementation, System Design and Behavioral
+    category: interview-prep
+    description: Implementing classic JavaScript utilities and built-ins from scratch, frontend/Node system-design-lite,
+      and communicating technical trade-offs in live interviews.
+    topics:
+      - id: implement-utility-functions
+        title: Implementing Utility Functions
+        level: intermediate
+        summary: Writing debounce, throttle, deep clone and other utilities commonly asked in interviews.
+        subtopics:
+          - debounce with leading/trailing options and cancel
+          - throttle with timestamps versus timers
+          - Deep clone handling cycles, Dates, Maps and Sets
+          - Deep equal, flatten (array and object) and get/set by path
+          - memoize and once
+      - id: implement-promise-utilities
+        title: Implementing Promises and Async Utilities
+        level: advanced
+        summary: Building promise primitives and async helpers from scratch.
+        subtopics:
+          - A Promises/A+ compliant MyPromise implementation
+          - Promise.all, allSettled, race and any polyfills
+          - Async task runner with concurrency limit
+          - Retry with backoff, sleep and promisify
+          - Async sequence and timeout wrappers
+      - id: implement-language-polyfills
+        title: Implementing Language Built-ins and Polyfills
+        level: intermediate
+        summary: Reimplementing core built-ins to demonstrate understanding of their semantics.
+        subtopics:
+          - Array.prototype.map, filter and reduce polyfills (including sparse arrays and thisArg)
+          - Function.prototype.call, apply and bind polyfills
+          - Custom new, instanceof and Object.create implementations
+          - EventEmitter with on, off, once and emit
+          - curry, compose and pipe
+      - id: frontend-system-design
+        title: Frontend System Design Lite
+        level: advanced
+        summary: Designing frontend features and components with attention to data flow, performance and
+          UX.
+        subtopics:
+          - Autocomplete/typeahead with debouncing, caching and race handling
+          - Infinite scroll feed with virtualization and pagination
+          - Component API design and state ownership
+          - Rendering strategy choice (CSR, SSR, SSG, ISR)
+          - Accessibility, internationalization and offline support considerations
+      - id: node-system-design
+        title: Node.js Backend System Design Lite
+        level: advanced
+        summary: Designing small backend services in Node.js and justifying runtime-specific decisions.
+        subtopics:
+          - URL shortener or rate limiter in Node with Redis
+          - Handling CPU-bound work (worker_threads, queues) without blocking the loop
+          - File upload pipelines with streams and backpressure
+          - Scaling horizontally, caching layers and statelessness
+      - id: behavioral-technical-tradeoffs
+        title: Behavioral Framing and Communicating Trade-offs
+        level: intermediate
+        summary: Presenting technical decisions, debugging stories and project experience in a structured
+          way.
+        subtopics:
+          - STAR method applied to engineering stories
+          - Explaining trade-offs (framework choice, TypeScript adoption, monorepo vs polyrepo)
+          - Describing a production incident or performance fix with measurable impact
+          - Thinking aloud, asking clarifying questions and handling unknowns in live coding

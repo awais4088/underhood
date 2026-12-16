@@ -1,0 +1,61 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class ScoringWeights(BaseModel):
+    """Weights of the three evaluation categories in a language's overall score."""
+
+    assessments: float = 0.35
+    interviews: float = 0.35
+    coding: float = 0.30
+
+
+class Settings(BaseSettings):
+    """App settings, read from environment variables or backend/.env."""
+
+    app_name: str = "Underhood"
+    api_prefix: str = "/api"
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    database_url: str = f"sqlite:///{BACKEND_DIR / 'data' / 'app.db'}"
+    content_dir: Path = BACKEND_DIR / "content" / "languages"
+
+    # Any OpenAI-compatible chat completions API: Gemini, Groq, OpenRouter, OpenAI, a local model...
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    llm_api_key: str = ""
+    llm_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = 90.0
+    llm_max_retries: int = 2  # extra tries after a rate limit (429) or provider error (5xx)
+    llm_retry_backoff_seconds: float = 1.0  # wait before the first retry; doubles on each retry
+
+    # Learning rules
+    assessment_pass_threshold: float = 90.0  # percent
+    assessment_question_count: int = 10
+    sequential_unlock: bool = True  # a topic unlocks when the previous topic's assessment is passed
+
+    # Interview rules
+    interview_questions_per_concept: int = 6
+    interview_max_questions: int = 12  # cap for multi-concept interviews
+    interview_ready_threshold: float = 80.0  # percent
+    interview_almost_ready_threshold: float = 70.0  # percent; below this an interview is "not ready"
+
+    # Scoring (see docs/SCORING.md)
+    scoring_weights: ScoringWeights = Field(default_factory=ScoringWeights)
+    scoring_recent_attempts: int = 5  # attempts per concept that count
+    scoring_recency_decay: float = 0.7  # weight of each older attempt relative to the next newer one
+    scoring_min_concepts_per_category: int = 3  # fewer than this -> overall score is provisional
+    weak_area_threshold: float = 70.0  # percent
+
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", env_nested_delimiter="__"
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

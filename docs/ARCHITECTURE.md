@@ -1,0 +1,210 @@
+# Architecture
+
+Two parts:
+
+- `backend/`: a FastAPI API.
+- `frontend/`: a React + Vite app that calls the API through React Query hooks.
+
+Every programming language is a **track** that is defined entirely by content
+files. The code treats all tracks the same way.
+
+Related docs:
+
+- [SCORING.md](SCORING.md): how scores are calculated.
+- [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md): how to add a track.
+
+## Backend
+
+### Layers
+
+```
+content/languages/<id>/*.yaml ──► content registry ─┐
+                                                     ├─► services ──► api routes ──► HTTP
+database (SQLAlchemy models) ───────────────────────┤        │
+AI client + prompts ────────────────────────────────┘        └─► serializers ──► response schemas
+```
+
+Each layer only calls the layers below it.
+
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Content | `app/content/` | Loads and validates every language folder at startup and serves it from memory. `schemas.py` defines the file format; `registry.py` loads it, indexes topics in learning order and resolves module prerequisites. |
+| Models | `app/models/` | Database tables. Rows store the language and topic as string ids from the content files. User-owned tables inherit `UserOwned`, which adds `user_id`. |
+| AI | `app/ai/` | `client.py` talks to any OpenAI-compatible API (retries rate limits and provider errors) and extracts JSON from replies. `payloads.py` validates every AI reply before anything is stored. `prompts.py` builds every prompt from a track's `language.yaml` and curriculum. |
+| Services | `app/services/` | All business rules: unlocking and access (`progress.require_unlocked`, `progress.require_interviewable`), assessments, challenges, interviews, mentor, lessons, mastery and scoring. They take plain arguments and raise errors from `app/core/errors.py`, so they don't depend on FastAPI. |
+| API | `app/api/` | Thin route handlers: resolve dependencies (track, owned record), call at most one service, then serialize the result. `serializers.py` turns internal objects into response models. |
+| Schemas | `app/schemas/api.py` | Pydantic request and response models: the API contract the frontend relies on. |
+| Core | `app/core/` | Settings (`config.py`), input size limits (`limits.py`), database engine, session and the `UTCDateTime` column type (`db.py`), shared FastAPI dependencies (`deps.py`), and domain errors (`errors.py`). |
+
+### Naming conventions
+
+- **Services:**
+  - `start_<thing>`, `submit_<thing>`, `abandon_<thing>` and `list_<things>` for
+    attempts.
+  - `get_<thing>` for reads; `regenerate_lesson`, `chat_with_mentor`.
+  - `<verb>_interview` for interview steps: `answer_`, `continue_`, `abandon_`.
+  - Starting an attempt builds the user's `TrackState` and checks access itself
+    (`progress.require_unlocked` / `require_interviewable`), so the access rules
+    live in one place.
+- **Route handlers** that perform an action call exactly one service function and
+  share its name (`start_assessment` → `svc.start_assessment`). Read-only
+  handlers that only load or build something and serialize it (`get_assessment`,
+  `get_language`, `get_topic`, `get_evaluation`, `list_languages`) are named after
+  what they return. Route modules import their service as `svc` (languages.py
+  imports `lessons` and `progress` by name, as it uses both).
+- **Dependencies:**
+  - `require_track` and `require_owned` (in `core/deps.py`) and
+    `LanguageTrack.require_topic` return the object or raise "not found".
+  - A record that belongs to another user is reported as not found.
+  - Type aliases `DB`, `LLM`, `Track`, `UserId` and `AppSettings` keep handler
+    signatures short.
+- **Private helpers** start with `_` and stay in the module that uses them.
+
+### A request, step by step
+
+`POST /api/languages/python/topics/decorators/assessments`:
+
+1. `routes/assessments.py::start_assessment` gets its dependencies:
+   - the `Track` for `python` from the registry (404 if unknown),
+   - a database session, the LLM client, the user id and the settings.
+2. It calls `services/assessments.py::start_assessment`, which:
+   - builds the user's `TrackState` with `progress.build_track_state` (each
+     concept's status and whether it is unlocked),
+   - checks access with `progress.require_unlocked` (404 if the topic is unknown,
+     403 if it is locked),
+   - asks the AI for questions with `prompts.assessment_messages`,
+   - validates the reply with `payloads.parse_questions` (malformed questions are
+     dropped; too few usable questions is a 502),
+   - abandons any unfinished assessment for the topic and saves the new attempt.
+3. `serializers.assessment` removes the answer keys unless the attempt is
+   completed and returns `AssessmentOut`.
+
+Errors are converted to HTTP responses in `main.py`:
+
+| Error | Status |
+|---|---|
+| `NotFoundError` | 404 |
+| `LockedError` | 403 |
+| `ConflictError` (wrong state, e.g. already submitted, or a concurrent request won) | 409 |
+| `ValidationError` (request doesn't match the record, e.g. wrong number of answers) | 422 |
+| Invalid request body (FastAPI/Pydantic) | 422 |
+| AI not configured | 503 |
+| Other AI failure, including an unusable AI reply | 502 |
+
+### AI replies are untrusted
+
+- Every AI reply is checked by `app/ai/payloads.py` **before** anything is saved.
+  Harmless variations are coerced (a list of lines becomes one string, `"85"`
+  becomes 85); anything else is an `AIError` (502), so the user can retry instead
+  of ending up with a record that breaks every later read.
+- A grading or evaluation that leaves an answer, a competency or (for
+  multi-concept interviews) a concept unscored is an error, never a silent 0. The
+  attempt stays in progress: resubmit the assessment, or call `/continue` on the
+  interview.
+- Candidate text (short answers, interview answers) is sent to the AI only as JSON
+  string values, and those prompts tell the AI to treat it as data and ignore any
+  instructions inside it.
+
+### How tracks stay language-agnostic
+
+- **Content:** each track's knowledge lives in `content/languages/<id>/`.
+  `language.yaml` holds the AI's expertise, runtime facts, conventions and
+  "never confuse" rules. `curriculum.yaml` holds the modules, topics and
+  subtopics.
+- **Prompts:** every prompt is built from that content. The mentor, interviewer
+  and graders are language-specific because of the content, not because of code.
+- **Scoring:** scores are always calculated per language. Interviews only include
+  topics from the same track. A mentor comparison with another language happens
+  only when the request asks for it (`compare_with`).
+- **Aligned sections:** OOP and DSA modules use the same module and topic ids
+  in every language, so the same concept can be compared across tracks.
+- **Tests enforce it:** `tests/test_content.py` fails if backend code names a
+  language (any registered language's id, name or editor file extension, as an
+  identifier or string literal), if tracks are not at parity in breadth, or if
+  the OOP and DSA sections don't line up.
+
+### Where to change what
+
+| To change… | Edit |
+|---|---|
+| A track's topics, order or module prerequisites | `content/languages/<id>/curriculum.yaml` |
+| How the AI talks about a language | `content/languages/<id>/language.yaml` (`ai:`) |
+| A lesson by hand | Add `content/languages/<id>/lessons/<topic-id>.md` |
+| Thresholds, weights, question counts | `backend/.env` (all settings are in `app/core/config.py`) |
+| The AI provider or model | `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `backend/.env` |
+| Prompt wording | `app/ai/prompts.py` |
+| Scoring formulas | `app/services/scoring.py` (and update `docs/SCORING.md`) |
+| Mastery statuses, unlocking (`compute_unlocks`), weak areas | `app/services/progress.py` |
+| A new endpoint | A service function in `app/services/`, a route in `app/api/routes/`, models in `app/schemas/api.py` |
+| A new table | `app/models/__init__.py` (tables are created at startup; move to Alembic migrations once the schema settles). Use `UTCDateTime()` for timestamp columns. |
+| Input size limits | `app/core/limits.py` |
+
+### Folder tree
+
+```
+backend/
+  pyproject.toml          ruff (lint/format) and pytest config
+  requirements.txt        runtime dependencies
+  requirements-dev.txt    + pytest, ruff
+  .env.example            every setting, with provider examples
+  app/
+    main.py               app factory, startup (load content, create tables), error handlers
+    core/
+      config.py           Settings (env / .env)
+      db.py               engine, session, Base, UTCDateTime, init_db
+      deps.py             FastAPI dependencies: DB, LLM, Track, UserId, require_* helpers
+      errors.py           NotFoundError, LockedError, ConflictError, ValidationError
+      limits.py           input size limits shared by schemas and services
+    content/
+      schemas.py          format of language.yaml and curriculum.yaml
+      registry.py         loads all tracks; LanguageTrack, TopicRef
+    models/
+      __init__.py         tables: TopicProgress, Lesson, AssessmentAttempt, ChallengeAttempt,
+                          InterviewSession, InterviewTurn
+    ai/
+      client.py           OpenAI-compatible client, retries, JSON extraction, get_llm
+      payloads.py         validation of every AI reply before it is stored
+      prompts.py          all prompt builders
+    services/
+      progress.py         per-concept mastery, module/topic unlocking, track state, learned toggle
+      scoring.py          pure scoring formulas
+      lessons.py          hand-written or AI lessons (cached, regenerate on request)
+      attempts.py         abandoning rules shared by assessments and challenges
+      assessments.py      generate, grade, abandon, list
+      challenges.py       generate, record results, abandon, list
+      interviews.py       interview flow and evaluation, history
+      mentor.py           language-aware mentor replies
+    schemas/
+      api.py              request/response models (the API contract)
+    api/
+      router.py           mounts all route modules under /api
+      serializers.py      internal objects → response models
+      routes/             languages, assessments, challenges, interviews, mentor
+  content/languages/
+    javascript/           language.yaml, curriculum.yaml
+    python/               language.yaml, curriculum.yaml
+  tests/
+    conftest.py           temp database, fake content, FakeLLM
+    test_api.py           endpoint behavior
+    test_api_contract.py  response fields, UTC timestamps, input limits, mentor rules
+    test_attempt_lifecycle.py  abandoning, failed starts, concurrent requests
+    test_ai_replies.py    malformed AI replies are rejected or coerced, never stored broken
+    test_ai_client.py     JSON extraction, retries, malformed provider responses
+    test_prompts.py       candidate text is sent as data
+    test_scoring.py       scoring formulas
+    test_scoring_rules.py pass check, removed topics, readiness bands
+    test_unlocks.py       module prerequisites and unlock rules
+    test_content.py       real curriculum: validity, parity, aligned oop/dsa; no hardcoded languages
+```
+
+### Checks
+
+```bash
+cd backend
+.venv/bin/ruff format app tests && .venv/bin/ruff check app tests
+.venv/bin/python -m pytest
+```
+
+## Frontend
+
+Documented in [frontend/README.md](../frontend/README.md).

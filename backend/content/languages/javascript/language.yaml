@@ -1,0 +1,39 @@
+id: javascript
+name: JavaScript
+track_name: JavaScript Engineering
+tagline: From the ECMAScript spec and V8 internals to production Node.js and frontend systems.
+description: >-
+  The JavaScript language, its engines and runtimes (browsers and Node.js), its tooling
+  and frameworks, and how it is used to build and run production systems.
+color: "#c99a06"
+
+editor:
+  mode: javascript
+  file_extension: .js
+  runner: javascript
+
+ai:
+  code_fence: javascript
+  expertise: >-
+    A senior JavaScript engineer who knows the ECMAScript specification, V8 internals,
+    browser runtimes and Node.js in depth, and who has built and shipped production
+    frontend and backend JavaScript systems.
+  runtime_context: >-
+    JavaScript is defined by the ECMAScript specification (maintained by TC39) and runs in
+    engines such as V8 (Chrome, Node.js, Deno), SpiderMonkey (Firefox) and JavaScriptCore
+    (Safari, Bun). Code runs on a single thread per agent with a call stack, a job queue for
+    promise reactions (microtasks) and host-provided task queues (macrotasks). Concurrency
+    comes from the event loop and asynchronous host APIs; parallelism needs Web Workers or
+    Node.js worker_threads. Browsers expose the DOM and Web APIs; Node.js uses libuv for its
+    event loop phases and its thread pool. Memory is garbage collected (V8: generational,
+    with a scavenger for the young generation and mark-sweep-compact for the old one).
+  conventions:
+    - Use modern syntax (ES2015+) such as const/let, arrow functions, classes, modules and async/await, unless explaining older code.
+    - Say whether behavior comes from the ECMAScript spec, a specific engine, the browser, or Node.js.
+    - When predicting output, walk through the call stack, microtask queue and task queue explicitly.
+  never_confuse:
+    - JavaScript has no GIL; it is single-threaded per agent by design, and workers do not share ordinary objects.
+    - Promises and async/await are not threads, and microtasks are not Python asyncio tasks.
+    - Prototype-based inheritance is not class-based inheritance; `class` is mostly syntax over prototypes.
+    - "`this` depends on how a function is called; it is not Python's explicit `self`."
+    - Browser event loop behavior and Node.js event loop phases differ; say which one you mean.

@@ -1,0 +1,125 @@
+"""The OpenAI-compatible client: JSON extraction, retries and malformed responses."""
+
+import json
+
+import httpx
+import pytest
+
+from app.ai.client import AIError, OpenAICompatibleClient, complete_json, parse_json_object
+
+MESSAGES = [{"role": "user", "content": "Hi"}]
+
+
+def reply(content) -> httpx.Response:
+    return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+
+class Provider:
+    """A scripted provider: returns the given responses in order and records requests."""
+
+    def __init__(self, *responses: httpx.Response) -> None:
+        self.responses = list(responses)
+        self.requests: list[dict] = []
+        self.sleeps: list[float] = []
+
+    def client(self, max_retries: int = 2) -> OpenAICompatibleClient:
+        transport = httpx.MockTransport(self._handle)
+        return OpenAICompatibleClient(
+            "https://ai.test/v1",
+            "key",
+            "model",
+            timeout=1,
+            max_retries=max_retries,
+            backoff_seconds=0.5,
+            http=httpx.Client(transport=transport),
+            sleep=self.sleeps.append,
+        )
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(json.loads(request.content))
+        return self.responses.pop(0)
+
+
+# ---------------------------------------------------------------- JSON extraction
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"a": 1}',
+        '```json\n{"a": 1}\n```',
+        'Here you go:\n```json\n{"a": 1}\n```\nHope that helps!',
+        'Sure! {"a": 1} is the answer.',
+        'Note {not json} then {"a": 1, "b": {"c": "}"}} trailing',
+    ],
+)
+def test_json_object_is_found_anywhere_in_the_reply(raw):
+    assert parse_json_object(raw)["a"] == 1
+
+
+@pytest.mark.parametrize("raw", ["no json here", "[1, 2]", "```\n[1]\n```"])
+def test_reply_without_a_json_object_is_rejected(raw):
+    with pytest.raises(ValueError):
+        parse_json_object(raw)
+
+
+def test_complete_json_retries_once_then_fails():
+    provider = Provider(reply("nope"), reply("still nope"))
+    with pytest.raises(AIError, match="invalid JSON"):
+        complete_json(provider.client(), MESSAGES)
+    assert len(provider.requests) == 2
+
+
+# ---------------------------------------------------------------- HTTP behavior
+
+
+def test_retries_rate_limits_and_server_errors_with_backoff():
+    provider = Provider(httpx.Response(429), httpx.Response(503), reply("ok"))
+    assert provider.client().complete(MESSAGES) == "ok"
+    assert provider.sleeps == [0.5, 1.0]
+
+
+def test_gives_up_after_max_retries():
+    provider = Provider(*[httpx.Response(500, text="boom")] * 3)
+    with pytest.raises(AIError, match="500"):
+        provider.client(max_retries=2).complete(MESSAGES)
+    assert len(provider.requests) == 3
+
+
+def test_client_errors_are_not_retried():
+    provider = Provider(httpx.Response(401, text="bad key"))
+    with pytest.raises(AIError, match="401"):
+        provider.client().complete(MESSAGES)
+    assert len(provider.requests) == 1
+
+
+def test_bad_request_with_json_mode_retries_without_response_format():
+    provider = Provider(httpx.Response(400, text="response_format unsupported"), reply('{"a": 1}'))
+    assert provider.client().complete(MESSAGES, json_output=True) == '{"a": 1}'
+    assert "response_format" in provider.requests[0]
+    assert "response_format" not in provider.requests[1]
+
+
+def test_bad_request_without_json_mode_fails():
+    provider = Provider(httpx.Response(400, text="bad"))
+    with pytest.raises(AIError, match="400"):
+        provider.client().complete(MESSAGES)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"choices": None},
+        {"choices": []},
+        {"choices": [{"message": None}]},
+        {"choices": [{"message": {"content": [1]}}]},
+    ],
+)
+def test_malformed_provider_response_is_an_ai_error(body):
+    provider = Provider(httpx.Response(200, json=body))
+    with pytest.raises(AIError, match="Unexpected response"):
+        provider.client().complete(MESSAGES)
+
+
+def test_null_content_is_an_empty_reply():
+    assert Provider(reply(None)).client().complete(MESSAGES) == ""

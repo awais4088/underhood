@@ -1,0 +1,2259 @@
+modules:
+  - id: origins-philosophy-evolution
+    title: Origins, Philosophy and Evolution of Python
+    category: foundations
+    description: Where Python came from, the design philosophy that shapes it, how the language evolves
+      through PEPs and governance, and the implementations and releases that define it today.
+    topics:
+      - id: python-origins-creator
+        title: Origins of Python and Guido van Rossum
+        level: beginner
+        summary: How Guido van Rossum created Python at CWI in the Netherlands as a successor to the ABC
+          language, and how those roots explain its readability-first design.
+        subtopics:
+          - Guido van Rossum, CWI (Centrum Wiskunde & Informatica) and the Christmas 1989 start of the
+            project
+          - The ABC teaching language and what Python kept (indentation, high-level types) and dropped
+            (closed, non-extensible design)
+          - The Amoeba distributed OS and the need for a scripting language between shell and C
+          - Python 0.9.0 (1991) on alt.sources, Python 1.0 (1994) and the Monty Python naming
+          - Guido's role as BDFL until his 2018 resignation
+      - id: zen-design-philosophy
+        title: The Zen of Python and Language Design Philosophy
+        level: beginner
+        summary: The guiding principles of PEP 20 and PEP 8 and how they appear in concrete language decisions
+          such as explicit self, significant whitespace and one obvious way to do things.
+        subtopics:
+          - PEP 20 aphorisms via import this and how they are applied in design debates
+          - Readability counts, explicit is better than implicit, and errors should never pass silently
+          - Batteries included standard library philosophy and its trade-offs
+          - PEP 8 style conventions and naming idioms (snake_case, CapWords, leading underscore)
+          - What is Pythonic code - EAFP, duck typing and idiomatic constructs
+          - Consenting adults principle - no enforced private members, convention over enforcement
+      - id: pep-process-governance
+        title: PEP Process and Python Governance
+        level: beginner
+        summary: How changes to Python are proposed, discussed and accepted through Python Enhancement
+          Proposals, and how governance moved from a BDFL to an elected Steering Council.
+        subtopics:
+          - PEP 1 and the PEP types (Standards Track, Informational, Process) and statuses
+          - The 2018 PEP 572 walrus controversy and Guido stepping down as BDFL
+          - PEP 13 and the five-member elected Steering Council
+          - Python Software Foundation (PSF), core developers and discuss.python.org
+          - PEP 602 annual release cycle and PEP 387 backwards compatibility and deprecation policy
+      - id: python-2-to-3-transition
+        title: The Python 2 to Python 3 Transition
+        level: intermediate
+        summary: Why Python 3 deliberately broke backwards compatibility, what changed, and how the decade-long
+          migration ended with Python 2 EOL on 1 January 2020.
+        subtopics:
+          - str vs bytes separation and Unicode text by default
+          - print as a function, true division with / vs floor division //, and integer unification (no
+            long)
+          - Views and iterators from dict.keys(), map(), zip() and range() instead of lists
+          - Removal of old-style classes, implicit relative imports and the cmp-based sorting
+          - Migration tooling - 2to3, six, __future__ imports and python-modernize
+          - Lessons learned about ecosystem migration and why it took over ten years
+      - id: python-3x-release-history
+        title: Python 3.x Release History and Highlights
+        level: intermediate
+        summary: The key features each Python 3 release introduced, so a learner can date features and
+          reason about version compatibility in real codebases.
+        subtopics:
+          - 3.5-3.7 - async/await (PEP 492), type hints (PEP 484), f-strings (PEP 498), insertion-ordered
+            dicts guaranteed in 3.7, dataclasses (PEP 557)
+          - 3.8-3.9 - walrus operator (PEP 572), positional-only parameters (PEP 570), dict union operators
+            (PEP 584), builtin generics (PEP 585), PEG parser (PEP 617)
+          - 3.10-3.11 - structural pattern matching (PEP 634), X | Y unions (PEP 604), exception groups
+            (PEP 654), tomllib, Faster CPython speedups
+          - 3.12 - PEP 695 type parameter syntax, PEP 701 f-string grammar, per-interpreter GIL (PEP 684),
+            sys.monitoring (PEP 669)
+          - 3.13 - experimental free-threaded build (PEP 703), experimental JIT (PEP 744), new interactive
+            REPL, PEP 594 dead batteries removed
+          - 3.14 and 3.15 - deferred annotations (PEP 649/749), template strings (PEP 750), concurrent.interpreters
+            (PEP 734), explicit lazy imports (PEP 810) and UTF-8 mode by default (PEP 686)
+      - id: python-implementations
+        title: Python Implementations
+        level: intermediate
+        summary: The difference between Python the language specification and its implementations, and
+          the trade-offs of CPython, PyPy, Jython, IronPython, MicroPython and GraalPy.
+        subtopics:
+          - CPython as the reference implementation written in C and its C API and extension ecosystem
+          - PyPy - RPython toolchain, meta-tracing JIT, faster long-running pure-Python code, cpyext compatibility
+            costs
+          - Jython (JVM) and IronPython (.NET) - host platform interop and lack of a GIL
+          - MicroPython and CircuitPython for microcontrollers with a reduced standard library
+          - GraalPy on GraalVM/Truffle, plus Cython and mypyc as compilers rather than interpreters
+          - Language-defined behavior vs CPython implementation details (GIL, refcounting, id() as address)
+  - id: syntax-builtin-types
+    title: Syntax and Built-in Types
+    category: foundations
+    description: Core syntax, control flow and the built-in data types every Python program relies on,
+      including their performance characteristics and common pitfalls.
+    topics:
+      - id: syntax-statements-expressions
+        title: Syntax, Statements and Expressions
+        level: beginner
+        summary: How Python's indentation-based block structure, statements and expressions work, including
+          truthiness and operator semantics that differ from other languages.
+        subtopics:
+          - Significant indentation, logical vs physical lines and implicit line joining inside brackets
+          - Statements vs expressions and why assignment is a statement (except the walrus :=)
+          - Truthiness rules - falsy values, __bool__ and __len__ fallback
+          - Short-circuit and/or returning operands rather than booleans
+          - Chained comparisons such as a < b < c and their evaluation semantics
+          - Conditional expressions and operator precedence
+      - id: control-flow-loops
+        title: Control Flow and Loops
+        level: beginner
+        summary: if/elif/else, for and while loops including the for/while else clause, and idiomatic
+          iteration with enumerate, zip and range.
+        subtopics:
+          - for loops over iterables rather than index counters
+          - break, continue and the loop else clause executed when no break occurs
+          - enumerate, zip (including strict=True from PEP 618) and reversed
+          - range objects as lazy immutable sequences with O(1) membership for ints
+          - Avoiding mutation of a collection while iterating over it
+      - id: numeric-types
+        title: Numeric Types
+        level: beginner
+        summary: Python's int, float, complex, bool, Decimal and Fraction types, their precision semantics
+          and the arithmetic gotchas interviewers probe.
+        subtopics:
+          - Arbitrary-precision int and the absence of integer overflow
+          - IEEE 754 float, 0.1 + 0.2 != 0.3, math.isclose and float('nan') != itself
+          - bool as a subclass of int (True + True == 2)
+          - Floor division and modulo with negative numbers (-7 // 2 == -4)
+          - decimal.Decimal for money and fractions.Fraction for exact rationals
+          - round() using banker's rounding (round half to even)
+      - id: strings-bytes-unicode
+        title: Strings, Bytes and Unicode
+        level: beginner
+        summary: Immutable str as a sequence of Unicode code points, bytes and bytearray as binary data,
+          and correct encoding/decoding at I/O boundaries.
+        subtopics:
+          - str immutability and why repeated += in loops is slow compared with str.join
+          - Code points vs encodings, str.encode/bytes.decode and UTF-8 defaults
+          - bytes vs bytearray vs memoryview
+          - Slicing, common string methods and str formatting options (%, str.format, f-strings)
+          - Raw strings, escape sequences and Unicode normalization (unicodedata)
+      - id: lists-tuples-sequences
+        title: Lists, Tuples and Sequence Operations
+        level: beginner
+        summary: Mutable lists vs immutable tuples, the sequence protocol, slicing semantics and the time
+          complexity of common operations.
+        subtopics:
+          - List as a dynamic array - amortized O(1) append, O(n) insert(0) and pop(0)
+          - Tuples as immutable records, tuple packing/unpacking and starred assignment
+          - Slicing with start, stop and step, slice objects and slice assignment
+          - Sorting with list.sort vs sorted, key functions and Timsort stability
+          - collections.deque for O(1) operations at both ends
+          - The [[]] * n aliasing pitfall
+      - id: dicts-sets-hashing
+        title: Dictionaries, Sets and Hashing
+        level: intermediate
+        summary: How dict and set rely on hashing, what makes an object hashable, insertion ordering guarantees
+          and the specialized mappings in collections.
+        subtopics:
+          - Hashability, __hash__/__eq__ contract and why lists cannot be dict keys
+          - Average O(1) lookup, worst-case collisions and hash randomization (PYTHONHASHSEED)
+          - Insertion order guaranteed since 3.7 and dict views (keys, values, items)
+          - set and frozenset operations (union, intersection, difference, symmetric difference)
+          - collections.defaultdict, Counter, OrderedDict and ChainMap
+          - dict.get, setdefault, dict comprehensions and the | merge operator
+  - id: objects-references-mutability
+    title: Objects, References and Mutability
+    category: language-core
+    description: Python's object model at the language level - everything is an object, names are references,
+      typing is dynamic but strong, and mutability drives many real bugs.
+    topics:
+      - id: everything-is-an-object
+        title: Everything Is an Object
+        level: beginner
+        summary: Every value in Python, including functions, classes and modules, is an object with an
+          identity, a type and a value.
+        subtopics:
+          - Identity (id()), type (type()) and value of every object
+          - Functions, classes, modules and types as first-class objects
+          - type as the metaclass of classes and object as the root base class
+          - Attributes and the __dict__ namespace on objects
+          - isinstance vs type() comparisons and why isinstance respects inheritance
+      - id: dynamic-strong-typing
+        title: Dynamic and Strong Typing
+        level: beginner
+        summary: Python binds types to objects rather than variables and refuses implicit conversions
+          between unrelated types, and duck typing is how polymorphism usually works.
+        subtopics:
+          - Dynamic typing - names can be rebound to objects of any type
+          - Strong typing - '1' + 1 raises TypeError, unlike JavaScript coercion
+          - Duck typing and protocols as informal interfaces
+          - EAFP (try/except) vs LBYL (if checks) styles
+          - Gradual typing with annotations that are not enforced at runtime
+      - id: names-binding-assignment
+        title: Names, Binding and Assignment
+        level: beginner
+        summary: Variables are names bound to objects; assignment never copies, and understanding binding
+          explains aliasing and augmented assignment behavior.
+        subtopics:
+          - Assignment as name binding and multiple names referencing one object
+          - Augmented assignment (+=) calling __iadd__ in place for mutables vs rebinding for immutables
+          - Tuple unpacking, swapping (a, b = b, a) and extended unpacking
+          - del removes a name binding, not necessarily the object
+          - The t = (1, [2]); t[1] += [3] puzzle - TypeError raised but list mutated
+      - id: mutability-identity
+        title: Mutability and Object Identity
+        level: intermediate
+        summary: Which built-in types are mutable or immutable, the difference between is and ==, and
+          when identity comparisons are correct.
+        subtopics:
+          - Mutable (list, dict, set, bytearray) vs immutable (int, str, tuple, frozenset, bytes) types
+          - is compares identity, == calls __eq__; use is only for singletons like None
+          - Immutable containers holding mutable objects (tuple of lists) and hashability
+          - Why identity of equal small ints and strings is an implementation detail
+          - Defensive copying at API boundaries
+      - id: copying-shallow-deep
+        title: Shallow and Deep Copying
+        level: intermediate
+        summary: How shallow copies share nested objects while deep copies recursively duplicate them,
+          and how to customize copying.
+        subtopics:
+          - Shallow copies via slicing, list(), dict.copy() and copy.copy
+          - copy.deepcopy, the memo dictionary and handling of recursive structures
+          - Customizing with __copy__ and __deepcopy__
+          - copy.replace and __replace__ (3.13) for immutable-style updates
+          - Performance costs of deepcopy and alternatives (immutable data, explicit constructors)
+      - id: argument-passing-mutable-defaults
+        title: Argument Passing and Mutable Defaults
+        level: intermediate
+        summary: Python passes object references (call by sharing), and default argument values are evaluated
+          once at function definition time.
+        subtopics:
+          - Call by sharing vs call by value/reference
+          - Mutating an argument vs rebinding a parameter inside the function
+          - Mutable default arguments evaluated once and stored in __defaults__
+          - The None sentinel idiom and custom sentinel objects
+          - Returning new objects vs mutating in place (sorted vs list.sort convention)
+  - id: functions-scopes-closures-decorators
+    title: Functions, Scopes, Closures and Decorators
+    category: language-core
+    description: Function objects and parameters, namespaces and LEGB scoping, closures with cell objects,
+      and decorators built on top of them.
+    topics:
+      - id: function-objects-parameters
+        title: Function Objects and Parameters
+        level: beginner
+        summary: Defining functions with positional, keyword, default, variadic, positional-only and keyword-only
+          parameters, and inspecting function objects.
+        subtopics:
+          - '*args and **kwargs collection and unpacking at call sites'
+          - Positional-only (/) per PEP 570 and keyword-only (*) parameters
+          - Function attributes - __name__, __qualname__, __defaults__, __kwdefaults__, __code__, __annotations__
+          - inspect.signature and Parameter kinds
+          - lambda expressions and their single-expression limitation
+          - Implicit return None and returning tuples
+      - id: namespaces-legb
+        title: Namespaces and LEGB Scope Resolution
+        level: intermediate
+        summary: How Python resolves names through Local, Enclosing, Global and Built-in scopes, and that
+          scope is determined at compile time.
+        subtopics:
+          - Namespaces as dictionaries - locals(), globals(), builtins module
+          - LEGB lookup order and shadowing built-ins such as list or id
+          - Compile-time scope determination - any assignment makes a name local
+          - Class bodies do not create an enclosing scope for methods
+          - Comprehension scopes and PEP 709 inlined comprehensions (3.12)
+          - Module-level namespace and __builtins__
+      - id: global-nonlocal-unboundlocalerror
+        title: global, nonlocal and UnboundLocalError
+        level: intermediate
+        summary: Rebinding names in outer scopes with global and nonlocal, and why reading a variable
+          before assigning it in the same function raises UnboundLocalError.
+        subtopics:
+          - UnboundLocalError when a local name is read before assignment
+          - global statement and module-level state
+          - nonlocal for rebinding enclosing function variables (PEP 3104)
+          - Mutating vs rebinding outer objects (no keyword needed to mutate)
+          - Why global mutable state hurts testability and thread safety
+      - id: closures-cell-objects
+        title: Closures and Cell Objects
+        level: intermediate
+        summary: Inner functions capture variables from enclosing scopes through cell objects, enabling
+          factories and stateful functions.
+        subtopics:
+          - Free variables, __closure__ and cell_contents
+          - co_freevars and co_cellvars on code objects
+          - Function factories and stateful counters using nonlocal
+          - Closures vs classes vs functools.partial for carrying state
+          - Lifetime of captured variables and memory implications
+      - id: late-binding-closures
+        title: Late Binding Closures
+        level: intermediate
+        summary: Closures look up variables when called, not when defined, which causes the classic lambda-in-a-loop
+          bug.
+        subtopics:
+          - '[lambda: i for i in range(3)] all returning 2'
+          - Fixing with default arguments (lambda i=i - i) or functools.partial
+          - Late binding in callbacks registered inside loops
+          - How cell variables are shared across closures created in the same scope
+      - id: function-decorators-wraps
+        title: Function Decorators
+        level: intermediate
+        summary: Decorators are callables that take and return callables, applied with @ syntax at definition
+          time, and should preserve metadata with functools.wraps.
+        subtopics:
+          - '@decorator as sugar for f = decorator(f) and evaluation order of stacked decorators'
+          - Writing wrappers with *args/**kwargs
+          - functools.wraps, __wrapped__ and preserving __name__ and __doc__
+          - Common decorators - timing, logging, retry, caching, authorization checks
+          - Decorators that run at import time and registration patterns
+      - id: parametrized-class-decorators
+        title: Parametrized Decorators and Class Decorators
+        level: advanced
+        summary: Decorator factories that accept arguments, class-based decorators with __call__, and
+          decorators applied to classes.
+        subtopics:
+          - Three-level nesting for decorators with arguments
+          - Decorators supporting both @deco and @deco(...) usage
+          - Class-based decorators implementing __call__ and descriptor binding issues on methods
+          - Class decorators such as dataclass and functools.total_ordering
+          - Typing decorators with ParamSpec (PEP 612)
+  - id: iterators-generators-comprehensions
+    title: Iterators, Generators and Comprehensions
+    category: language-core
+    description: The iterator protocol behind every for loop, comprehensions, and generators as lazy,
+      resumable functions.
+    topics:
+      - id: iterator-protocol
+        title: The Iterator Protocol
+        level: intermediate
+        summary: Iterables provide __iter__, iterators provide __next__ and raise StopIteration, and for
+          loops are built on this protocol.
+        subtopics:
+          - __iter__ and __next__, iter() and next() with default
+          - Iterable vs iterator distinction and single-pass exhaustion
+          - How a for loop desugars into iter/next/StopIteration
+          - The legacy __getitem__ sequence iteration fallback
+          - iter(callable, sentinel) two-argument form
+      - id: comprehensions
+        title: List, Dict and Set Comprehensions
+        level: beginner
+        summary: Comprehensions build collections declaratively with their own scope, and should be preferred
+          over map/filter for readability when used appropriately.
+        subtopics:
+          - List, dict and set comprehension syntax with conditions
+          - Nested comprehensions and clause ordering
+          - Comprehension variable scoping (no leakage in Python 3)
+          - Walrus operator inside comprehensions and its binding scope
+          - When a plain loop is clearer than a comprehension
+      - id: generator-functions
+        title: Generator Functions
+        level: intermediate
+        summary: Functions containing yield return generator objects that suspend and resume execution,
+          producing values lazily.
+        subtopics:
+          - yield, generator objects and suspended frames
+          - Generator states (created, running, suspended, closed) via inspect.getgeneratorstate
+          - return inside a generator and StopIteration.value
+          - PEP 479 - StopIteration raised inside a generator becomes RuntimeError
+          - Memory benefits for large or infinite sequences
+      - id: generator-expressions-lazy-pipelines
+        title: Generator Expressions and Lazy Pipelines
+        level: intermediate
+        summary: Generator expressions provide lazy comprehension syntax, enabling memory-efficient streaming
+          pipelines.
+        subtopics:
+          - Generator expression syntax and passing directly to functions like sum()
+          - Early binding of the first iterable vs late evaluation of the rest
+          - Chaining generators into pipelines for file and log processing
+          - Exhaustion pitfalls when iterating a generator twice
+          - Trade-offs - laziness vs debuggability and len() availability
+      - id: generator-send-throw-close
+        title: Generator Methods - send, throw and close
+        level: advanced
+        summary: Generators are two-way coroutines that can receive values, have exceptions injected,
+          and be closed with GeneratorExit.
+        subtopics:
+          - send() and priming a generator with next() or send(None)
+          - throw() for injecting exceptions at the yield point
+          - close(), GeneratorExit and cleanup in finally blocks
+          - Generator-based coroutines as the historical basis of asyncio
+          - contextlib.contextmanager built on generator protocol
+      - id: yield-from-delegation
+        title: yield from and Generator Delegation
+        level: advanced
+        summary: PEP 380 yield from delegates to a subgenerator, transparently forwarding send, throw
+          and return values.
+        subtopics:
+          - yield from iterable as shorthand for re-yielding
+          - Transparent forwarding of send() and throw() to the subgenerator
+          - Capturing the subgenerator return value
+          - Recursive generators for tree traversal
+          - Relationship to await and __await__
+  - id: oop-data-model
+    title: OOP and the Python Data Model
+    category: language-core
+    description: Classes, instances and methods, and the special (dunder) methods that let user-defined
+      objects integrate with built-in syntax and functions.
+    topics:
+      - id: classes-instances-attributes
+        title: Classes, Instances and Attributes
+        level: beginner
+        summary: How class and instance attributes are stored and looked up, the role of __init__ and
+          __new__, and the explicit self parameter.
+        subtopics:
+          - Class objects vs instance objects and their __dict__
+          - Class attributes shared by all instances and the mutable class attribute pitfall
+          - __new__ (construction) vs __init__ (initialization)
+          - Explicit self and bound method objects (__self__, __func__)
+          - Dynamic attribute addition, getattr/setattr/hasattr/vars
+      - id: method-types
+        title: Instance, Class and Static Methods
+        level: beginner
+        summary: The differences between instance methods, classmethods and staticmethods and when to
+          use each, including alternative constructors.
+        subtopics:
+          - Instance methods and implicit binding through the function descriptor
+          - '@classmethod for alternative constructors and cls polymorphism'
+          - '@staticmethod as namespaced functions'
+          - Bound vs unbound access (instance.method vs Class.method)
+          - Choosing between methods and module-level functions
+      - id: dunder-methods-data-model
+        title: Special Methods and the Data Model
+        level: intermediate
+        summary: Dunder methods let objects support printing, comparison, hashing, containers and callability,
+          following the protocols in the data model reference.
+        subtopics:
+          - __repr__ vs __str__ vs __format__ and repr conventions
+          - __eq__ and __hash__ - defining __eq__ sets __hash__ to None
+          - Rich comparisons (__lt__ etc.) and functools.total_ordering
+          - Container protocols - __len__, __getitem__, __setitem__, __contains__, __iter__
+          - __call__ for callable objects and __bool__ for truthiness
+          - Special method lookup on the type, not the instance
+      - id: operator-overloading
+        title: Operator Overloading
+        level: intermediate
+        summary: Implementing arithmetic and in-place operators with forward, reflected and in-place dunder
+          methods and the NotImplemented protocol.
+        subtopics:
+          - __add__, __radd__ and __iadd__ dispatch order
+          - Returning NotImplemented vs raising NotImplementedError
+          - Reflected operand priority for subclasses
+          - __matmul__, __neg__, __abs__ and unary operators
+          - Designing immutable value types (Vector, Money) with operators
+      - id: properties-encapsulation
+        title: Properties and Encapsulation
+        level: intermediate
+        summary: Controlling attribute access with property, conventions for privacy and name mangling,
+          and computed attributes.
+        subtopics:
+          - property getter, setter and deleter
+          - Starting with public attributes and migrating to properties without API breaks
+          - Single underscore convention and double underscore name mangling (_Class__attr)
+          - functools.cached_property and its interaction with __dict__
+          - Validation in setters vs in __init__
+      - id: dataclasses-records
+        title: Dataclasses, NamedTuples and Record Types
+        level: intermediate
+        summary: Generating boilerplate with dataclasses (PEP 557), typing.NamedTuple and related record
+          types, and choosing between them.
+        subtopics:
+          - '@dataclass generated methods (__init__, __repr__, __eq__) and options (order, frozen, slots,
+            kw_only)'
+          - field(default_factory=...) and the mutable default protection
+          - __post_init__ and InitVar
+          - typing.NamedTuple and collections.namedtuple as immutable tuples
+          - Dataclass vs attrs vs Pydantic models trade-offs
+  - id: advanced-oop-metaprogramming
+    title: Inheritance, MRO, Descriptors and Metaprogramming
+    category: advanced
+    description: The machinery behind attribute access and class creation - C3 linearization, super(),
+      descriptors, __slots__, ABCs and metaclasses.
+    topics:
+      - id: inheritance-super
+        title: Inheritance and super()
+        level: intermediate
+        summary: Single and multiple inheritance, how super() follows the MRO rather than the parent class,
+          and cooperative method design.
+        subtopics:
+          - Overriding methods and calling base implementations
+          - Zero-argument super() and the __class__ cell
+          - Cooperative multiple inheritance with **kwargs passing
+          - Mixins and composition over inheritance
+          - Liskov substitution in Python codebases
+      - id: mro-c3-linearization
+        title: Method Resolution Order and C3 Linearization
+        level: advanced
+        summary: How Python computes a consistent MRO with the C3 algorithm, resolves the diamond problem
+          and rejects inconsistent hierarchies.
+        subtopics:
+          - __mro__ and mro() inspection
+          - The C3 merge algorithm computed step by step
+          - Diamond inheritance and why each class appears once
+          - TypeError for inconsistent MROs
+          - How super() walks the MRO of the instance's type
+      - id: descriptors
+        title: Descriptors
+        level: advanced
+        summary: Objects implementing __get__, __set__ or __delete__ control attribute access, and power
+          properties, methods, classmethod and staticmethod.
+        subtopics:
+          - Descriptor protocol - __get__, __set__, __delete__ and __set_name__ (PEP 487)
+          - Data vs non-data descriptors and their precedence relative to the instance __dict__
+          - Functions as non-data descriptors producing bound methods
+          - Building reusable validated fields with descriptors
+          - How property, classmethod and staticmethod are implemented
+      - id: attribute-lookup-hooks
+        title: Attribute Lookup and Access Hooks
+        level: advanced
+        summary: The full attribute lookup algorithm in object.__getattribute__ and the hooks for customizing
+          it.
+        subtopics:
+          - object.__getattribute__ lookup order - data descriptors, instance __dict__, non-data descriptors,
+            class attributes
+          - __getattr__ as fallback vs __getattribute__ for every access
+          - __setattr__ and __delattr__ and avoiding infinite recursion
+          - Module-level __getattr__ and __dir__ (PEP 562)
+          - Proxy and lazy-loading object patterns
+      - id: slots
+        title: __slots__
+        level: intermediate
+        summary: Declaring __slots__ removes per-instance __dict__, reducing memory and speeding attribute
+          access at the cost of flexibility.
+        subtopics:
+          - How __slots__ creates member descriptors on the class
+          - Memory savings and no __dict__ or __weakref__ unless declared
+          - Slots and inheritance - empty __slots__ in subclasses
+          - dataclass(slots=True) and incompatibility with cached_property
+          - When to use slots for many small objects
+      - id: abstract-base-classes
+        title: Abstract Base Classes
+        level: intermediate
+        summary: Defining interfaces with abc.ABC and abstractmethod, and using collections.abc for structural
+          checks of container types.
+        subtopics:
+          - abc.ABC, ABCMeta and @abstractmethod instantiation errors
+          - collections.abc (Iterable, Mapping, Sequence) and mixin methods
+          - Virtual subclasses with register() and __subclasshook__
+          - ABCs vs typing.Protocol for interfaces
+      - id: metaclasses-class-creation
+        title: Metaclasses and Class Creation Hooks
+        level: advanced
+        summary: Classes are instances of metaclasses; class creation runs __prepare__, __new__ and __init__
+          on the metaclass, though __init_subclass__ often suffices.
+        subtopics:
+          - type(name, bases, namespace) and the class statement execution steps
+          - Custom metaclasses with __new__, __init__, __call__ and __prepare__
+          - __init_subclass__ (PEP 487) for plugin registration and validation
+          - __class_getitem__ for generic class subscription
+          - Real uses - ORMs (Django models), enum.Enum, ABCMeta and singletons
+          - Metaclass conflicts and why to prefer simpler alternatives
+  - id: oop-principles
+    title: OOP Principles and Design
+    category: oop
+    description: Applying the core object-oriented principles in Python - encapsulation, abstraction,
+      inheritance, polymorphism, composition, interfaces and SOLID - using classes, conventions, ABCs,
+      Protocols and duck typing rather than Java-style ceremony.
+    prerequisites:
+      - oop-data-model
+      - advanced-oop-metaprogramming
+    topics:
+      - id: oop-encapsulation-abstraction
+        title: Encapsulation and Abstraction
+        level: beginner
+        summary: How Python expresses encapsulation through conventions rather than access modifiers,
+          and how abstraction differs from encapsulation.
+        subtopics:
+          - Encapsulation versus abstraction - hiding state versus hiding complexity behind a small API
+          - '"We are all consenting adults" - the _single_underscore internal convention'
+          - Name mangling with __double_underscore (_ClassName__attr) to avoid subclass clashes, not to
+            provide privacy
+          - '@property to enforce invariants while keeping attribute syntax, instead of Java-style getters
+            and setters'
+          - Module-level encapsulation with __all__ and _private module names, and returning copies or
+            read-only views (MappingProxyType, tuples)
+      - id: oop-inheritance-polymorphism
+        title: Inheritance, Polymorphism and Duck Typing
+        level: intermediate
+        summary: Using inheritance and polymorphism in Python, where duck typing and special-method protocols
+          provide most polymorphism and multiple inheritance is available but should be used carefully.
+        subtopics:
+          - Single and multiple inheritance, overriding and cooperative super() calls
+          - Duck typing and EAFP versus LBYL isinstance checks
+          - Protocol-based polymorphism through special methods (__len__, __iter__, __eq__, __add__)
+          - No method overloading - the last def wins; default arguments, *args and functools.singledispatch
+            instead (typing.overload is static only)
+          - When inheritance is appropriate (true is-a, shared invariants) and the fragile base class
+            problem
+      - id: oop-composition-over-inheritance
+        title: Composition over Inheritance
+        level: intermediate
+        summary: Building behavior by combining small objects and functions instead of deep class hierarchies,
+          and when Python mixins are an acceptable middle ground.
+        subtopics:
+          - Has-a versus is-a and why deep hierarchies become rigid
+          - Delegation to injected collaborators and explicit forwarding versus __getattr__ forwarding
+          - Mixin classes (e.g. socketserver.ThreadingMixIn) and keeping them stateless and narrowly scoped
+          - Passing functions and callables as components instead of subclassing to override one method
+          - Refactoring an inheritance hierarchy into composition - a worked example
+      - id: oop-interfaces-contracts
+        title: Interfaces, Protocols and Abstract Classes
+        level: intermediate
+        summary: Choosing between nominal abstract base classes and structural Protocols when designing
+          to interfaces in Python.
+        subtopics:
+          - Programming to an interface - depending on the contract, not the concrete class
+          - abc.ABC with @abstractmethod for nominal interfaces enforced at instantiation
+          - typing.Protocol for structural (static duck typing) interfaces and @runtime_checkable limitations
+          - ABC versus Protocol trade-offs - shared implementation, third-party types, isinstance checks
+          - Documenting contracts with type hints and verifying them with mypy or pyright
+      - id: oop-solid-srp-ocp
+        title: SOLID - Single Responsibility and Open/Closed
+        level: intermediate
+        summary: Applying the Single Responsibility and Open/Closed principles to Python modules, classes
+          and functions.
+        subtopics:
+          - Single Responsibility - one reason to change, applied to classes, modules and functions
+          - Spotting SRP violations - classes mixing validation, persistence, formatting and HTTP concerns
+          - Open/Closed - extending behavior without editing existing code
+          - Replacing if/elif chains with dict dispatch, registries populated by decorators and functools.singledispatch
+          - Over-applying SOLID - premature abstraction and YAGNI
+      - id: oop-solid-lsp-isp-dip
+        title: SOLID - Liskov Substitution, Interface Segregation and Dependency Inversion
+        level: advanced
+        summary: Applying LSP, ISP and DIP in Python, where interfaces are often structural and type checkers
+          can catch substitution errors.
+        subtopics:
+          - Liskov Substitution - subtypes must honor preconditions, postconditions and invariants (Rectangle/Square)
+          - LSP violations Python type checkers flag - incompatible override signatures and return types
+          - Interface Segregation - small Protocols instead of fat base classes
+          - Dependency Inversion - high-level modules depend on abstractions, with concrete adapters injected
+          - Recognizing which SOLID principle a code-review smell violates
+      - id: oop-coupling-cohesion-di
+        title: Coupling, Cohesion and Dependency Injection
+        level: intermediate
+        summary: Measuring design quality by coupling and cohesion, and decoupling Python code with dependency
+          injection, with or without a framework.
+        subtopics:
+          - High cohesion and low coupling, the Law of Demeter and tell-don't-ask
+          - Constructor and parameter injection with default arguments and factory callables
+          - Framework DI - FastAPI Depends, pytest fixtures as injection, and the dependency-injector
+            library
+          - Testing with injected fakes versus unittest.mock.patch on import paths
+          - Circular imports ('partially initialized module' ImportError) as a coupling smell
+  - id: oop-design-patterns
+    title: Design Patterns
+    category: oop
+    description: Classic Gang of Four creational, structural and behavioral patterns translated into idiomatic
+      Python - often as first-class functions, modules, decorators, protocols and __getattr__ rather than
+      class hierarchies - plus anti-patterns and low-level design interviews.
+    prerequisites:
+      - oop-principles
+    topics:
+      - id: pattern-creational
+        title: Creational Patterns - Factory, Builder and Singleton
+        level: intermediate
+        summary: Creating objects in Python with factories, builders and singletons, and recognizing when
+          the language already provides a simpler alternative.
+        subtopics:
+          - Factory functions and @classmethod alternative constructors (dict.fromkeys, datetime.fromtimestamp)
+          - Factory registries mapping names to classes, populated with a registration decorator
+          - Builder versus keyword arguments, defaults and dataclasses
+          - Singletons via module-level instances (sys.modules caching), __new__ overrides, metaclasses
+            and the Borg pattern
+          - Thread-safe lazy initialization with threading.Lock and why singletons hurt testability
+      - id: pattern-structural
+        title: Structural Patterns - Adapter, Decorator, Facade and Proxy
+        level: intermediate
+        summary: Wrapping and combining objects in Python, including the difference between the decorator
+          pattern and @decorator syntax, and proxies built on __getattr__.
+        subtopics:
+          - Adapter - wrapping a third-party API or file-like object to match an expected interface
+          - Decorator pattern - wrapping an object with the same interface to add behavior
+          - Decorator pattern versus Python @decorator syntax (definition-time function or class transformation)
+          - Facade - one simple API over a complex subsystem (e.g. a payments or storage service)
+          - Proxy via __getattr__ delegation, lazy-loading proxies and weakref.proxy
+          - Composite - treating trees uniformly (file system nodes, expression trees)
+      - id: pattern-observer-pubsub
+        title: Behavioral Patterns - Observer and Publish/Subscribe
+        level: intermediate
+        summary: Decoupling producers from consumers in Python with observers, signal libraries and publish/subscribe
+          buses.
+        subtopics:
+          - Observer (direct subscription) versus publish/subscribe (mediated through a broker or channel)
+          - A minimal event bus with callback lists keyed by event name
+          - Avoiding leaks with weakref.WeakMethod and WeakSet for subscribers
+          - Framework signals - Django signals and blinker
+          - Async pub/sub with asyncio.Queue and fan-out to multiple consumers
+      - id: pattern-strategy-command-template
+        title: Behavioral Patterns - Strategy, Command and Template Method
+        level: intermediate
+        summary: Encapsulating interchangeable algorithms and actions in Python, where first-class functions
+          are often enough.
+        subtopics:
+          - Strategy as plain functions or callables in a dict versus strategy classes
+          - Command objects with execute/undo (or __call__) for undo/redo stacks, queues and macro recording
+          - Template method - an ABC fixing the algorithm skeleton with hook methods (unittest.TestCase
+            setUp/tearDown)
+          - Template method versus passing callables (key= functions in sorted, max, min)
+          - Choosing between strategy and template method - composition versus inheritance
+      - id: pattern-state-iterator
+        title: Behavioral Patterns - State and Iterator
+        level: intermediate
+        summary: Modeling state machines and custom traversal in Python with state classes, Enums, transition
+          tables, iterators and generators.
+        subtopics:
+          - State pattern - delegating behavior to the current state object instead of conditionals
+          - Finite state machines with enum.Enum states and a transition table dict
+          - Iterator pattern via __iter__ and __next__ and the iterable versus iterator distinction
+          - Generators as concise iterators, including lazy and infinite sequences
+          - Iterating composite structures (tree traversal with yield from)
+      - id: oop-anti-patterns
+        title: Anti-Patterns and Code Smells
+        level: intermediate
+        summary: Recognizing common object-oriented anti-patterns and Python-specific smells, and refactoring
+          away from them.
+        subtopics:
+          - God objects, deep inheritance trees and anemic domain models
+          - Singleton abuse, hidden global state and mutable class attributes shared across instances
+          - Speculative generality, Java-style getters/setters and unnecessary metaclasses
+          - Monkey patching and from module import * polluting namespaces
+          - Code smells - long parameter lists, feature envy, shotgun surgery - and their refactorings
+      - id: oop-low-level-design
+        title: Low-Level Design Interview Problems
+        level: advanced
+        summary: Approaching object-oriented low-level design interviews in Python - from requirements
+          to classes, relationships and patterns - with classic problems.
+        subtopics:
+          - A repeatable approach - clarify requirements, identify entities, define relationships and
+            responsibilities, then refine
+          - Expressing designs in Python - dataclasses, enum.Enum, ABCs and Protocols
+          - Parking lot - spot types, allocation strategy and fee calculation
+          - Library management system - books, copies, members, loans and reservations
+          - Elevator and vending machine - state pattern and request scheduling
+          - Discussing extensibility, testability and thread safety (locks) in the design
+  - id: exceptions-context-managers
+    title: Exceptions and Context Managers
+    category: language-core
+    description: Python's exception model, chaining and exception groups, and deterministic resource management
+      with the with statement and contextlib.
+    topics:
+      - id: exception-hierarchy-try
+        title: Exception Hierarchy and try Semantics
+        level: beginner
+        summary: The built-in exception hierarchy and the precise semantics of try, except, else and finally.
+        subtopics:
+          - BaseException vs Exception and why KeyboardInterrupt and SystemExit bypass except Exception
+          - Order of except clauses and catching tuples of exceptions
+          - else clause runs only when no exception occurred
+          - finally always runs, and return in finally overrides or swallows (warned by PEP 765 in 3.14)
+          - Bare except and exception variable deletion after the except block
+      - id: raising-chaining
+        title: Raising and Chaining Exceptions
+        level: intermediate
+        summary: Raising exceptions, implicit and explicit chaining, and attaching context to tracebacks.
+        subtopics:
+          - raise, re-raise with bare raise, and raise ... from ... (__cause__)
+          - Implicit chaining via __context__ and raise from None (__suppress_context__)
+          - Traceback objects, __traceback__ and the traceback module
+          - add_note() and __notes__ (PEP 678)
+          - Exceptions in __del__ and threads being reported rather than raised
+      - id: custom-exceptions-design
+        title: Custom Exceptions and Error Handling Design
+        level: intermediate
+        summary: Designing exception hierarchies for libraries and services and choosing between exceptions
+          and return values.
+        subtopics:
+          - Subclassing Exception with library-specific base classes
+          - Catching narrowly and avoiding swallowed errors
+          - EAFP vs LBYL and race conditions in check-then-act code
+          - Translating low-level exceptions at layer boundaries
+          - Warnings module, DeprecationWarning and filters
+      - id: exception-groups
+        title: Exception Groups and except*
+        level: advanced
+        summary: ExceptionGroup and except* (PEP 654) represent and handle multiple concurrent failures,
+          used by asyncio.TaskGroup.
+        subtopics:
+          - ExceptionGroup vs BaseExceptionGroup and nesting
+          - except* matching semantics and splitting groups
+          - split() and subgroup() methods
+          - TaskGroup raising ExceptionGroup on multiple task failures
+      - id: context-manager-protocol
+        title: The Context Manager Protocol
+        level: intermediate
+        summary: The with statement calls __enter__ and __exit__, guaranteeing cleanup and optionally
+          suppressing exceptions.
+        subtopics:
+          - __enter__ return value bound by as and __exit__(exc_type, exc, tb)
+          - Suppressing exceptions by returning a truthy value from __exit__
+          - Multiple and parenthesized context managers (3.10)
+          - Common uses - files, locks, transactions, temporary state
+          - Async context managers with __aenter__ and __aexit__
+      - id: contextlib-tools
+        title: contextlib Utilities
+        level: intermediate
+        summary: Building and composing context managers with the contextlib module.
+        subtopics:
+          - '@contextmanager generator-based context managers and exception handling around yield'
+          - ExitStack and AsyncExitStack for dynamic resource stacks
+          - suppress, closing, nullcontext and chdir
+          - redirect_stdout and redirect_stderr
+          - ContextDecorator for managers usable as decorators
+  - id: functional-programming
+    title: Functional Programming in Python
+    category: advanced
+    description: Using Python's functional toolkit - first-class functions, functools, itertools and operator
+      - and knowing where Python's functional support ends.
+    topics:
+      - id: first-class-functions-hof
+        title: First-Class and Higher-Order Functions
+        level: beginner
+        summary: Passing, returning and storing functions, and using map, filter, sorted and key functions
+          effectively.
+        subtopics:
+          - map, filter and their lazy iterator results
+          - Key functions in sorted, min, max and their stability guarantees
+          - any() and all() short-circuiting
+          - Comprehensions vs map/filter readability trade-offs
+          - Callbacks and strategy pattern with plain functions
+      - id: functools-module
+        title: The functools Module
+        level: intermediate
+        summary: Caching, partial application, reduction and generic dispatch tools in functools.
+        subtopics:
+          - lru_cache and cache - hashable arguments, maxsize, cache_info and memory leaks on methods
+          - partial and partialmethod
+          - reduce and when a loop is clearer
+          - singledispatch and singledispatchmethod
+          - cached_property, total_ordering and wraps
+      - id: itertools-module
+        title: The itertools Module
+        level: intermediate
+        summary: Composable lazy iterator building blocks for efficient looping.
+        subtopics:
+          - Infinite iterators - count, cycle, repeat
+          - chain, islice, takewhile, dropwhile and pairwise
+          - groupby and its requirement for sorted input
+          - product, permutations, combinations and combinations_with_replacement
+          - accumulate, tee, zip_longest and batched (3.12)
+      - id: operator-module
+        title: The operator Module
+        level: intermediate
+        summary: Function forms of operators and attribute/item getters that are faster and clearer than
+          lambdas.
+        subtopics:
+          - itemgetter and attrgetter for sorting keys
+          - methodcaller
+          - add, mul and other operator functions with reduce
+          - Performance compared with equivalent lambdas
+      - id: functional-patterns-limits
+        title: Functional Patterns and Python's Limits
+        level: advanced
+        summary: Immutability, pure functions and recursion in Python, and why Python lacks tail-call
+          optimization.
+        subtopics:
+          - Pure functions and immutable data (tuple, frozenset, MappingProxyType, frozen dataclasses)
+          - No tail-call optimization and sys.getrecursionlimit / RecursionError
+          - Converting recursion to iteration with explicit stacks
+          - Function composition and pipelines without third-party libraries
+          - Guido's stance on functional features and lambda limitations
+  - id: execution-model-bytecode
+    title: Execution Model, Imports and Bytecode
+    category: internals
+    description: How CPython turns source into bytecode and executes it - module import, tokenizing, PEG
+      parsing, AST, compilation to code objects, .pyc caching, the evaluation loop and specialization.
+    topics:
+      - id: execution-model-modules
+        title: Execution Model and Modules
+        level: intermediate
+        summary: Python executes modules top to bottom at import time; code blocks, frames and the __main__
+          module define the runtime execution model.
+        subtopics:
+          - Code blocks, execution frames and naming per the execution model reference
+          - Definitions as executable statements - def and class run at import time
+          - __name__ == '__main__' and python -m execution
+          - Module objects, __file__, __spec__ and __dict__
+          - Interpreter startup - site module, sys.path initialization and -X options
+      - id: import-system
+        title: The Import System
+        level: intermediate
+        summary: How import finds, loads and caches modules via sys.modules, finders and loaders, and
+          how circular imports fail.
+        subtopics:
+          - sys.modules cache and module singletons
+          - sys.path, sys.meta_path, finders, loaders and ModuleSpec (PEP 451)
+          - Packages, __init__.py, namespace packages (PEP 420) and relative imports
+          - Circular imports and partially initialized modules
+          - importlib.import_module, importlib.reload and lazy imports (PEP 810)
+      - id: tokenizer-parser-ast
+        title: Tokenizer, PEG Parser and AST
+        level: advanced
+        summary: Source code is tokenized, parsed by the PEG parser introduced in 3.9 (PEP 617), and turned
+          into an abstract syntax tree.
+        subtopics:
+          - tokenize module and token stream including INDENT/DEDENT
+          - PEG grammar replacing LL(1) parser and what it enabled (parenthesized context managers, match)
+          - ast.parse, ast.dump, NodeVisitor and NodeTransformer
+          - Uses of AST - linters, formatters and safe literal evaluation with ast.literal_eval
+      - id: compiler-code-objects
+        title: Compiler and Code Objects
+        level: advanced
+        summary: The compiler builds a symbol table, control flow graph and bytecode, producing immutable
+          code objects.
+        subtopics:
+          - Symbol table construction and scope classification (local, global, free, cell)
+          - Code object attributes - co_code, co_consts, co_names, co_varnames, co_flags
+          - Peephole and AST-level optimizations such as constant folding
+          - compile(), exec() and eval() built-ins and their modes
+          - Function objects wrapping code objects with globals and defaults
+      - id: pyc-bytecode-caching
+        title: .pyc Files and Bytecode Caching
+        level: intermediate
+        summary: CPython caches compiled bytecode in __pycache__ to speed up imports, with validation
+          via timestamps or hashes.
+        subtopics:
+          - __pycache__ directories and tagged names (PEP 3147)
+          - Magic number versioning and why .pyc is not portable across versions
+          - Timestamp vs hash-based .pyc validation (PEP 552)
+          - py_compile, compileall and PYTHONDONTWRITEBYTECODE
+          - .pyc does not make code run faster, only load faster
+      - id: dis-eval-loop
+        title: dis and the Evaluation Loop
+        level: advanced
+        summary: Reading bytecode with dis and understanding how the ceval loop executes instructions
+          on a stack-based virtual machine with frames.
+        subtopics:
+          - dis.dis output and common opcodes (LOAD_FAST, LOAD_GLOBAL, BINARY_OP, CALL, RETURN_VALUE)
+          - Stack-based VM, value stack and _PyInterpreterFrame
+          - Why local variable access is faster than global access
+          - Bytecode is a CPython implementation detail that changes every release
+          - Using dis to explain output-prediction puzzles (e.g. += on tuple items)
+      - id: adaptive-interpreter-jit
+        title: Specializing Adaptive Interpreter and JIT
+        level: advanced
+        summary: Since 3.11 CPython specializes hot bytecode using inline caches (PEP 659), and newer
+          releases add a tier-2 micro-op optimizer and an experimental copy-and-patch JIT (PEP 744).
+        subtopics:
+          - Quickening, inline caches and specialized instructions (LOAD_ATTR_INSTANCE_VALUE, BINARY_OP_ADD_INT)
+          - Deoptimization when type assumptions fail
+          - Zero-cost exception handling and cheaper frames in 3.11
+          - Tier 2 micro-ops, traces and the copy-and-patch JIT built with LLVM (PEP 744)
+          - Tail-calling interpreter option in 3.14 and how to measure JIT impact
+  - id: cpython-objects-memory
+    title: CPython Object Internals and Memory Management
+    category: internals
+    description: How CPython represents objects in C, implements built-in types, caches and interns values,
+      and manages memory with reference counting, cyclic GC and pymalloc.
+    topics:
+      - id: pyobject-type-objects
+        title: PyObject and Type Objects
+        level: advanced
+        summary: Every CPython object starts with a PyObject header holding ob_refcnt and ob_type, and
+          behavior is defined by PyTypeObject slots.
+        subtopics:
+          - PyObject and PyVarObject structs (ob_refcnt, ob_type, ob_size)
+          - PyTypeObject and tp_* slots (tp_new, tp_getattro, tp_hash, tp_as_number)
+          - How dunder methods map to type slots via slot wrappers
+          - Heap types vs static types and the C API / stable ABI
+          - id() returning the memory address in CPython
+      - id: builtin-type-implementations
+        title: Implementation of Built-in Types
+        level: advanced
+        summary: How list, dict, str and int are implemented in CPython and what that means for performance.
+        subtopics:
+          - list as an array of PyObject pointers with over-allocation growth pattern
+          - Compact ordered dict layout (indices plus entries) and open addressing with perturbation probing
+          - Key-sharing dictionaries for instances (PEP 412)
+          - Flexible string representation (PEP 393) with Latin-1, UCS-2 and UCS-4 storage
+          - int as arrays of 30-bit digits and the int/str conversion length limit (CVE-2020-10735)
+      - id: caching-interning-immortal
+        title: Small Int Caching, Interning and Immortal Objects
+        level: intermediate
+        summary: CPython preallocates small ints, interns some strings and makes certain objects immortal,
+          which explains surprising is results.
+        subtopics:
+          - Small integer cache for -5 to 256
+          - String interning of identifiers and sys.intern
+          - Constant deduplication within a code object making 'a is b' true for equal literals
+          - Immortal objects (PEP 683) for None, True, small ints
+          - Why relying on these behaviors with is is a bug
+      - id: reference-counting
+        title: Reference Counting
+        level: intermediate
+        summary: CPython's primary memory management mechanism frees objects immediately when their reference
+          count reaches zero.
+        subtopics:
+          - Py_INCREF and Py_DECREF and what creates or drops references
+          - sys.getrefcount and why it reports one extra
+          - Deterministic finalization and __del__ timing
+          - Cost of refcounting for multithreading and cache lines
+          - Borrowed vs strong references in the C API
+      - id: cyclic-garbage-collector
+        title: Cyclic Garbage Collector
+        level: advanced
+        summary: A tracing collector supplements refcounting to reclaim unreachable reference cycles among
+          container objects.
+        subtopics:
+          - Why reference cycles defeat refcounting
+          - Generational collection (young/old generations), thresholds and gc.get_threshold
+          - The gc module - collect, disable, freeze, get_referrers and gc.callbacks
+          - Safe finalization of cycles with __del__ (PEP 442)
+          - Incremental GC changes in recent releases and gc.freeze for pre-fork servers
+      - id: pymalloc-allocators
+        title: pymalloc and Memory Allocators
+        level: advanced
+        summary: CPython uses the pymalloc small-object allocator with arenas, pools and blocks, which
+          affects memory returned to the OS.
+        subtopics:
+          - Allocation domains (raw, mem, object) and PYTHONMALLOC
+          - Arenas, pools and size-class blocks for objects up to 512 bytes
+          - Fragmentation and why RSS often does not shrink after freeing
+          - Free lists for frequently allocated types (floats, tuples, frames)
+          - mimalloc usage in the free-threaded build
+      - id: weakrefs-memory-leaks
+        title: Weak References and Memory Leaks
+        level: intermediate
+        summary: Weak references allow referring to objects without keeping them alive, a key tool for
+          caches and avoiding leaks.
+        subtopics:
+          - weakref.ref, proxies and callbacks
+          - WeakValueDictionary, WeakKeyDictionary and WeakSet
+          - weakref.finalize vs __del__
+          - Common Python leaks - global caches, unbounded lru_cache, closures, lingering tracebacks
+          - Diagnosing leaks with tracemalloc snapshots and gc.get_objects
+  - id: concurrency-parallelism-gil
+    title: Threading, Multiprocessing and the GIL
+    category: async-concurrency
+    description: Concurrency and parallelism in Python - the Global Interpreter Lock, threads, processes,
+      executors, the free-threaded build and subinterpreters.
+    topics:
+      - id: concurrency-models-overview
+        title: Concurrency vs Parallelism in Python
+        level: beginner
+        summary: Distinguishing I/O-bound and CPU-bound work and choosing between threads, processes and
+          asyncio.
+        subtopics:
+          - Concurrency vs parallelism definitions
+          - I/O-bound vs CPU-bound workloads and measuring which you have
+          - Decision matrix - threading vs multiprocessing vs asyncio
+          - Amdahl's law and overhead of process creation and IPC
+      - id: gil-mechanics
+        title: The Global Interpreter Lock
+        level: intermediate
+        summary: The GIL lets only one thread execute Python bytecode at a time in CPython, why it exists
+          and where it is released.
+        subtopics:
+          - Why the GIL exists - thread-safe refcounting and simple C extension integration
+          - Switch interval (sys.getswitchinterval, default 5 ms) and GIL handoff
+          - GIL release during blocking I/O and in C extensions (NumPy, hashlib)
+          - The GIL does not make your code thread-safe - x += 1 is not atomic
+          - History of GIL removal attempts (Gilectomy)
+      - id: threading-synchronization
+        title: Threading and Synchronization Primitives
+        level: intermediate
+        summary: Creating threads and coordinating them safely with locks, conditions, events, semaphores
+          and queues.
+        subtopics:
+          - threading.Thread, join and daemon threads
+          - Lock vs RLock, deadlocks and lock ordering
+          - Condition, Event, Semaphore and Barrier
+          - queue.Queue producer-consumer pattern
+          - threading.local and contextvars
+          - Race condition examples and how to reproduce them
+      - id: multiprocessing
+        title: Multiprocessing
+        level: intermediate
+        summary: Achieving CPU parallelism with separate processes, and the costs of serialization and
+          start methods.
+        subtopics:
+          - Process, Pool, map and starmap
+          - Start methods fork, spawn and forkserver, and fork safety issues with threads
+          - Pickling requirements for arguments and results
+          - IPC with Queue, Pipe, shared_memory and Manager
+          - The if __name__ == '__main__' guard on spawn platforms
+      - id: concurrent-futures
+        title: concurrent.futures Executors
+        level: intermediate
+        summary: A high-level Future-based API over thread and process pools.
+        subtopics:
+          - ThreadPoolExecutor and ProcessPoolExecutor
+          - submit, map, as_completed and wait
+          - Future objects, exceptions and cancellation
+          - Sizing pools (max_workers) for I/O vs CPU work
+          - InterpreterPoolExecutor (3.14)
+      - id: free-threading-pep-703
+        title: Free-Threaded Python (PEP 703)
+        level: advanced
+        summary: The optional GIL-free CPython build, experimental in 3.13 and officially supported in
+          3.14 (PEP 779), and what it changes for performance and extensions.
+        subtopics:
+          - python3.13t / 3.14t builds and sys._is_gil_enabled()
+          - Biased reference counting, deferred refcounting and immortalization
+          - Per-object locks for built-in containers and mimalloc
+          - Single-threaded overhead and multi-threaded scaling
+          - C extension compatibility and Py_mod_gil, re-enabling the GIL via PYTHON_GIL
+      - id: subinterpreters
+        title: Subinterpreters
+        level: advanced
+        summary: Multiple isolated interpreters in one process, each with its own GIL since 3.12 (PEP
+          684) and a Python API in 3.14 (PEP 734).
+        subtopics:
+          - Per-interpreter GIL (PEP 684) and per-interpreter state
+          - concurrent.interpreters module and interpreter queues (PEP 734)
+          - Isolation vs sharing data between interpreters
+          - Subinterpreters vs multiprocessing vs free-threading trade-offs
+  - id: asyncio-async-programming
+    title: asyncio and Async Programming
+    category: async-concurrency
+    description: Cooperative concurrency with async/await and the asyncio event loop, structured concurrency,
+      cancellation and integration with blocking code.
+    topics:
+      - id: coroutines-async-await
+        title: Coroutines and async/await
+        level: intermediate
+        summary: Native coroutines (PEP 492) are suspended with await on awaitables, and calling a coroutine
+          function does not run it.
+        subtopics:
+          - async def, coroutine objects and the 'coroutine was never awaited' warning
+          - Awaitables - coroutines, Tasks, Futures and __await__
+          - await as a suspension point and cooperative scheduling
+          - Coroutines built on the generator machinery
+      - id: event-loop
+        title: The asyncio Event Loop
+        level: intermediate
+        summary: A single-threaded loop multiplexes I/O with selectors and runs callbacks and tasks until
+          they await.
+        subtopics:
+          - asyncio.run and loop lifecycle
+          - Selectors (epoll, kqueue), call_soon and call_later
+          - Why one blocking call stalls every task
+          - uvloop as a drop-in faster loop
+          - Debug mode and slow callback detection
+      - id: tasks-structured-concurrency
+        title: Tasks, gather and TaskGroup
+        level: intermediate
+        summary: Running coroutines concurrently with Tasks, gather and structured concurrency via TaskGroup
+          (3.11).
+        subtopics:
+          - asyncio.create_task and keeping strong references to tasks
+          - gather with return_exceptions vs TaskGroup semantics
+          - Cancellation, CancelledError and cleanup with try/finally
+          - asyncio.timeout (3.11), wait_for and shield
+          - as_completed and wait with FIRST_COMPLETED
+      - id: async-sync-primitives
+        title: Async Synchronization and Queues
+        level: intermediate
+        summary: asyncio's Lock, Semaphore, Event and Queue coordinate tasks and implement backpressure
+          and rate limits.
+        subtopics:
+          - asyncio.Lock vs threading.Lock
+          - Semaphore for bounding concurrency (e.g. concurrent HTTP requests)
+          - asyncio.Queue producer-consumer and worker pools
+          - Backpressure with bounded queues
+          - Queue.shutdown (3.13)
+      - id: async-iterators-context-managers
+        title: Async Iterators, Generators and Context Managers
+        level: advanced
+        summary: Asynchronous versions of iteration and context protocols for streaming and resource management.
+        subtopics:
+          - __aiter__ and __anext__ with async for
+          - Async generators and their finalization (aclose)
+          - Async comprehensions
+          - async with, __aenter__/__aexit__ and asynccontextmanager
+          - contextvars propagation across tasks
+      - id: async-blocking-integration
+        title: Mixing Async and Blocking Code
+        level: advanced
+        summary: Calling blocking code from async code and vice versa without stalling the loop, and choosing
+          async libraries.
+        subtopics:
+          - asyncio.to_thread and loop.run_in_executor
+          - run_coroutine_threadsafe from other threads
+          - Async libraries - httpx, aiohttp, asyncpg, async SQLAlchemy
+          - Common bugs - time.sleep in coroutines, sync DB drivers, CPU work in handlers
+          - Alternatives - Trio, AnyIO and gevent monkey patching
+  - id: typing-static-analysis
+    title: Typing, Type Hints and Static Analysis
+    category: advanced
+    description: Gradual typing in Python - annotations, generics, protocols, advanced type constructs,
+      type checkers and runtime use of annotations.
+    topics:
+      - id: type-hints-basics
+        title: Type Hint Fundamentals
+        level: beginner
+        summary: Annotating variables and functions per PEP 484 and modern syntax, and understanding that
+          hints are not enforced at runtime.
+        subtopics:
+          - Function and variable annotations (PEP 3107, PEP 526)
+          - Builtin generics list[int] (PEP 585) and X | None unions (PEP 604)
+          - Any vs object and the gradual typing guarantee
+          - Optional, Callable, Iterable vs concrete collection types in signatures
+          - Type aliases and the type statement (PEP 695)
+      - id: generics-typevar
+        title: Generics and TypeVar
+        level: intermediate
+        summary: Writing generic functions and classes with TypeVar and the PEP 695 type parameter syntax,
+          including bounds and variance.
+        subtopics:
+          - TypeVar, bounds and constraints
+          - Generic classes with Generic[T] vs class Box[T] syntax (PEP 695)
+          - Variance - covariance, contravariance and invariance of list vs Sequence
+          - Type parameter defaults (PEP 696)
+          - ParamSpec, Concatenate and TypeVarTuple
+      - id: protocols-structural-typing
+        title: Protocols and Structural Typing
+        level: intermediate
+        summary: typing.Protocol (PEP 544) enables static duck typing without inheritance.
+        subtopics:
+          - Defining Protocol classes and implicit conformance
+          - runtime_checkable and its limitations (method presence only)
+          - Protocols vs ABCs vs nominal subclassing
+          - Callback protocols with __call__
+      - id: advanced-typing-constructs
+        title: Advanced Typing Constructs
+        level: advanced
+        summary: Precise types with Literal, TypedDict, overloads, narrowing, Self and other typing module
+          constructs.
+        subtopics:
+          - Literal, Final, ClassVar and Annotated
+          - TypedDict with Required/NotRequired/ReadOnly and NewType
+          - '@overload and type narrowing with isinstance, TypeGuard and TypeIs (PEP 742)'
+          - Self (PEP 673), Never/NoReturn and assert_never for exhaustiveness
+          - '@override (PEP 698) and dataclass_transform (PEP 681)'
+      - id: type-checkers-tooling
+        title: Type Checkers and Static Analysis Tools
+        level: intermediate
+        summary: Running mypy, pyright and newer checkers, configuring strictness, and typing third-party
+          code with stubs.
+        subtopics:
+          - mypy configuration, strict mode and incremental adoption
+          - pyright/Pylance and newer Rust-based checkers (ty, Pyrefly)
+          - Stub files (.pyi), typeshed and py.typed (PEP 561)
+          - reveal_type, cast and type ignore comments
+          - Typing in CI and gradual migration of legacy code
+      - id: runtime-annotations
+        title: Annotations at Runtime
+        level: advanced
+        summary: How annotations are stored and evaluated, deferred evaluation in 3.14, and libraries
+          that use hints at runtime.
+        subtopics:
+          - __annotations__ and typing.get_type_hints
+          - from __future__ import annotations (PEP 563) stringified annotations
+          - Deferred evaluation with PEP 649/749 and the annotationlib module (3.14)
+          - TYPE_CHECKING guard for import cycles
+          - Runtime validation with Pydantic and FastAPI using hints
+  - id: environments-packaging-tooling
+    title: Virtual Environments, Packaging and Tooling
+    category: ecosystem
+    description: Isolating environments, managing dependencies, building and publishing packages, and
+      the modern Python toolchain from pip to uv and Ruff.
+    topics:
+      - id: virtual-environments
+        title: Virtual Environments
+        level: beginner
+        summary: How venv isolates project dependencies by redirecting sys.prefix and site-packages, and
+          why system Python should not be modified.
+        subtopics:
+          - venv creation, activation scripts and pyvenv.cfg
+          - sys.prefix vs sys.base_prefix and site-packages resolution
+          - PEP 668 externally managed environments
+          - Managing multiple Python versions with pyenv or uv python
+          - virtualenv, conda and when each fits
+      - id: pip-dependency-resolution
+        title: pip and Dependency Resolution
+        level: beginner
+        summary: Installing packages with pip, version specifiers and the backtracking resolver.
+        subtopics:
+          - Version specifiers and PEP 440 versioning
+          - requirements.txt, constraints files and hash-checking mode
+          - The pip resolver and dependency conflicts
+          - Editable installs (PEP 660)
+          - Direct vs transitive dependencies and pinning strategy for apps vs libraries
+      - id: dependency-managers-lockfiles
+        title: Dependency Managers and Lockfiles
+        level: intermediate
+        summary: Reproducible environments with Poetry, PDM, pip-tools and uv, and the standardized pylock.toml
+          lock file.
+        subtopics:
+          - Poetry - pyproject configuration, poetry.lock and groups
+          - pip-tools (pip-compile) and Pipenv
+          - uv - Rust-based resolver/installer, uv.lock, uv sync, uv run and uvx
+          - pylock.toml (PEP 751) standard lock format
+          - Dependency groups (PEP 735) and inline script metadata (PEP 723)
+      - id: pyproject-build-backends
+        title: pyproject.toml and Build Backends
+        level: intermediate
+        summary: Declaring project metadata and build systems in pyproject.toml and how frontends invoke
+          backends.
+        subtopics:
+          - '[build-system] table (PEP 518) and build backend interface (PEP 517)'
+          - '[project] metadata (PEP 621) and entry points/console scripts'
+          - Backends - setuptools, hatchling, flit-core, pdm-backend and maturin
+          - src layout vs flat layout
+          - '[tool] tables for configuring linters and test runners'
+      - id: wheels-pypi-distribution
+        title: Wheels, sdists and PyPI
+        level: intermediate
+        summary: Building and publishing distributions, wheel compatibility tags and the PyPI publishing
+          workflow.
+        subtopics:
+          - sdist vs wheel and why wheels install faster
+          - Platform tags, manylinux (PEP 600), musllinux and abi3 stable ABI wheels
+          - python -m build, twine and Trusted Publishing via OIDC
+          - Private indexes and --index-url vs --extra-index-url dependency confusion
+          - cibuildwheel for compiled extensions
+      - id: code-quality-tooling
+        title: Linters, Formatters and Code Quality
+        level: beginner
+        summary: Automating style and correctness checks with Ruff, Black, type checkers and pre-commit.
+        subtopics:
+          - Ruff as linter and formatter replacing flake8, isort and pyupgrade
+          - Black formatting philosophy
+          - pre-commit hooks
+          - CI pipelines running lint, type check and tests
+          - Pylint and docstring conventions (PEP 257)
+  - id: testing-debugging-profiling
+    title: Testing, Debugging and Profiling
+    category: ecosystem
+    description: Writing reliable tests with unittest and pytest, mocking correctly, debugging with pdb,
+      and profiling CPU and memory.
+    topics:
+      - id: unittest-framework
+        title: unittest
+        level: beginner
+        summary: The standard library xUnit-style framework and its test discovery, fixtures and assertions.
+        subtopics:
+          - TestCase, setUp/tearDown and setUpClass
+          - assert methods and assertRaises context manager
+          - Test discovery with python -m unittest
+          - IsolatedAsyncioTestCase for async tests
+      - id: pytest-framework
+        title: pytest
+        level: intermediate
+        summary: pytest's plain assert rewriting, fixtures, parametrization and plugin ecosystem.
+        subtopics:
+          - Assertion rewriting and informative failures
+          - Fixtures, scopes, yield fixtures and conftest.py
+          - '@pytest.mark.parametrize, markers and skip/xfail'
+          - Built-in fixtures - tmp_path, monkeypatch, capsys, caplog
+          - Plugins - pytest-asyncio, pytest-xdist, pytest-cov, pytest-django
+      - id: mocking
+        title: Mocking and Test Doubles
+        level: intermediate
+        summary: Replacing dependencies with unittest.mock correctly, including where to patch.
+        subtopics:
+          - Mock vs MagicMock vs AsyncMock
+          - patch targets - patch where the name is looked up, not where it is defined
+          - autospec and spec_set to catch API drift
+          - side_effect, return_value and call assertions
+          - Fakes and dependency injection as alternatives to heavy mocking
+      - id: testing-strategies
+        title: Testing Strategies and Coverage
+        level: intermediate
+        summary: Designing a test suite with the right mix of unit, integration and property-based tests
+          and measuring coverage.
+        subtopics:
+          - Test pyramid and integration tests with real databases (testcontainers)
+          - coverage.py line and branch coverage
+          - Property-based testing with Hypothesis
+          - tox and nox for multi-version testing
+          - doctest and testing async code
+      - id: debugging-tools
+        title: Debugging Python
+        level: intermediate
+        summary: Interactive debugging with pdb and breakpoint(), reading tracebacks, and low-level debugging
+          aids.
+        subtopics:
+          - breakpoint() (PEP 553), PYTHONBREAKPOINT and pdb commands
+          - Post-mortem debugging with pdb.pm and python -m pdb
+          - Reading tracebacks and exception chains
+          - faulthandler for segfaults and hangs, and py-spy dump for live processes
+          - sys.settrace vs sys.monitoring (PEP 669) and remote debugging attach (PEP 768, 3.14)
+      - id: profiling
+        title: CPU and Memory Profiling
+        level: intermediate
+        summary: Finding real bottlenecks with deterministic and sampling profilers and tracing memory
+          allocations.
+        subtopics:
+          - timeit for micro-benchmarks and its pitfalls
+          - cProfile, pstats and snakeviz visualization
+          - Sampling profilers - py-spy, Scalene and the 3.15 profiling.sampling module (PEP 799)
+          - line_profiler for per-line timing
+          - tracemalloc snapshots and memray for memory profiling
+          - Linux perf integration (3.12+)
+  - id: web-frameworks
+    title: Web Frameworks - Django, Flask and FastAPI
+    category: frameworks
+    description: The WSGI/ASGI server interfaces and the major Python web frameworks, their architectures
+      and trade-offs.
+    topics:
+      - id: wsgi-asgi-interfaces
+        title: WSGI and ASGI
+        level: intermediate
+        summary: The server-application interfaces that decouple Python web frameworks from servers, synchronous
+          WSGI (PEP 3333) and asynchronous ASGI.
+        subtopics:
+          - WSGI callable (environ, start_response) and middleware
+          - ASGI scope, receive and send, and lifespan events
+          - Why WebSockets and long-lived connections need ASGI
+          - Writing a minimal WSGI and ASGI app by hand
+      - id: django-architecture
+        title: Django Architecture
+        level: intermediate
+        summary: Django's batteries-included design, MTV pattern and request/response lifecycle.
+        subtopics:
+          - Projects, apps, settings and the MTV (model-template-view) pattern
+          - URLconf, function-based vs class-based views
+          - Middleware chain and request/response lifecycle
+          - Admin, forms, authentication and signals
+          - Async views and ASGI support limitations
+      - id: django-rest-framework
+        title: Django REST Framework
+        level: intermediate
+        summary: Building APIs with DRF serializers, viewsets, routers, authentication and permissions.
+        subtopics:
+          - Serializers and ModelSerializer validation
+          - APIView, generic views, ViewSets and routers
+          - Authentication, permissions and throttling classes
+          - Pagination and filtering
+          - Django Ninja as a type-hint-based alternative
+      - id: flask-framework
+        title: Flask
+        level: intermediate
+        summary: Flask's microframework design built on Werkzeug and Jinja2, with context locals and extensions.
+        subtopics:
+          - Application factory pattern and blueprints
+          - Application and request contexts, g and current_app context locals
+          - Werkzeug routing and Jinja2 templating
+          - Extensions - Flask-SQLAlchemy, Flask-Login, Flask-Migrate
+          - Quart as async Flask
+      - id: fastapi-framework
+        title: FastAPI
+        level: intermediate
+        summary: FastAPI's type-hint driven design on Starlette and Pydantic, with dependency injection
+          and automatic OpenAPI docs.
+        subtopics:
+          - Path operations, request validation and response models with Pydantic v2
+          - Depends dependency injection and yield dependencies
+          - async def vs def endpoints and the threadpool for sync handlers
+          - Automatic OpenAPI schema and Swagger UI
+          - Background tasks, middleware and lifespan handlers
+      - id: framework-selection
+        title: Choosing a Python Web Framework
+        level: intermediate
+        summary: Comparing Django, Flask, FastAPI and alternatives like Litestar and aiohttp for different
+          project needs.
+        subtopics:
+          - Monolith with admin and ORM vs lightweight API services
+          - Sync vs async ecosystems and library availability
+          - Performance claims vs real bottlenecks (database, network)
+          - Team size, conventions and long-term maintenance
+  - id: databases-orms-apis
+    title: Databases, ORMs and API Development
+    category: frameworks
+    description: Database access from Python with DB-API drivers, SQLAlchemy and the Django ORM, avoiding
+      N+1 queries, migrations and REST API design.
+    topics:
+      - id: db-api-drivers
+        title: DB-API and Database Drivers
+        level: intermediate
+        summary: The PEP 249 DB-API, connections, cursors, transactions and parameterized queries with
+          drivers like psycopg and asyncpg.
+        subtopics:
+          - Connection, cursor, commit and rollback per PEP 249
+          - Parameterized queries vs string formatting (SQL injection)
+          - psycopg 3, asyncpg and sqlite3
+          - Connection pooling and pool sizing per worker process
+          - Transaction isolation levels and autocommit
+      - id: sqlalchemy
+        title: SQLAlchemy Core and ORM
+        level: intermediate
+        summary: SQLAlchemy 2.0's Engine, Core expression language, ORM Session with unit of work and
+          identity map, and async support.
+        subtopics:
+          - Engine, Connection and Core select() expressions
+          - Declarative mapping with Mapped and mapped_column
+          - Session, unit of work, identity map and flush vs commit
+          - Relationship loading strategies (lazy, joinedload, selectinload)
+          - AsyncSession and session scoping per request
+      - id: django-orm
+        title: Django ORM
+        level: intermediate
+        summary: QuerySet laziness and caching, query expressions, aggregation and transactions in the
+          Django ORM.
+        subtopics:
+          - Lazy QuerySets, evaluation triggers and result caching
+          - F expressions, Q objects, annotate and aggregate
+          - transaction.atomic, select_for_update and race conditions
+          - Managers, custom querysets and raw SQL escape hatches
+          - bulk_create, update and only/defer for efficiency
+      - id: n-plus-one-query-optimization
+        title: N+1 Queries and Query Optimization
+        level: intermediate
+        summary: Recognizing and fixing the N+1 query problem and other ORM performance traps.
+        subtopics:
+          - How lazy loading of relations causes N+1 queries
+          - select_related vs prefetch_related in Django
+          - joinedload vs selectinload in SQLAlchemy
+          - Detecting queries with django-debug-toolbar, nplusone, SQL logging and EXPLAIN
+          - Indexes and pagination with keyset vs offset
+      - id: migrations-schema-evolution
+        title: Migrations and Schema Evolution
+        level: intermediate
+        summary: Managing schema changes with Alembic and Django migrations, including safe zero-downtime
+          patterns.
+        subtopics:
+          - Alembic autogenerate and revision chains
+          - Django makemigrations, migrate and data migrations
+          - Expand-and-contract for zero-downtime deployments
+          - Locking risks when adding columns and indexes
+      - id: rest-api-design
+        title: API Design and Validation
+        level: intermediate
+        summary: Designing robust HTTP APIs in Python with validation, serialization, versioning, pagination
+          and authentication.
+        subtopics:
+          - Request/response validation with Pydantic models and serializers
+          - REST resource design, status codes and error formats (RFC 9457 problem details)
+          - Pagination, filtering and versioning strategies
+          - Authentication with sessions, JWT and OAuth2
+          - Idempotency keys, rate limiting and GraphQL alternatives (Strawberry)
+  - id: production-backend-engineering
+    title: Backend Architecture and Production Engineering
+    category: production
+    description: Running Python services in production - application servers, deployment, background jobs,
+      caching, observability and reliability.
+    topics:
+      - id: application-servers
+        title: Application Servers - Gunicorn and Uvicorn
+        level: intermediate
+        summary: How Python apps are served with pre-fork process managers and ASGI servers, and how to
+          size workers.
+        subtopics:
+          - Gunicorn pre-fork model, worker classes (sync, gthread, gevent) and --preload
+          - Uvicorn, uvicorn workers under Gunicorn, Hypercorn and Granian
+          - Worker and thread count sizing for CPU and I/O workloads
+          - Timeouts, graceful restarts and max-requests for leak mitigation
+          - Reverse proxies (Nginx) and keep-alive
+      - id: deployment-containers
+        title: Deployment and Containerization
+        level: intermediate
+        summary: Packaging and configuring Python services for containers and cloud platforms following
+          twelve-factor principles.
+        subtopics:
+          - Multi-stage Docker builds, slim base images and non-root users
+          - PYTHONUNBUFFERED, PYTHONDONTWRITEBYTECODE and signal handling as PID 1
+          - Configuration via environment with pydantic-settings
+          - Kubernetes probes, rolling deployments and serverless (AWS Lambda) cold starts
+          - Dependency caching in CI and reproducible builds
+      - id: background-jobs
+        title: Background Jobs and Task Queues
+        level: intermediate
+        summary: Offloading work to task queues such as Celery, RQ, Dramatiq and ARQ, and designing reliable
+          tasks.
+        subtopics:
+          - Celery architecture - broker, workers, result backend and beat
+          - Retries, acks_late, idempotency and at-least-once delivery
+          - RQ, Dramatiq and ARQ for async workloads
+          - Scheduling, prioritization and dead-letter handling
+      - id: caching-strategies
+        title: Caching Strategies
+        level: intermediate
+        summary: In-process and distributed caching with Redis, invalidation strategies and cache stampede
+          prevention.
+        subtopics:
+          - In-process caches (functools.lru_cache, cachetools) vs Redis/Memcached
+          - Cache-aside, write-through and TTLs
+          - Cache stampede and locking or probabilistic early expiration
+          - Django cache framework and HTTP caching headers
+      - id: logging-observability
+        title: Logging and Observability
+        level: intermediate
+        summary: Structured logging with the logging module, metrics, distributed tracing and error tracking.
+        subtopics:
+          - logging hierarchy - loggers, handlers, formatters, propagation and dictConfig
+          - Structured JSON logging with structlog and correlation IDs via contextvars
+          - Metrics with Prometheus client and RED/USE methods
+          - Distributed tracing with OpenTelemetry auto-instrumentation
+          - Error tracking with Sentry
+      - id: reliability-patterns
+        title: Reliability and Resilience Patterns
+        level: advanced
+        summary: Building services that degrade gracefully with timeouts, retries, circuit breakers and
+          clean shutdown.
+        subtopics:
+          - Timeouts on every network call (httpx, requests)
+          - Retries with exponential backoff and jitter (tenacity)
+          - Circuit breakers and bulkheads
+          - Graceful shutdown on SIGTERM and draining connections
+          - Health checks and readiness vs liveness
+  - id: performance-security
+    title: Performance Optimization and Security
+    category: production
+    description: Making Python code fast through measurement, algorithmic choices and native acceleration,
+      and keeping it secure against common Python-specific vulnerabilities.
+    topics:
+      - id: performance-fundamentals
+        title: Performance Fundamentals
+        level: intermediate
+        summary: Measuring before optimizing and choosing the right data structures based on their complexity.
+        subtopics:
+          - Profile first - avoiding premature optimization
+          - Time complexity of list, dict, set and deque operations
+          - Membership tests in set vs list
+          - Algorithmic improvements vs micro-optimizations
+          - Benchmarking with pyperf and avoiding noisy measurements
+      - id: python-level-optimizations
+        title: Python-Level Optimizations
+        level: intermediate
+        summary: Idiomatic techniques that reduce interpreter overhead in hot code.
+        subtopics:
+          - Leveraging built-ins and C-implemented stdlib functions
+          - Local variable binding and avoiding attribute lookups in loops
+          - str.join, comprehensions and generators vs repeated appends
+          - __slots__ and avoiding excessive object creation
+          - Caching with lru_cache and precomputation
+      - id: native-acceleration
+        title: Native Acceleration
+        level: advanced
+        summary: Escaping interpreter overhead with vectorization, compiled extensions and alternative
+          runtimes.
+        subtopics:
+          - NumPy vectorization and avoiding Python loops over arrays
+          - Cython, mypyc and Numba
+          - C extensions, ctypes and cffi
+          - Rust extensions with PyO3 and maturin
+          - PyPy for long-running pure-Python workloads
+      - id: secure-coding-python
+        title: Secure Coding in Python
+        level: intermediate
+        summary: Python-specific vulnerabilities and safe alternatives for dynamic execution, deserialization
+          and subprocesses.
+        subtopics:
+          - eval/exec risks and ast.literal_eval
+          - pickle and yaml.load arbitrary code execution vs json and yaml.safe_load
+          - subprocess with shell=True and command injection (shlex.quote)
+          - Path traversal and tarfile extraction filters (PEP 706)
+          - SQL injection and parameterized queries
+      - id: secrets-cryptography
+        title: Secrets and Cryptography
+        level: intermediate
+        summary: Using the right standard library and third-party tools for randomness, hashing and credentials.
+        subtopics:
+          - secrets vs random for tokens
+          - hashlib, hmac and hmac.compare_digest for timing-safe comparison
+          - Password hashing with argon2 or bcrypt rather than SHA-256
+          - The cryptography package and ssl context defaults
+          - Managing secrets outside source control
+      - id: web-supply-chain-security
+        title: Web and Supply Chain Security
+        level: intermediate
+        summary: Protecting Python web apps against OWASP risks and securing the dependency supply chain.
+        subtopics:
+          - CSRF, XSS with template autoescaping and secure cookies in Django/Flask
+          - Security headers, CORS configuration and DEBUG=False in production
+          - Typosquatting and malicious packages on PyPI
+          - pip-audit, Bandit and dependency pinning with hashes
+          - SBOMs and Sigstore/attestations for published packages
+  - id: modern-python-future
+    title: Modern Python Features and the Future
+    category: advanced
+    description: Recently added language features and where CPython is heading - pattern matching, new
+      string syntax, faster CPython, free-threading and annual release changes.
+    topics:
+      - id: structural-pattern-matching
+        title: Structural Pattern Matching
+        level: intermediate
+        summary: The match statement (PEP 634-636) destructures data with literal, capture, class, sequence
+          and mapping patterns.
+        subtopics:
+          - Literal, capture, wildcard and value patterns (dotted names)
+          - Sequence and mapping patterns with star captures
+          - Class patterns and __match_args__
+          - Guards and OR patterns
+          - Pitfall - a bare name is a capture, not a comparison
+      - id: string-formatting-evolution
+        title: f-strings and Template Strings
+        level: intermediate
+        summary: f-strings (PEP 498), their formalized grammar in 3.12 (PEP 701), and template strings
+          (PEP 750) in 3.14.
+        subtopics:
+          - f-string format specs, conversions (!r) and the = debugging specifier
+          - PEP 701 - nested quotes, multiline expressions and comments in f-strings
+          - t-strings producing Template objects for safe SQL/HTML processing (PEP 750)
+          - Logging lazy formatting vs f-strings
+      - id: modern-syntax-additions
+        title: Modern Syntax Additions
+        level: intermediate
+        summary: Smaller syntax improvements across recent releases that change everyday code.
+        subtopics:
+          - Assignment expressions := (PEP 572)
+          - Dict merge operators | and |= (PEP 584)
+          - Parenthesized context managers and except without parentheses (PEP 758)
+          - Generic type parameter syntax and type aliases (PEP 695)
+          - removeprefix/removesuffix and other new built-in methods
+      - id: developer-experience-improvements
+        title: Developer Experience Improvements
+        level: beginner
+        summary: Better error messages, a new REPL and other usability improvements from 3.10 onward.
+        subtopics:
+          - Precise error locations in tracebacks (PEP 657) and "Did you mean" suggestions
+          - New interactive REPL in 3.13 with multiline editing and colors
+          - Colorized tracebacks and syntax highlighting
+          - Faster startup and asyncio introspection tooling
+      - id: faster-cpython-roadmap
+        title: Faster CPython and the Performance Roadmap
+        level: advanced
+        summary: The Faster CPython initiative and the path through specialization, JIT and free-threading.
+        subtopics:
+          - 3.11 speedups (commonly cited 10-60%) and their sources
+          - JIT progress and when it helps
+          - Free-threading phases (PEP 703, PEP 779) and ecosystem readiness
+          - Explicit lazy imports (PEP 810) for startup time
+          - Limitations - C extension compatibility and the C API evolution
+      - id: stdlib-evolution
+        title: Standard Library Evolution
+        level: intermediate
+        summary: Additions and removals in the standard library and how to keep codebases current.
+        subtopics:
+          - tomllib, zoneinfo, graphlib and compression.zstd (3.14)
+          - PEP 594 removal of dead batteries (cgi, telnetlib, asynchat) in 3.13
+          - Deprecation policy and upgrading with pyupgrade/Ruff
+          - Support lifecycle - bugfix vs security-only releases and EOL dates
+          - Planning upgrades across annual releases
+  - id: dsa-foundations
+    title: Complexity Analysis and Problem Solving
+    category: dsa
+    description: The analytical toolkit for data structures and algorithms in Python - asymptotic notation,
+      amortized analysis, recursion and its limits, the real cost of built-in operations, numeric behavior,
+      and a repeatable interview problem-solving framework.
+    prerequisites:
+      - syntax-builtin-types
+      - functions-scopes-closures-decorators
+    topics:
+      - id: dsa-big-o
+        title: Big-O, Big-Theta and Big-Omega
+        level: beginner
+        summary: Describing how running time and memory grow with input size, and analyzing Python code
+          with loops, comprehensions and hidden built-in costs.
+        subtopics:
+          - Big-O (upper bound), Big-Omega (lower bound) and Big-Theta (tight bound) and how interviews
+            use Big-O loosely
+          - Common growth classes - O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n), O(n!)
+          - Dropping constants and lower-order terms, and multiple variables (O(n + m), O(n * m))
+          - Hidden loops in comprehensions, `in` on lists and slicing inside a loop
+          - Best, worst and average case
+      - id: dsa-space-amortized
+        title: Space Complexity and Amortized Analysis
+        level: intermediate
+        summary: Accounting for auxiliary memory and recursion depth, and understanding amortized O(1)
+          operations such as list.append.
+        subtopics:
+          - Auxiliary versus total space and counting recursion stack frames
+          - Amortized analysis with dynamic arrays - CPython list over-allocation makes append O(1) amortized
+          - Per-object overhead in CPython (sys.getsizeof) and compact alternatives (array, bytearray,
+            __slots__)
+          - Space costs of slicing, sorted(), list(), copy and generator expressions versus lists
+          - Time-space trade-offs - caching, precomputation and in-place algorithms
+      - id: dsa-recursion-call-stack
+        title: Recursion and the Call Stack
+        level: beginner
+        summary: Writing correct recursive functions in Python and understanding the recursion limit and
+          the deliberate absence of tail-call optimization.
+        subtopics:
+          - Base cases, recursive cases and recursion trees for analyzing cost
+          - RecursionError and the default limit of about 1000 frames (sys.getrecursionlimit)
+          - sys.setrecursionlimit and threading.stack_size - when raising the limit is safe and when it
+            crashes the interpreter
+          - No tail-call optimization by design and why tracebacks matter to Python
+          - Converting recursion to iteration with an explicit stack list
+      - id: dsa-builtin-costs
+        title: Cost of Built-in Operations
+        level: intermediate
+        summary: The time complexity of Python's list, dict, set, str and deque operations, and the hidden
+          costs that turn linear solutions quadratic.
+        subtopics:
+          - list - append/pop() O(1) amortized, pop(0)/insert(0, x) O(n), x in list O(n), slicing O(k)
+          - dict and set - average O(1) lookup/insert/delete, O(n) worst case with collisions
+          - str - immutable, so concatenation in loops is O(n^2) in general; use str.join
+          - collections.deque - O(1) at both ends but O(n) indexing in the middle
+          - sorted/list.sort O(n log n), min/max/sum O(n) and the cost of len (O(1))
+      - id: dsa-numeric-limits
+        title: Numeric Limits, Integer Math and Overflow
+        level: intermediate
+        summary: How Python's arbitrary-precision int and IEEE 754 float affect algorithm problems, and
+          the operators that differ from C-family languages.
+        subtopics:
+          - Arbitrary-precision int - no overflow, but big-int arithmetic is not O(1)
+          - Floor division // and modulo % rounding toward negative infinity (sign follows the divisor)
+          - float('inf') and math.inf as sentinels and math.isclose for float comparisons
+          - math.isqrt, math.comb, math.gcd and pow(base, exp, mod) with modular inverse (pow(x, -1, m))
+          - Emulating 32-bit overflow when a problem expects C-style integers
+      - id: dsa-problem-solving-framework
+        title: Problem-Solving Framework for Coding Interviews
+        level: beginner
+        summary: A repeatable process for solving and communicating coding problems in Python under interview
+          conditions.
+        subtopics:
+          - Clarifying inputs, constraints and edge cases before coding
+          - Brute force first, then optimizing using constraints to infer the target complexity
+          - Recognizing patterns from problem cues (sorted input, 'top k', 'subarray', 'shortest path')
+          - Writing clean Python under pressure - standard-library leverage (collections, heapq, bisect,
+            itertools) without hiding complexity
+          - Testing by hand with edge cases (empty, single element, duplicates, negatives) and stating
+            complexity
+  - id: dsa-linear
+    title: Arrays, Hashing and Linear Data Structures
+    category: dsa
+    description: Arrays, strings, hash maps and sets, linked lists, stacks, queues and deques in Python
+      - how the built-ins are implemented in CPython, which collections module tools to use, and how to
+      implement the rest.
+    topics:
+      - id: dsa-arrays-strings
+        title: Arrays and Strings
+        level: beginner
+        summary: Manipulating lists and immutable strings in Python efficiently, including 2D grids and
+          slicing costs.
+        subtopics:
+          - Lists as dynamic arrays of references, in-place updates and reversing or rotating in place
+          - Creating 2D grids with [[0] * m for _ in range(n)] versus the aliasing bug in [[0] * m] *
+            n
+          - Strings are immutable - building results with a list and ''.join, and slicing cost
+          - ord/chr and counting letters with a 26-slot list or Counter
+          - Strings index by code point (PEP 393), str methods (split, strip, isalnum) and string module
+            constants
+          - array.array and bytearray for compact numeric and byte buffers
+      - id: dsa-hash-maps-sets
+        title: Hash Maps and Hash Sets
+        level: intermediate
+        summary: How hash tables work and how CPython implements dict and set, plus the collections tools
+          that make hashing problems concise.
+        subtopics:
+          - Hash table fundamentals - hashing, buckets, collisions (chaining versus open addressing),
+            load factor and resizing
+          - CPython's compact dict (index table plus insertion-ordered entries) and open addressing with
+            perturbed probing
+          - Hashability - tuples and frozensets as keys, lists cannot be keys, and the __hash__/__eq__
+            contract
+          - Counter (most_common, arithmetic), defaultdict(list/int) and dict.get/setdefault
+          - Frequency counting, grouping and two-sum style lookups
+          - set operations (|, &, -, ^) and their complexities
+      - id: dsa-linked-lists
+        title: Linked Lists
+        level: intermediate
+        summary: Implementing singly and doubly linked lists in Python and solving classic pointer-manipulation
+          problems.
+        subtopics:
+          - Node classes (optionally with __slots__ or dataclasses) and when linked lists beat lists
+          - Dummy (sentinel) head nodes to simplify insertions and deletions
+          - Reversing a list iteratively (tuple-assignment pointer swaps) and recursively
+          - Fast and slow pointers - middle node, cycle detection (Floyd) and cycle start
+          - Merging sorted lists and removing the nth node from the end
+          - Doubly linked lists for O(1) removal given a node reference
+      - id: dsa-stacks
+        title: Stacks
+        level: beginner
+        summary: Using lists as stacks in Python and recognizing stack-shaped problems.
+        subtopics:
+          - LIFO semantics with append, pop and peeking via stack[-1]
+          - Balanced parentheses and bracket matching
+          - Evaluating expressions - postfix evaluation and the shunting-yard idea
+          - Min stack with O(1) get_min
+          - Using a stack to simulate recursion and undo history
+      - id: dsa-queues-deques
+        title: Queues and Deques
+        level: intermediate
+        summary: Using collections.deque and the queue module for FIFO and double-ended queues in Python,
+          and avoiding the O(n) list.pop(0) trap.
+        subtopics:
+          - Why list.pop(0) is O(n) and makes BFS quadratic on large inputs
+          - collections.deque - append, appendleft, pop, popleft, rotate and maxlen bounded queues
+          - queue.Queue versus deque - thread safety versus raw speed, and asyncio.Queue
+          - Implementing a queue with two stacks (amortized O(1))
+          - Implementing a circular buffer from scratch
+      - id: dsa-lru-cache
+        title: Designing an LRU Cache
+        level: intermediate
+        summary: Implementing an LRU cache with O(1) get and put in Python, both with OrderedDict and
+          with a dict plus doubly linked list, and relating it to functools.lru_cache.
+        subtopics:
+          - Cache eviction policies - LRU, LFU and FIFO
+          - OrderedDict-based LRU with move_to_end and popitem(last=False)
+          - dict plus doubly linked list implementation for explicit O(1) operations
+          - How functools.lru_cache implements LRU internally and its cache_info
+          - Extending to TTL expiry and explaining memory trade-offs
+  - id: dsa-trees-heaps
+    title: Trees, Heaps and Tries
+    category: dsa
+    description: Hierarchical data structures in Python - binary trees, traversals, binary search trees,
+      heaps and priority queues with heapq, tries and an overview of balanced trees and sorted containers.
+    topics:
+      - id: dsa-binary-trees
+        title: Binary Trees
+        level: beginner
+        summary: Representing binary trees in Python and solving the core recursive tree problems.
+        subtopics:
+          - Terminology - root, leaf, height, depth, full, complete and perfect trees
+          - TreeNode classes (optionally dataclasses) and building trees from level-order lists with None
+          - Recursive thinking - max depth, same tree, invert tree and path sum
+          - Diameter and balanced-tree checks returning tuples from recursion, and nonlocal accumulators
+          - Lowest common ancestor in a binary tree
+      - id: dsa-tree-traversals
+        title: Tree Traversals - Recursive and Iterative
+        level: intermediate
+        summary: Implementing depth-first and breadth-first tree traversals in Python, recursively, iteratively
+          and with generators.
+        subtopics:
+          - Preorder, inorder and postorder traversal recursively
+          - Iterative traversals with an explicit stack to avoid RecursionError on deep trees
+          - Level-order (BFS) traversal with collections.deque and level-by-level processing
+          - Generator-based traversal with yield and yield from
+          - Serializing and deserializing a binary tree
+      - id: dsa-binary-search-trees
+        title: Binary Search Trees
+        level: intermediate
+        summary: Implementing and validating binary search trees in Python and understanding why their
+          performance depends on balance.
+        subtopics:
+          - BST invariant and search, insert and delete (including the two-children case)
+          - Validating a BST with min/max bounds (using float('-inf') and float('inf'))
+          - Inorder traversal yields sorted order - kth smallest and BST iterators
+          - Lowest common ancestor in a BST
+          - O(log n) when balanced versus O(n) when degenerate
+      - id: dsa-heaps-priority-queues
+        title: Heaps and Priority Queues
+        level: intermediate
+        summary: Using heapq (a min-heap over lists) for priority queues in Python and applying it to
+          top-k and merging problems.
+        subtopics:
+          - Array-backed binary heap - parent/child index math, sift up and sift down
+          - heapq - heappush, heappop, heapify (O(n)), heapreplace, heappushpop, nlargest, nsmallest and
+            merge
+          - Max-heaps by negating keys (and the public max-heap functions added in Python 3.14)
+          - Tie-breaking with (priority, counter, item) tuples to avoid comparing uncomparable items
+          - Top-k elements, kth largest, merging k sorted lists and two heaps for a running median
+          - queue.PriorityQueue for thread-safe use
+      - id: dsa-tries
+        title: Tries (Prefix Trees)
+        level: intermediate
+        summary: Implementing a trie in Python for prefix search and word problems.
+        subtopics:
+          - Trie node design with dict children (or nested defaultdicts) and an end-of-word flag
+          - insert, search and starts_with in O(length of word)
+          - Autocomplete - collecting words under a prefix
+          - Word search on a grid with trie pruning
+          - Memory trade-offs versus a set of strings
+      - id: dsa-balanced-trees
+        title: Balanced Trees and Sorted Containers
+        level: advanced
+        summary: An interview-level overview of self-balancing trees and how Python developers get ordered-map
+          behavior without a built-in TreeMap.
+        subtopics:
+          - Why balancing matters - AVL rotations and red-black tree invariants at a conceptual level
+          - B-trees and B+ trees in databases and file systems
+          - No built-in sorted container - bisect on sorted lists and the third-party sortedcontainers
+            (SortedList, SortedDict)
+          - Segment trees and Fenwick (binary indexed) trees for range queries
+          - Choosing a structure from the required operations (ordered iteration, range queries, floor/ceiling)
+  - id: dsa-graphs
+    title: Graphs
+    category: dsa
+    description: Graph representations and algorithms in Python - BFS, DFS, cycle detection, topological
+      sort, shortest paths and union-find - implemented with dicts, defaultdict, deque, heapq and graphlib.
+    topics:
+      - id: dsa-graph-representations
+        title: Graph Representations
+        level: beginner
+        summary: Modeling directed, undirected and weighted graphs in Python and choosing a representation.
+        subtopics:
+          - Terminology - vertices, edges, directed/undirected, weighted, sparse versus dense, connected
+            components
+          - Adjacency lists with defaultdict(list) or lists of lists for integer-labeled nodes
+          - Adjacency matrices and edge lists, and the space/time trade-offs
+          - Building graphs from edge lists and implicit graphs (grids, word ladders)
+          - Tuple coordinates as dict and set keys for grid visited sets
+      - id: dsa-bfs
+        title: Breadth-First Search and Grid Traversal
+        level: intermediate
+        summary: Implementing BFS in Python with collections.deque for level-order exploration and unweighted
+          shortest paths.
+        subtopics:
+          - BFS with deque.popleft and marking visited on enqueue
+          - Shortest path in unweighted graphs and reconstructing paths with a parent dict
+          - Grid BFS with direction tuples - number of islands, rotting oranges
+          - Multi-source BFS
+          - Complexity O(V + E) and memory considerations
+      - id: dsa-dfs-cycles
+        title: Depth-First Search and Cycle Detection
+        level: intermediate
+        summary: Implementing DFS in Python recursively and iteratively, and using it for connectivity
+          and cycle detection.
+        subtopics:
+          - Recursive DFS with a visited set and iterative DFS with an explicit stack
+          - RecursionError risk on large graphs and grids and when to go iterative
+          - Connected components and flood fill
+          - Cycle detection in undirected graphs (parent tracking) and directed graphs (three-color/recursion
+            stack)
+          - Path finding and enumerating all paths with backtracking
+      - id: dsa-topological-sort
+        title: Topological Sort
+        level: intermediate
+        summary: Ordering tasks with dependencies in Python using Kahn's algorithm, DFS-based topological
+          sort and graphlib.
+        subtopics:
+          - Directed acyclic graphs and dependency ordering (course schedule, build systems, package managers)
+          - Kahn's algorithm with in-degree counts and a deque
+          - DFS post-order topological sort
+          - graphlib.TopologicalSorter (3.9+) and CycleError
+          - Lexicographically smallest ordering with heapq
+      - id: dsa-shortest-paths
+        title: Shortest Paths - BFS, Dijkstra and Beyond
+        level: advanced
+        summary: Computing shortest paths in Python - BFS for unweighted graphs, Dijkstra with heapq,
+          and when other algorithms apply.
+        subtopics:
+          - Choosing an algorithm - BFS (unweighted), 0-1 BFS (deque), Dijkstra (non-negative weights),
+            Bellman-Ford (negative edges)
+          - Dijkstra with heapq and lazy deletion of stale entries - O((V + E) log V)
+          - Why Dijkstra fails with negative weights
+          - Bellman-Ford and Floyd-Warshall at an overview level
+          - Modified shortest-path problems (cheapest flights within k stops, network delay time)
+      - id: dsa-union-find
+        title: Union-Find (Disjoint Set Union)
+        level: advanced
+        summary: Implementing union-find in Python with path compression and union by rank, and applying
+          it to connectivity problems.
+        subtopics:
+          - parent and rank (or size) lists, or dicts for arbitrary hashable nodes
+          - find with path compression (iterative to avoid recursion limits) and union by rank - near
+            O(1) amortized
+          - Counting connected components and detecting cycles in undirected graphs
+          - Kruskal's minimum spanning tree
+          - Union-find versus BFS/DFS for dynamic connectivity
+  - id: dsa-patterns
+    title: Algorithm Patterns
+    category: dsa
+    description: The recurring problem-solving patterns behind most array and string interview questions
+      - two pointers, sliding window, prefix sums, binary search, sorting, intervals and monotonic stacks
+      - implemented idiomatically in Python.
+    topics:
+      - id: dsa-two-pointers
+        title: Two Pointers
+        level: beginner
+        summary: Using converging and same-direction pointers in Python to solve list and string problems
+          in linear time.
+        subtopics:
+          - Converging pointers on sorted lists - two-sum II, container with most water
+          - Palindrome checks with str.isalnum filtering
+          - Same-direction (read/write) pointers for in-place removal and deduplication
+          - Three-sum with sorting and duplicate skipping
+          - Tuple-assignment swaps (a[i], a[j] = a[j], a[i])
+      - id: dsa-sliding-window
+        title: Sliding Window
+        level: intermediate
+        summary: Solving contiguous subarray and substring problems in Python with fixed and variable-size
+          windows.
+        subtopics:
+          - Fixed-size windows - maximum sum subarray of size k
+          - Variable-size windows - longest substring without repeating characters
+          - Window state with Counter, defaultdict(int) or 26-slot lists
+          - Minimum window substring and the 'formed' counter technique
+          - Recognizing when sliding window does not apply (negative numbers) and switching to prefix
+            sums
+      - id: dsa-prefix-sums
+        title: Prefix Sums and Difference Arrays
+        level: intermediate
+        summary: Precomputing cumulative sums in Python for O(1) range queries and combining them with
+          hash maps.
+        subtopics:
+          - 1D prefix sums with a leading zero and itertools.accumulate
+          - Subarray sum equals k with prefix sums plus a Counter or defaultdict
+          - 2D prefix sums for matrix region queries
+          - Difference arrays for batched range updates
+          - Prefix products and product of array except self
+      - id: dsa-binary-search
+        title: Binary Search and Binary Search on the Answer
+        level: intermediate
+        summary: Writing bug-free binary search in Python, including boundary variants, the bisect module
+          and searching over the answer space.
+        subtopics:
+          - Loop invariants and half-open [lo, hi) versus closed [lo, hi] templates
+          - bisect_left, bisect_right, insort and the key= parameter (3.10+)
+          - Lower and upper bound (first true) variants written by hand
+          - Rotated sorted lists and peak finding
+          - Binary search on the answer - minimum capacity, Koko eating bananas, split array
+      - id: dsa-sorting
+        title: Sorting Algorithms and Built-in Sort
+        level: intermediate
+        summary: Classic sorting algorithms and the behavior of Python's built-in sort, including stability
+          and key functions.
+        subtopics:
+          - Merge sort, quicksort (pivot choice, worst case) and heap sort complexities
+          - Counting sort and bucket sort for bounded integer keys
+          - list.sort and sorted - stable TimSort (Powersort merge policy since 3.11), in place versus
+            new list
+          - key= functions, reverse=True, tuple keys for multi-key sorting and operator.itemgetter/attrgetter
+          - functools.cmp_to_key for comparator-style ordering
+          - Quickselect for kth element in average O(n)
+      - id: dsa-intervals
+        title: Interval Problems
+        level: intermediate
+        summary: Sorting and sweeping intervals in Python to merge, insert and schedule.
+        subtopics:
+          - 'Sorting intervals by start with key=lambda iv: iv[0]'
+          - Merge overlapping intervals and insert interval
+          - Non-overlapping intervals and greedy by end time
+          - Meeting rooms - minimum rooms with heapq or sweep line over sorted starts and ends
+          - Interval intersection with two pointers
+      - id: dsa-monotonic-stack
+        title: Monotonic Stack and Monotonic Queue
+        level: advanced
+        summary: Using stacks and deques kept in sorted order in Python to answer next-greater and sliding-maximum
+          questions in linear time.
+        subtopics:
+          - Monotonic increasing versus decreasing stacks and the amortized O(n) argument
+          - Next greater element and daily temperatures
+          - Largest rectangle in histogram
+          - Sliding window maximum with a monotonic collections.deque
+          - Storing indices versus values on the stack
+  - id: dsa-advanced
+    title: Backtracking, Dynamic Programming and Advanced Techniques
+    category: dsa
+    description: Advanced algorithmic techniques in Python - backtracking, dynamic programming with lru_cache/cache
+      and tabulation, greedy algorithms, divide and conquer, and bit manipulation with arbitrary-precision
+      integers.
+    topics:
+      - id: dsa-backtracking
+        title: Backtracking
+        level: intermediate
+        summary: Exploring solution spaces in Python with choose-explore-unchoose recursion and pruning,
+          and when itertools does it for you.
+        subtopics:
+          - The choose-explore-unchoose template with a shared path list
+          - Subsets, permutations and combinations (with and without duplicates)
+          - Copying results with path[:] or list(path) to avoid aliasing bugs
+          - itertools.permutations, combinations and product versus hand-written backtracking
+          - Constraint problems - N-Queens, Sudoku, word search, with pruning and complexity estimates
+            (O(2^n), O(n!))
+      - id: dsa-dp-fundamentals
+        title: Dynamic Programming - Memoization and Tabulation
+        level: intermediate
+        summary: Recognizing overlapping subproblems and optimal substructure, and implementing top-down
+          and bottom-up DP in Python.
+        subtopics:
+          - Overlapping subproblems and optimal substructure - Fibonacci and climbing stairs
+          - Top-down memoization with functools.cache / lru_cache(maxsize=None) and hashable arguments
+          - Recursion limits with memoized recursion and switching to bottom-up tabulation
+          - Space optimization with rolling lists or variables, and cache_clear between test cases
+          - Defining state, transition, base cases and answer location
+      - id: dsa-dp-patterns
+        title: Dynamic Programming Patterns
+        level: advanced
+        summary: The common dynamic programming families asked in interviews, solved in Python.
+        subtopics:
+          - 1D DP - house robber, coin change, longest increasing subsequence (O(n log n) with bisect)
+          - 2D grid DP - unique paths and minimum path sum
+          - String DP - longest common subsequence, edit distance and word break
+          - Knapsack (0/1 and unbounded) and subset sum
+          - Interval and state-machine DP (buy and sell stock with cooldown)
+      - id: dsa-greedy
+        title: Greedy Algorithms
+        level: intermediate
+        summary: Making locally optimal choices in Python and proving (or disproving) that they lead to
+          global optima.
+        subtopics:
+          - Greedy choice property and exchange-argument proofs
+          - Jump game, gas station and task scheduling
+          - Activity selection and interval scheduling by end time
+          - Greedy with heapq - meeting rooms, reorganize string
+          - Counterexamples where greedy fails (coin change with arbitrary denominations)
+      - id: dsa-divide-and-conquer
+        title: Divide and Conquer
+        level: advanced
+        summary: Splitting problems into independent subproblems in Python and analyzing them with recurrences.
+        subtopics:
+          - The divide, conquer and combine structure
+          - Recurrence relations and the Master Theorem (T(n) = aT(n/b) + f(n))
+          - Merge sort applications - counting inversions
+          - Quickselect and median finding
+          - Fast exponentiation and built-in pow(base, exp, mod)
+      - id: dsa-bit-manipulation
+        title: Bit Manipulation
+        level: intermediate
+        summary: Using bitwise operators in Python, where integers are arbitrary precision with infinite
+          two's-complement semantics, and the tricks interviews ask about.
+        subtopics:
+          - Bitwise operators &, |, ^, ~, << and >> on arbitrary-precision ints (~x == -x - 1)
+          - Negative numbers as infinite two's complement and masking with & 0xFFFFFFFF to emulate 32-bit
+          - XOR tricks - single number, swapping and missing number
+          - Counting bits (n & (n - 1), int.bit_count() in 3.10+, bin(n).count('1')) and int.bit_length
+          - Bitmasks for subsets and bitmask DP
+  - id: python-interview-prep
+    title: Python Interview Preparation
+    category: interview-prep
+    description: Targeted practice for intermediate Python interviews - predicting output, implementing
+      classic utilities, debugging, explaining concepts, discussing trade-offs and reviewing code.
+    topics:
+      - id: output-prediction-patterns
+        title: Output Prediction Patterns
+        level: intermediate
+        summary: Recognizing the recurring Python behaviors that output-prediction questions test and
+          explaining the mechanism behind each.
+        subtopics:
+          - Mutable default arguments and shared class attributes
+          - Late-binding closures in loops and lambdas
+          - is vs == with small ints, interned strings and constant folding
+          - finally overriding return, and the tuple += list puzzle
+          - Generator exhaustion, iterator laziness and chained comparisons
+          - MRO and super() call order in diamond hierarchies
+      - id: implement-from-scratch
+        title: Implement It from Scratch
+        level: intermediate
+        summary: Building commonly asked utilities that test deep understanding of Python protocols.
+        subtopics:
+          - TTL cache and memoize decorators with arguments and functools.wraps
+          - Retry-with-backoff and timing decorators
+          - Custom context managers (timer, temporary directory) as classes and with contextlib
+          - Custom iterator and generator classes (range, flatten)
+          - A thread-safe token-bucket rate limiter
+      - id: debugging-exercises
+        title: Debugging Exercises
+        level: intermediate
+        summary: Finding and fixing realistic bugs in Python snippets and explaining root causes.
+        subtopics:
+          - UnboundLocalError and scope bugs
+          - Race conditions on shared counters and missing locks
+          - Blocking calls inside async code and un-awaited coroutines
+          - Memory leaks from caches, globals and reference cycles
+          - N+1 queries and patching the wrong target in tests
+      - id: concept-explanation-questions
+        title: Concept Explanation Questions
+        level: intermediate
+        summary: Clearly explaining core Python concepts that interviewers ask about verbally.
+        subtopics:
+          - What the GIL is and when threads still help
+          - How dict and set work and why keys must be hashable
+          - Generators vs lists, iterators vs iterables
+          - Shallow vs deep copy, mutability and argument passing
+          - Decorators, descriptors and metaclasses in two minutes each
+      - id: tradeoff-discussions
+        title: Trade-off Discussions
+        level: advanced
+        summary: Articulating engineering trade-offs in Python technology choices with concrete reasoning.
+        subtopics:
+          - Threads vs processes vs asyncio for a given workload
+          - Django vs Flask vs FastAPI for a new service
+          - dataclass vs Pydantic vs attrs vs NamedTuple
+          - ORM vs raw SQL and sync vs async database access
+          - When to drop to C/Rust extensions or switch runtimes
+      - id: idiomatic-code-review
+        title: Pythonic Code Review
+        level: intermediate
+        summary: Refactoring non-idiomatic code and reviewing Python for correctness, readability and
+          performance.
+        subtopics:
+          - Replacing index loops with enumerate, zip and comprehensions
+          - Using context managers, pathlib and f-strings
+          - Proper exception handling instead of bare except
+          - Adding type hints and docstrings meaningfully
+          - Spotting performance anti-patterns (list membership, string concatenation)

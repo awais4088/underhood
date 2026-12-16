@@ -1,0 +1,17 @@
+// Every React Query key lives here. All per-user progress data sits under ['languages', ...],
+// so invalidating ['languages'] refreshes every progress view after any graded activity.
+export const queryKeys = {
+  languages: {
+    all: ['languages'],
+    detail: (languageId) => ['languages', languageId],
+    topic: (languageId, topicId) => ['languages', languageId, 'topics', topicId],
+    topicAssessments: (languageId, topicId) => ['languages', languageId, 'topics', topicId, 'assessments'],
+    topicChallenges: (languageId, topicId) => ['languages', languageId, 'topics', topicId, 'challenges'],
+    interviews: (languageId, filters = {}) => ['languages', languageId, 'interviews', filters],
+  },
+  // Lessons don't depend on progress, so they live outside ['languages'] and aren't refetched.
+  lesson: (languageId, topicId) => ['lessons', languageId, topicId],
+  assessments: ['assessments'],
+  assessment: (id) => ['assessments', id],
+  interview: (id) => ['interviews', id],
+};

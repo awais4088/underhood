@@ -1,0 +1,236 @@
+"""Turns internal objects into API response models."""
+
+from app.content.registry import LanguageTrack, TopicRef
+from app.core.config import Settings
+from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession
+from app.schemas import api
+from app.services.assessments import public_questions
+from app.services.progress import CategoryStats, ConceptMastery, MasteryStatus, TrackState
+from app.services.scoring import LanguageEvaluation, round_score
+
+WEIGHT_DECIMALS = 3
+
+SCORING_METHOD = (
+    "Each concept's score in a category is a recency-weighted average of its latest completed attempts "
+    "(newest counts most). A category's score is the average over the concepts evaluated in it. The overall "
+    "score is the weighted average of the categories that have data; categories with no data are left out, "
+    "not counted as 0 or 100."
+)
+
+
+def topic_link(ref: TopicRef | None) -> api.TopicLink | None:
+    if ref is None:
+        return None
+    return api.TopicLink(topic_id=ref.topic.id, title=ref.topic.title, module_title=ref.module.title)
+
+
+def _optional_score(value: float | None) -> float | None:
+    return None if value is None else round_score(value)
+
+
+def _category_stats_out(s: CategoryStats) -> api.CategoryStatsOut:
+    return api.CategoryStatsOut(
+        attempts=s.attempts,
+        latest=_optional_score(s.latest),
+        best=_optional_score(s.best),
+        score=_optional_score(s.score),
+    )
+
+
+def concept(c: ConceptMastery) -> api.ConceptOut:
+    t = c.ref.topic
+    return api.ConceptOut(
+        topic_id=t.id,
+        title=t.title,
+        level=t.level.value,
+        summary=t.summary,
+        subtopics=t.subtopics,
+        module_id=c.ref.module.id,
+        module_title=c.ref.module.title,
+        index=c.ref.index,
+        unlocked=c.unlocked,
+        learned=c.learned,
+        assessment_passed=c.assessment_passed,
+        status=c.status.value,
+        assessment=_category_stats_out(c.assessment),
+        interview=_category_stats_out(c.interview),
+        coding=_category_stats_out(c.coding),
+        needs_improvement=c.needs_improvement,
+    )
+
+
+def evaluation(e: LanguageEvaluation) -> api.EvaluationOut:
+    return api.EvaluationOut(
+        overall=_optional_score(e.overall),
+        provisional=e.provisional,
+        reasons=e.reasons,
+        method=SCORING_METHOD,
+        categories=[
+            api.CategoryScoreOut(
+                category=c.category,
+                weight=c.weight,
+                effective_weight=round(c.effective_weight, WEIGHT_DECIMALS),
+                score=_optional_score(c.score),
+                contribution=round_score(c.contribution),
+                concepts_evaluated=c.concepts_evaluated,
+                attempts=c.attempts,
+            )
+            for c in e.categories
+        ],
+    )
+
+
+def language_summary(state: TrackState, settings: Settings) -> api.LanguageSummaryOut:
+    m = state.track.manifest
+    nxt = state.next_recommended
+    assessment_cat = next(c for c in state.evaluation.categories if c.category == "assessments")
+    return api.LanguageSummaryOut(
+        id=m.id,
+        name=m.name,
+        track_name=m.track_name,
+        tagline=m.tagline,
+        description=m.description,
+        color=m.color,
+        editor=api.EditorOut(**m.editor.model_dump()),
+        module_count=len(state.track.curriculum.modules),
+        total_topics=len(state.concepts),
+        learned_topics=sum(1 for c in state.concepts if c.learned),
+        completed_topics=len(state.completed),
+        progress_percent=state.progress_percent,
+        learning_status=state.learning_status,
+        current_module=nxt.ref.module.title if nxt else None,
+        next_topic=topic_link(nxt.ref) if nxt else None,
+        assessment_score=_optional_score(assessment_cat.score),
+        pass_threshold=settings.assessment_pass_threshold,
+        interview_ready_threshold=settings.interview_ready_threshold,
+        evaluation=evaluation(state.evaluation),
+    )
+
+
+def language_detail(state: TrackState, settings: Settings) -> api.LanguageDetailOut:
+    by_module: dict[str, list[ConceptMastery]] = {}
+    for c in state.concepts:
+        by_module.setdefault(c.ref.module.id, []).append(c)
+    track = state.track
+    modules = [
+        api.ModuleOut(
+            id=m.id,
+            title=m.title,
+            category=m.category.value,
+            description=m.description,
+            unlocked=state.modules[m.id].unlocked,
+            prerequisites=[
+                api.ModuleLink(id=p, title=track.get_module(p).title) for p in track.prerequisites(m.id)
+            ],
+            completed_topics=sum(1 for c in by_module[m.id] if c.assessment_passed),
+            topics=[concept(c) for c in by_module[m.id]],
+        )
+        for m in track.curriculum.modules
+    ]
+    awaiting = [c for c in state.concepts if c.status == MasteryStatus.assessment_passed]
+    weak = [c for c in state.concepts if c.needs_improvement]
+    return api.LanguageDetailOut(
+        **language_summary(state, settings).model_dump(),
+        modules=modules,
+        awaiting_interviews=[topic_link(c.ref) for c in awaiting],
+        needs_improvement=[concept(c) for c in weak],
+        recent_interviews=[interview_summary(s, state.track) for s in state.recent_interviews],
+        readiness=api.ReadinessCounts(
+            interview_ready=sum(1 for c in state.concepts if c.status == MasteryStatus.interview_ready),
+            interview_attempted=sum(
+                1 for c in state.concepts if c.status == MasteryStatus.interview_attempted
+            ),
+            awaiting_interview=len(awaiting),
+            needs_improvement=len(weak),
+        ),
+    )
+
+
+def interview_summary(s: InterviewSession, track: LanguageTrack) -> api.InterviewSummaryOut:
+    return api.InterviewSummaryOut(
+        id=s.id,
+        language_id=s.language_id,
+        topics=[topic_link(r) for r in (track.get_topic(t) for t in s.topic_ids) if r],
+        status=s.status,
+        score=s.score,
+        readiness=(s.evaluation or {}).get("readiness"),
+        questions_asked=s.questions_asked,
+        max_questions=s.max_questions,
+        created_at=s.created_at,
+        completed_at=s.completed_at,
+    )
+
+
+def interview(s: InterviewSession, track: LanguageTrack) -> api.InterviewOut:
+    return api.InterviewOut(
+        **interview_summary(s, track).model_dump(),
+        turns=[
+            api.InterviewTurnOut(role=t.role, content=t.content, created_at=t.created_at) for t in s.turns
+        ],
+        evaluation=s.evaluation,
+    )
+
+
+def assessment(a: AssessmentAttempt, settings: Settings) -> api.AssessmentOut:
+    done = a.status == AttemptStatus.completed
+    return api.AssessmentOut(
+        id=a.id,
+        language_id=a.language_id,
+        topic_id=a.topic_id,
+        status=a.status,
+        questions=a.questions if done else public_questions(a),
+        answers=a.answers,
+        results=a.results,
+        score=a.score,
+        passed=a.passed,
+        pass_threshold=settings.assessment_pass_threshold,
+        created_at=a.created_at,
+        completed_at=a.completed_at,
+    )
+
+
+def assessment_summary(a: AssessmentAttempt) -> api.AssessmentAttemptSummary:
+    return api.AssessmentAttemptSummary(
+        id=a.id, status=a.status, score=a.score, passed=a.passed, created_at=a.created_at
+    )
+
+
+def topic_detail(
+    state: TrackState, ref: TopicRef, equivalents: list[tuple[LanguageTrack, TopicRef]]
+) -> api.TopicDetailOut:
+    topics = state.track.topics
+    return api.TopicDetailOut(
+        language_id=state.track.id,
+        track_name=state.track.manifest.track_name,
+        concept=concept(state.concept(ref.topic.id)),
+        module_category=ref.module.category.value,
+        module_description=ref.module.description,
+        equivalents=[topic_equivalent(track, other) for track, other in equivalents],
+        previous_topic=topic_link(topics[ref.index - 1]) if ref.index > 0 else None,
+        next_topic=topic_link(topics[ref.index + 1]) if ref.index + 1 < len(topics) else None,
+    )
+
+
+def topic_equivalent(track: LanguageTrack, ref: TopicRef) -> api.TopicEquivalentOut:
+    return api.TopicEquivalentOut(
+        language_id=track.id, language_name=track.manifest.name, topic_id=ref.topic.id, title=ref.topic.title
+    )
+
+
+def challenge(c: ChallengeAttempt) -> api.ChallengeOut:
+    spec = dict(c.challenge)
+    if c.status != AttemptStatus.completed:
+        spec["solution_explanation"] = None
+    return api.ChallengeOut(
+        id=c.id,
+        language_id=c.language_id,
+        topic_id=c.topic_id,
+        status=c.status,
+        challenge=spec,
+        code=c.code,
+        tests_passed=c.tests_passed,
+        tests_total=c.tests_total,
+        score=c.score,
+        created_at=c.created_at,
+        completed_at=c.completed_at,
+    )
