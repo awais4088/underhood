@@ -1,0 +1,27 @@
+# Production-like stack, layered on compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build   (or `make prod-up`)
+# Code is baked into the images, the frontend is a static build behind nginx, and only nginx is
+# published: it serves the app and proxies /api to the backend. The database is not exposed.
+
+services:
+  db:
+    ports: !reset []
+    restart: unless-stopped
+
+  backend:
+    build:
+      target: prod
+    volumes: !reset []
+    ports: !reset []
+    environment:
+      CORS_ORIGINS: "[]" # same origin through nginx
+    restart: unless-stopped
+
+  frontend:
+    build:
+      target: prod
+    volumes: !reset []
+    environment: !reset {}
+    ports: !reset
+      - "${APP_PORT:-8080}:80"
+    restart: unless-stopped

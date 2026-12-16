@@ -20,8 +20,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // Requests to /api go to FastAPI, so the frontend can call relative URLs.
+    // API_PROXY_TARGET is set by Docker Compose (http://backend:8000); outside Docker it defaults to :8000.
     proxy: {
-      '/api': 'http://localhost:8000',
+      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
     },
   },
 });

@@ -23,9 +23,10 @@ Each track has:
 
 | Part | Technology |
 |---|---|
-| Backend | FastAPI, SQLAlchemy, SQLite, any OpenAI-compatible LLM API (Gemini, Groq, OpenRouter…) |
+| Backend | FastAPI, SQLAlchemy, PostgreSQL (SQLite without Docker), any OpenAI-compatible LLM API (Gemini, Groq, OpenRouter…) |
 | Frontend | React 19, Vite, React Router, TanStack Query, Tailwind CSS v4, shadcn/ui, CodeMirror |
 | Code execution | Web Worker (JavaScript), Pyodide (Python), all in the browser |
+| Infrastructure | Docker Compose, nginx, Makefile |
 
 This is a monorepo:
 
@@ -35,33 +36,72 @@ frontend/    React app
 docs/        Architecture, scoring rules, adding a language
 ```
 
-## Setup
+## Quick start (Docker)
 
-### Backend
+Requires Docker (with Compose) and `make`.
+
+```bash
+make setup        # creates .env and backend/.env from the examples
+                  # then set LLM_API_KEY (and LLM_BASE_URL / LLM_MODEL) in backend/.env
+make up           # builds and starts PostgreSQL, the backend and the frontend
+```
+
+| What | URL |
+|---|---|
+| App | http://localhost:5173 |
+| API docs | http://localhost:8001/docs |
+| PostgreSQL | localhost:5433 (user, password and database: `underhood`) |
+
+Ports are set in `.env`. Code is mounted into the containers, so backend and frontend changes
+reload automatically.
+
+| Command | What it does |
+|---|---|
+| `make` | List all commands |
+| `make up` / `make down` | Start / stop the app (`down` keeps the database) |
+| `make logs` / `make logs s=backend` | Follow logs, all services or one |
+| `make ps` | Service status and health |
+| `make restart s=backend` | Restart one service |
+| `make rebuild` | Rebuild images after changing dependencies |
+| `make test` / `make lint` / `make format` | Tests, lint checks and formatting, run in the containers |
+| `make shell-backend` / `make db-shell` | Shell in the backend, or `psql` in the database |
+| `make prod-up` / `make prod-down` | Production-like stack: built frontend behind nginx on http://localhost:8080 |
+| `make db-reset` / `make clean` | Delete all data / remove containers, volumes and images (both ask first) |
+
+### Docker layout
+
+| Service | Development (`compose.yaml`) | Production-like (`compose.prod.yaml`) |
+|---|---|---|
+| `db` | PostgreSQL 17, data in the `db-data` volume | Same, not exposed to the host |
+| `backend` | FastAPI with auto-reload, code mounted | Code baked in, no reload, internal only |
+| `frontend` | Vite dev server with hot reload | Static build served by nginx, which proxies `/api` to the backend |
+
+## Running without Docker
+
+The backend falls back to a SQLite file (`backend/data/app.db`) when `DATABASE_URL` isn't set.
 
 ```bash
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-cp .env.example .env          # then set LLM_API_KEY (and LLM_BASE_URL / LLM_MODEL for your provider)
+cp .env.example .env          # set LLM_API_KEY
 .venv/bin/uvicorn app.main:app --reload --port 8000
-```
 
-API docs: http://localhost:8000/docs. The SQLite database is created at `backend/data/app.db` on
-first start.
-
-### Frontend
-
-```bash
 cd frontend
 npm install
-npm run dev                   # http://localhost:5173 (proxies /api to http://localhost:8000)
+npm run dev                   # http://localhost:5173, proxies /api to http://localhost:8000
 ```
 
-> If port 8000 is already taken on your machine, run uvicorn with another `--port` and change
-> the proxy target in `frontend/vite.config.js`.
+If port 8000 is taken, start uvicorn on another port and run the frontend with
+`API_PROXY_TARGET=http://localhost:<port> npm run dev`.
 
 ## Checks
+
+```bash
+make test && make lint        # in Docker
+```
+
+Without Docker:
 
 ```bash
 cd backend  && .venv/bin/python -m pytest && .venv/bin/ruff check app tests

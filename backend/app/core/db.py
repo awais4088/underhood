@@ -47,7 +47,8 @@ def make_engine(url: str):
     if url.startswith("sqlite:///"):
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
         return create_engine(url, connect_args={"check_same_thread": False})
-    return create_engine(url)
+    # pool_pre_ping drops dead connections, e.g. after the database container restarts.
+    return create_engine(url, pool_pre_ping=True)
 
 
 engine = make_engine(get_settings().database_url)

@@ -1,0 +1,58 @@
+# Development stack: PostgreSQL + FastAPI (auto-reload) + Vite (hot reload).
+# Code is mounted from the host, so edits apply without rebuilding.
+# Start with `make up`; settings come from .env (see .env.example) and backend/.env (AI provider).
+
+name: underhood
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-underhood}
+      POSTGRES_USER: ${POSTGRES_USER:-underhood}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-underhood}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-underhood}:${POSTGRES_PASSWORD:-underhood}@db:5432/${POSTGRES_DB:-underhood}
+      CORS_ORIGINS: '["http://localhost:${FRONTEND_PORT:-5173}"]'
+    volumes:
+      - ./backend:/app
+    ports:
+      - "${BACKEND_PORT:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules # keep the image's node_modules, not the host's
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
