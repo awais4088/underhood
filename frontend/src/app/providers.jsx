@@ -14,7 +14,7 @@ export function AppProviders({ children }) {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           {children}
-          <Toaster richColors closeButton />
+          <Toaster closeButton />
         </TooltipProvider>
         {SHOW_QUERY_DEVTOOLS && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />}
       </QueryClientProvider>

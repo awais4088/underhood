@@ -134,8 +134,10 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
    `attention` (well below the mark or not passed: a filled track tint). **Learning outcomes are never red**:
    a failed quiz, a low score, a wrong answer, a failing test or a "Keep practicing" verdict use `caution` /
    `attention` (or `ATTENTION_BOX_CLASSES` / `ATTENTION_ICON_CLASSES` for boxes and icons), told apart by icon
-   and wording. Red (`destructive`) is only for real system errors: `ErrorBanner`, a failed save, an
-   over-limit `CharacterCount`. Track-colored text always uses `text-track-ink`, which keeps 4.5:1 contrast
+   and wording. **Nothing is red.** Inside a track the whole UI takes the track's color (`lib/trackTheme.js`
+   sets `--primary`, `--ring`, `--accent`, `--muted`, `--sidebar-*` and `--destructive` from it), so even system
+   errors (`ErrorBanner`, a failed save, an over-limit `CharacterCount`) use the track color with an alert icon;
+   outside a track they use the neutral foreground. Toasts are neutral (no `richColors`). Track-colored text always uses `text-track-ink`, which keeps 4.5:1 contrast
    in both themes, even for yellow (JavaScript) or orange tracks. Amber (`warning`) is only for the AI
    setup notice.
 4. **Cards** hold one idea with a title and at most one action. Hide empty widgets.
