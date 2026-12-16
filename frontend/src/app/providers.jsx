@@ -5,6 +5,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { queryClient } from '@/lib/queryClient';
 import { ThemeProvider } from './ThemeProvider';
 
+// React Query Devtools is a developer tool: off unless VITE_QUERY_DEVTOOLS=true (never in production builds).
+const SHOW_QUERY_DEVTOOLS = import.meta.env.DEV && import.meta.env.VITE_QUERY_DEVTOOLS === 'true';
+
 export function AppProviders({ children }) {
   return (
     <ThemeProvider>
@@ -13,7 +16,7 @@ export function AppProviders({ children }) {
           {children}
           <Toaster richColors closeButton />
         </TooltipProvider>
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+        {SHOW_QUERY_DEVTOOLS && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />}
       </QueryClientProvider>
     </ThemeProvider>
   );

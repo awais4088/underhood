@@ -179,8 +179,8 @@ Every `/:languageId/...` route renders inside `TrackLayout` (`features/languages
   current topic's module opens and scrolls into view. On desktop it collapses (toggle or Ctrl/Cmd+B; remembered
   in localStorage under `track-sidebar-open`); below `md` it is an off-canvas sheet. Pages can open a module in it
   with `useCurriculumTree().revealModule(moduleId)` (module cards, locked topics, the topic breadcrumb).
-- **Mentor** (`MentorProvider`): a floating "Ask mentor" button (bottom right; the React Query devtools are bottom
-  left), "/" outside text fields or Ctrl/Cmd+J, and a right-side sheet (lazy-loaded). The conversation and
+- **Mentor** (`MentorProvider`): a floating "Ask mentor" button (bottom right; React Query Devtools, when enabled with
+  `VITE_QUERY_DEVTOOLS=true`, sit bottom left), "/" outside text fields or Ctrl/Cmd+J, and a right-side sheet (lazy-loaded). The conversation and
   unsent draft are kept per language + topic in `mentor/store.js` (topic-less on overview and interview pages);
   replies and failures are written to the store by the mutation, so they survive closing the sheet or
   navigating. `useMentor().askAbout(text)` opens it with the text quoted (used by `SelectionAskMentor`).
