@@ -320,3 +320,12 @@ class MentorRequest(BaseModel):
 
 class MentorReply(BaseModel):
     content: str
+
+
+# ---------------------------------------------------------------- health
+
+
+class HealthOut(BaseModel):
+    status: Literal["ok"]
+    ai_configured: bool
+    ai_model: str

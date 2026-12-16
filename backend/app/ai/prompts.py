@@ -77,7 +77,9 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
                 "5. Interview angle: 3-5 questions an interviewer would ask, "
                 "each with a short model answer.\n"
                 "6. Key takeaways as a short bullet list.\n"
-                "Do not add a title line; start with the first section."
+                "Do not add a title line; start with the first section. Use ## for section headings.\n"
+                "Length: 1,200-2,000 words in total. Keep each code example under 15 lines. "
+                "Be precise rather than exhaustive, and always finish every section."
             ),
         },
     ]

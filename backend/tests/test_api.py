@@ -1,8 +1,20 @@
 from tests.conftest import MC_COUNT, SHORT_COUNT, pass_assessment
 
 
-def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+def test_health_reports_whether_ai_is_configured(client):
+    health = client.get("/api/health").json()
+    assert health["status"] == "ok"
+    assert isinstance(health["ai_configured"], bool)
+    assert isinstance(health["ai_model"], str)
+
+
+def test_lessons_are_open_even_when_the_topic_is_locked(client):
+    """Product rule: anyone can read any lesson; only quizzes, practice and interviews are gated."""
+    third = client.get("/api/languages/alpha/topics/third").json()
+    assert third["concept"]["unlocked"] is False
+    assert client.get("/api/languages/alpha/topics/third/lesson").status_code == 200
+    assert client.put("/api/languages/alpha/topics/third/learned").status_code == 204
+    assert client.post("/api/languages/alpha/topics/third/assessments").status_code == 403
 
 
 # ---------------------------------------------------------------- languages

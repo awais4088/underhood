@@ -106,6 +106,15 @@ def test_rate_limit_that_persists_gives_a_clear_message():
         provider.client(max_retries=2).complete(MESSAGES)
 
 
+def test_reply_cut_off_at_the_output_limit_is_rejected():
+    cut_off = httpx.Response(
+        200,
+        json={"choices": [{"message": {"content": "Modern engines (V8, Spider"}, "finish_reason": "length"}]},
+    )
+    with pytest.raises(AIError, match="cut off"):
+        Provider(cut_off).client().complete(MESSAGES)
+
+
 def test_gives_up_after_max_retries():
     provider = Provider(*[httpx.Response(500, text="boom")] * 3)
     with pytest.raises(AIError, match="500"):

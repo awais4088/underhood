@@ -30,6 +30,7 @@ TOO_MANY_REQUESTS = 429
 FIRST_SERVER_ERROR = 500
 ERROR_TEXT_PREVIEW_CHARS = 300
 JSON_PARSE_ATTEMPTS = 2
+FINISH_REASON_CUT_OFF = "length"  # the model stopped because it ran out of output tokens
 # Providers say how long to wait, in a Retry-After header or in the error text (Groq: "try again in 6.7s").
 RETRY_AFTER_IN_TEXT = re.compile(r"try again in ([0-9.]+)s", re.IGNORECASE)
 
@@ -136,9 +137,16 @@ def _is_retryable(status_code: int) -> bool:
 
 def _reply_text(res: httpx.Response) -> str:
     try:
-        content = res.json()["choices"][0]["message"]["content"]
+        choice = res.json()["choices"][0]
+        content = choice["message"]["content"]
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise AIError("Unexpected response from the AI provider") from exc
+    if choice.get("finish_reason") == FINISH_REASON_CUT_OFF:
+        # Never use (or cache) a half-written reply.
+        raise AIError(
+            "The AI's reply was cut off before it finished (it hit the model's output limit). "
+            "Try again, or switch to a model with a larger output limit."
+        )
     if content is None:
         return ""
     if not isinstance(content, str):
