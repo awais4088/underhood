@@ -18,7 +18,8 @@ Each track has:
   or configuration and have practice exercises; conceptual topics are explained and tested in plain words, without
   coding.
 - **AI lessons** for every topic, generated once and cached. Hand-written lessons override them.
-- **Quizzes** with a 90% pass mark. Every lesson is open; quizzes, practice and interviews unlock in order.
+- **Quizzes** with a 90% pass mark. Topics unlock in order: a locked topic (lesson included) opens once the
+  previous topic's quiz is passed and its module's prerequisite modules are complete.
 - **Practice** on hands-on topics, in the format the track's runner allows: coding challenges that run in the
   browser (JavaScript in a Web Worker, Python in Pyodide), SQL challenges against a real PostgreSQL in the browser
   (PGlite), or hands-on tasks (a Dockerfile, a workflow, commands…) that the AI reviews against a rubric.

@@ -5,10 +5,11 @@ import { useLesson, useRegenerateLesson } from '../hooks';
 import { LessonReader } from './LessonReader';
 import { RewriteLessonDialog } from './RewriteLessonDialog';
 
-// The lesson of a topic, open on every topic (locked quizzes don't lock the lesson). The AI writes it the
-// first time it is opened; an AI-written lesson can be rewritten after a confirmation.
+// The lesson of an unlocked topic (the topic page shows TopicLockedState instead for a locked one, and
+// the query stays off). The AI writes it the first time it is opened; an AI-written lesson can be
+// rewritten after a confirmation.
 export function LessonTab({ languageId, concept, onOpenTab }) {
-  const lessonQuery = useLesson(languageId, concept.topic_id);
+  const lessonQuery = useLesson(languageId, concept.topic_id, { isUnlocked: concept.unlocked });
   const regenerateLesson = useRegenerateLesson(languageId, concept.topic_id);
   const lesson = lessonQuery.data;
 

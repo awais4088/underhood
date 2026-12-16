@@ -152,9 +152,10 @@ later topics are still locked.
 
 ## Topic statuses
 
-Each topic has one status, from lowest to highest (API value in brackets). Every
-lesson is open from the start; only quizzes, practice and interviews unlock in
-order, and the app shows a topic whose quiz is still locked as **Quiz locked**.
+Each topic has one status, from lowest to highest (API value in brackets). Topics
+unlock in order, and a locked topic is fully locked: no lesson, no "mark as read",
+no quiz, practice or interview. The app shows it as **Locked** and names the topic
+to complete first.
 
 | Status | Meaning |
 |---|---|

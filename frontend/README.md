@@ -34,7 +34,7 @@ src/
     languages/          Home (track cards, grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
                         with the curriculum tree, module grid
     topics/             Topic page: TopicPath (Read → Quiz → Practice → Interview, one primary action), tabs in
-                        the same order, lesson reader (sections + "On this page"), QuizLockedNote, ReadToggle,
+                        the same order, lesson reader (sections + "On this page"), TopicLockedState, ReadToggle,
                         links to the same topic in other tracks
     assessments/        Quizzes (API name: assessments): topic quiz panel, quiz page with local drafts and a
                         sticky submit bar, results with a next step
@@ -108,7 +108,7 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 - **Status labels** come from `features/evaluation/constants.js` (`MASTERY_STATUS_LABELS`, the plain-language
   `MASTERY_STATUS_DESCRIPTIONS` shown in tooltips, and `MASTERY_STATUS_STYLES` for icon + tone), so the sidebar,
   topic page and overview name and explain statuses the same way. Use `topicDisplayStatus(topic)`
-  (`evaluation/utils.js`), which adds the frontend-only "Quiz locked" state for `!unlocked`.
+  (`evaluation/utils.js`), which adds the frontend-only "Locked" state for `!unlocked`.
 - **Words:** API field names stay as they are (`assessment`, `learned`, `abandoned`, `provisional`); the UI
   uses the glossary below. Map values to words in a `constants.js` label map, never inline.
 - **AI actions:** every button that starts an AI call is an `AiButton` (`features/system`). It is disabled with
@@ -119,9 +119,13 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
   notice and one error show however it was started (`QuizStartStatus`, `InterviewStartStatus`).
 - **Quiz drafts:** answers of a quiz in progress are saved to localStorage per attempt (`quiz-draft:<id>`,
   `lib/storage.js`) on every change and cleared after a graded submit.
-- **Lessons open, progress gated:** every topic's lesson, "Mark as read" and the mentor work on any topic.
-  Quizzes, practice and interviews unlock in order (the backend returns 403 otherwise). A locked topic shows the
-  lesson plus a `QuizLockedNote` naming the blocker (`findUnlockBlocker`), never a full-page lock.
+- **Locked topics are fully locked:** topics unlock in order (pass the previous topic's quiz; a module opens when
+  its prerequisite modules are complete). A locked topic has no lesson, "Mark as read", quiz, practice or interview
+  (the backend returns 403 `locked`). Its page keeps the header and shows `TopicLockedState` instead of the topic
+  path and tabs: "Complete “X” to unlock it." (`findUnlockBlocker` + `unlockMessage`) and one "Go to “X”" button.
+  Never fetch the lesson of a locked topic (`useLesson(…, { isUnlocked })`): fetching one can start an AI call.
+  Locked topics in the curriculum and module cards are muted with a lock and still link to the topic page. The
+  mentor stays available on every topic.
 
 ### Error messages
 

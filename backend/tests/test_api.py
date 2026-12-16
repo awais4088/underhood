@@ -8,13 +8,47 @@ def test_health_reports_whether_ai_is_configured(client):
     assert isinstance(health["ai_model"], str)
 
 
-def test_lessons_are_open_even_when_the_topic_is_locked(client):
-    """Product rule: anyone can read any lesson; only quizzes, practice and interviews are gated."""
-    third = client.get("/api/languages/alpha/topics/third").json()
-    assert third["concept"]["unlocked"] is False
-    assert client.get("/api/languages/alpha/topics/third/lesson").status_code == 200
-    assert client.put("/api/languages/alpha/topics/third/learned").status_code == 204
-    assert client.post("/api/languages/alpha/topics/third/assessments").status_code == 403
+def assert_locked(res, blocker_title: str) -> None:
+    assert res.status_code == 403
+    assert res.json() == {
+        "code": "locked",
+        "detail": f"Complete \u201c{blocker_title}\u201d first to unlock this topic.",
+    }
+
+
+def test_locked_topic_is_fully_locked(client, fake_llm):
+    """Product rule (2026-12-16): a locked topic has no lesson, no "mark as read", no quiz or practice.
+    It is refused before any AI call and names the topic to complete first."""
+    topic = "/api/languages/alpha/topics/second"
+    assert client.get(topic).json()["concept"]["unlocked"] is False
+    assert_locked(client.get(f"{topic}/lesson"), "First Topic")
+    assert_locked(client.post(f"{topic}/lesson/regenerate"), "First Topic")
+    assert_locked(client.put(f"{topic}/learned"), "First Topic")
+    assert_locked(client.delete(f"{topic}/learned"), "First Topic")
+    assert_locked(client.post(f"{topic}/assessments"), "First Topic")
+    assert_locked(client.post(f"{topic}/challenges"), "First Topic")
+    assert fake_llm.calls == []
+    assert client.get(topic).json()["concept"]["learned"] is False
+
+
+def test_locked_module_names_the_topic_to_complete_in_its_prerequisite(client, fake_llm):
+    """Topic "third" sits in a module that waits for "basics": the blocker is the next unpassed topic there."""
+    assert_locked(client.get("/api/languages/alpha/topics/third/lesson"), "First Topic")
+    pass_assessment(client, "alpha", "first")
+    fake_llm.calls.clear()
+    assert_locked(client.get("/api/languages/alpha/topics/third/lesson"), "Second Topic")
+    assert "lesson" not in fake_llm.calls
+
+
+def test_unlocking_a_topic_opens_its_lesson_and_mark_as_read(client, fake_llm):
+    pass_assessment(client, "alpha", "first")
+    topic = "/api/languages/alpha/topics/second"
+    assert client.get(f"{topic}/lesson").status_code == 200
+    assert fake_llm.calls.count("lesson") == 1
+    assert client.post(f"{topic}/lesson/regenerate").status_code == 200
+    assert client.put(f"{topic}/learned").status_code == 204
+    assert client.get(topic).json()["concept"]["learned"] is True
+    assert client.delete(f"{topic}/learned").status_code == 204
 
 
 # ---------------------------------------------------------------- languages

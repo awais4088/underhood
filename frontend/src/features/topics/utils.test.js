@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { findUnlockBlocker, plainHeadingText, slugify, splitLessonSections, topicNextStep } from './utils';
+import {
+  findUnlockBlocker,
+  plainHeadingText,
+  slugify,
+  splitLessonSections,
+  topicNextStep,
+  unlockMessage,
+} from './utils';
 
 describe('splitLessonSections', () => {
   it('keeps the text before the first ## as an introduction', () => {
@@ -120,6 +127,39 @@ describe('findUnlockBlocker', () => {
   });
 });
 
+describe('unlockMessage', () => {
+  const modules = [
+    module('basics', [topic('b1', { unlocked: true }), topic('b2')], { unlocked: true }),
+    module('more', [topic('m1')], { unlocked: true }),
+    module('dsa', [topic('s1')], { prerequisites: ['basics', 'more'] }),
+  ];
+
+  it('names the earlier topic to complete in the same module', () => {
+    expect(unlockMessage(findUnlockBlocker(modules, 'b2'))).toEqual({
+      text: 'Complete “B1” to unlock it.',
+      detail: null,
+    });
+  });
+
+  it('names the topic to complete and the modules the topic waits for', () => {
+    expect(unlockMessage(findUnlockBlocker(modules, 's1'))).toEqual({
+      text: 'Complete “B1” to unlock it.',
+      detail: 'Its module opens once the modules “basics” and “more” are complete.',
+    });
+    const oneModule = [modules[0], module('dsa', [topic('s1')], { prerequisites: ['basics'] })];
+    expect(unlockMessage(findUnlockBlocker(oneModule, 's1')).detail).toBe(
+      'Its module opens once the module “basics” is complete.',
+    );
+  });
+
+  it('falls back to plain words without a blocker topic', () => {
+    expect(unlockMessage(null)).toEqual({
+      text: 'Complete the topics before this one to unlock it.',
+      detail: null,
+    });
+  });
+});
+
 const concept = (overrides = {}) => ({
   unlocked: true,
   learned: false,
@@ -131,18 +171,18 @@ const concept = (overrides = {}) => ({
 const attempt = (status, id = 1) => ({ id, status });
 
 describe('topicNextStep', () => {
-  it('opens the lesson of a locked topic and points to the blocker once read', () => {
-    const unread = topicNextStep(concept({ unlocked: false }));
-    expect(unread).toMatchObject({ state: 'quiz_locked_unread', action: 'read' });
-    expect(unread.steps).toEqual({
-      read: 'current',
+  it('locks every step of a locked topic, even one read before, and points to the blocker', () => {
+    const locked = topicNextStep(concept({ unlocked: false }));
+    expect(locked).toMatchObject({ state: 'locked', action: 'go_to_blocker' });
+    expect(locked.steps).toEqual({
+      read: 'locked',
       quiz: 'locked',
       practice: 'locked',
       interview: 'locked',
     });
-    const read = topicNextStep(concept({ unlocked: false, learned: true, status: 'learned' }));
-    expect(read).toMatchObject({ state: 'quiz_locked_read', action: 'go_to_blocker' });
-    expect(read.steps.read).toBe('done');
+    const readBefore = topicNextStep(concept({ unlocked: false, learned: true, status: 'learned' }));
+    expect(readBefore).toMatchObject({ state: 'locked', action: 'go_to_blocker' });
+    expect(readBefore.steps.read).toBe('locked');
   });
 
   it('starts with reading, then the quiz', () => {
@@ -161,7 +201,7 @@ describe('topicNextStep', () => {
     const conceptual = topicNextStep(concept({ hands_on: false, learned: true, status: 'learned' }));
     expect(conceptual.steps).toEqual({ read: 'done', quiz: 'current', interview: 'locked' });
     const locked = topicNextStep(concept({ hands_on: false, unlocked: false }));
-    expect(locked.steps).toEqual({ read: 'current', quiz: 'locked', interview: 'locked' });
+    expect(locked.steps).toEqual({ read: 'locked', quiz: 'locked', interview: 'locked' });
     const passed = topicNextStep(
       concept({ hands_on: false, assessment_passed: true, status: 'assessment_passed' }),
     );

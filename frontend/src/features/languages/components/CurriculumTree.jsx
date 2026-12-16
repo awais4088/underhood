@@ -51,8 +51,9 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
       </SidebarGroupLabel>
       <SidebarGroupContent className="space-y-2">
         <p className="px-2 text-xs leading-snug text-sidebar-foreground/70">
-          Every lesson is open. <Lock className="inline size-3 align-[-1px]" aria-hidden />
-          <span className="sr-only">A lock</span> marks a quiz that isn't unlocked yet.
+          <Lock className="inline size-3 align-[-1px]" aria-hidden />
+          <span className="sr-only">A lock</span> marks a topic that isn't unlocked yet. Pass a topic's quiz
+          to unlock the next one.
         </p>
         <div className="relative">
           <Search

@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Lock, PlayCircle } from 'lucide-react';
+import { PlayCircle } from 'lucide-react';
 import { QueryState } from '@/components/common/QueryState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { useLanguageSummary } from '@/features/languages/hooks';
-import { QuizLockedNote } from '@/features/topics/components/QuizLockedNote';
 import { ATTEMPT_STATUS } from '@/lib/constants';
 import { formatPercent } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -13,26 +12,14 @@ import { AssessmentAttemptList } from './AssessmentAttemptList';
 import { NewQuizDialog } from './NewQuizDialog';
 import { StartQuizButton } from './StartQuizButton';
 
-// Quiz tab of a topic: what the quiz is, start or continue one, and past attempts. While the topic's
-// quiz is locked it says what unlocks it.
+// Quiz tab of an unlocked topic (a locked topic has no tabs): what the quiz is, start or continue one,
+// and past attempts.
 export function TopicAssessmentPanel({ languageId, concept }) {
   const { data: language } = useLanguageSummary(languageId);
-  const assessmentsQuery = useTopicAssessments(languageId, concept.unlocked ? concept.topic_id : undefined);
+  const assessmentsQuery = useTopicAssessments(languageId, concept.topic_id);
   const passThreshold = language?.pass_threshold;
   const attempts = assessmentsQuery.data ?? [];
   const inProgress = attempts.find((attempt) => attempt.status === ATTEMPT_STATUS.IN_PROGRESS);
-
-  if (!concept.unlocked) {
-    return (
-      <div className="space-y-2 rounded-lg border border-dashed p-6">
-        <p className="flex items-center gap-2 font-medium">
-          <Lock className="size-4 text-muted-foreground" aria-hidden /> Quiz locked
-        </p>
-        <QuizLockedNote languageId={languageId} concept={concept} showIcon={false} />
-        <p className="text-sm text-muted-foreground">Meanwhile, the lesson and the mentor are open.</p>
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-3xl space-y-4">

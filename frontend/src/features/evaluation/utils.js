@@ -4,10 +4,9 @@ import { CATEGORY_LABELS, LOCKED_STATUS, TRACK_KIND_CATEGORY_LABELS } from './co
 // "Practice" in skill tracks. API field names stay the same.
 export const categoryLabels = (trackKind) => TRACK_KIND_CATEGORY_LABELS[trackKind] ?? CATEGORY_LABELS;
 
-// Display status of a topic (concept payload): its mastery status, or LOCKED_STATUS while its quiz is
-// locked and nothing has been done on it yet. The lesson of a locked topic can still be read.
-export const topicDisplayStatus = (concept) =>
-  !concept.unlocked && concept.status === 'not_started' ? LOCKED_STATUS : concept.status;
+// Display status of a topic (concept payload): LOCKED_STATUS while the topic is locked (a locked topic
+// is fully locked, lesson included, even if it was marked as read before), else its mastery status.
+export const topicDisplayStatus = (concept) => (concept.unlocked ? concept.status : LOCKED_STATUS);
 
 // A category weight (0-1) as a percentage: 0.35 -> "35%".
 export const formatWeight = (weight) => `${Math.round(weight * 100)}%`;

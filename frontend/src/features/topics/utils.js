@@ -1,5 +1,5 @@
-// Pure helpers for the topic page: splitting a lesson into sections, explaining why a topic's quiz is
-// locked and choosing the next step.
+// Pure helpers for the topic page: splitting a lesson into sections, explaining why a topic is locked
+// and choosing the next step.
 import { ATTEMPT_STATUS } from '@/lib/constants';
 
 const H2_PATTERN = /^##\s+(.+?)\s*#*\s*$/;
@@ -114,13 +114,29 @@ export function findUnlockBlocker(modules, topicId) {
   return { reason: 'topic', topic: topic ?? null, module, missingModules: [] };
 }
 
+const quoteList = (items) => items.map((item) => `“${item.title}”`).join(' and ');
+
+// What a locked topic asks the learner to do, from findUnlockBlocker's result: `text`, one sentence
+// naming the topic to complete first, and `detail`, why (only when the topic's module waits for other
+// modules), or null.
+export function unlockMessage(blocker) {
+  const text = blocker?.topic
+    ? `Complete “${blocker.topic.title}” to unlock it.`
+    : 'Complete the topics before this one to unlock it.';
+  const missingModules = blocker?.reason === 'module' ? blocker.missingModules : [];
+  const detail = missingModules.length
+    ? `Its module opens once ${missingModules.length === 1 ? 'the module' : 'the modules'} ${quoteList(missingModules)} ${missingModules.length === 1 ? 'is' : 'are'} complete.`
+    : null;
+  return { text, detail };
+}
+
 // Whether a topic has practice exercises: only hands-on topics do (code, commands, configuration).
 // Conceptual topics are learned with the lesson, the quiz and interviews.
 export const hasPractice = (concept) => concept.hands_on !== false;
 
 // Where a learner stands on a topic and the one thing to do next (the topic path):
-// - `state`: quiz_locked_unread, quiz_locked_read, not_started, ready_for_quiz, quiz_in_progress,
-//   quiz_failed, complete, interviewed or interview_ready.
+// - `state`: locked, not_started, ready_for_quiz, quiz_in_progress, quiz_failed, complete, interviewed
+//   or interview_ready. A locked topic is fully locked (no lesson either): every step is 'locked'.
 // - `steps`: the state of each step, { read, quiz, practice, interview }, each 'done', 'current',
 //   'todo', 'optional' or 'locked'. A conceptual topic (hasPractice false) has no `practice` step.
 // - `action`: the primary action: read, go_to_blocker, start_quiz, continue_quiz, retake_quiz,
@@ -143,10 +159,12 @@ export function topicNextStep(concept, attempts = [], { nextTopic = null } = {})
   });
 
   if (!concept.unlocked) {
-    const steps = { read, quiz: 'locked', practice: 'locked', interview: 'locked' };
-    return concept.learned
-      ? result('quiz_locked_read', 'go_to_blocker', steps)
-      : result('quiz_locked_unread', 'read', { ...steps, read: 'current' });
+    return result('locked', 'go_to_blocker', {
+      read: 'locked',
+      quiz: 'locked',
+      practice: 'locked',
+      interview: 'locked',
+    });
   }
 
   const open = { read, practice: 'optional' };

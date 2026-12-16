@@ -5,7 +5,7 @@ import { findTopic } from '@/features/languages/utils';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-function TopicLink({ languageId, topic, direction, isQuizLocked }) {
+function TopicLink({ languageId, topic, direction, isLocked }) {
   const isNext = direction === 'next';
   return (
     <Link
@@ -21,9 +21,9 @@ function TopicLink({ languageId, topic, direction, isQuizLocked }) {
           className={cn('flex items-center gap-1 text-xs text-muted-foreground', isNext && 'justify-end')}
         >
           {isNext ? 'Next topic' : 'Previous topic'}
-          {isQuizLocked && (
+          {isLocked && (
             <>
-              <Lock className="size-3" aria-hidden /> quiz locked
+              <Lock className="size-3" aria-hidden /> locked
             </>
           )}
         </span>
@@ -34,12 +34,12 @@ function TopicLink({ languageId, topic, direction, isQuizLocked }) {
   );
 }
 
-// Previous and next topic in learning order, at the bottom of a topic page. A topic whose quiz is still
-// locked says so (its lesson is open).
+// Previous and next topic in learning order, at the bottom of a topic page. A next topic that is still
+// locked says so.
 export function TopicNavigation({ languageId, previousTopic, nextTopic }) {
   const { data: language } = useLanguage(languageId);
   if (!previousTopic && !nextTopic) return null;
-  const isNextQuizLocked = Boolean(
+  const isNextLocked = Boolean(
     language && nextTopic && findTopic(language.modules, nextTopic.topic_id)?.unlocked === false,
   );
 
@@ -47,12 +47,7 @@ export function TopicNavigation({ languageId, previousTopic, nextTopic }) {
     <nav aria-label="Topics" className="mt-10 flex gap-2 border-t pt-6">
       {previousTopic && <TopicLink languageId={languageId} topic={previousTopic} direction="previous" />}
       {nextTopic && (
-        <TopicLink
-          languageId={languageId}
-          topic={nextTopic}
-          direction="next"
-          isQuizLocked={isNextQuizLocked}
-        />
+        <TopicLink languageId={languageId} topic={nextTopic} direction="next" isLocked={isNextLocked} />
       )}
     </nav>
   );

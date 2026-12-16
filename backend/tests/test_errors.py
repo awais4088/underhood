@@ -86,7 +86,7 @@ def test_locked_topic_has_its_own_code(client):
     res = client.post("/api/languages/alpha/topics/third/assessments")
     assert res.status_code == 403
     assert res.json()["code"] == "locked"
-    assert "quiz" in res.json()["detail"] and "assessment" not in res.json()["detail"]
+    assert res.json()["detail"] == "Complete \u201cFirst Topic\u201d first to unlock this topic."
 
 
 def test_finished_interview_is_a_conflict_in_plain_words(client):

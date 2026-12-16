@@ -30,11 +30,11 @@ describe('describeError', () => {
   it('keeps the caller’s title for rejected actions', () => {
     const error = apiError(403, {
       code: 'locked',
-      detail: "'Closures' is locked. Pass the previous topic's quiz to unlock it.",
+      detail: 'Complete “Scope” first to unlock this topic.',
     });
     const described = describeError(error, "Couldn't start the quiz");
     expect(described.title).toBe("Couldn't start the quiz");
-    expect(described.message).toContain('is locked');
+    expect(described.message).toBe('Complete “Scope” first to unlock this topic.');
     expect(described.action).toBe(ERROR_ACTIONS.NONE);
   });
 

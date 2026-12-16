@@ -1,13 +1,12 @@
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TOPIC_TABS } from '../constants';
-import { QuizLockedNote } from './QuizLockedNote';
 import { ReadToggle } from './ReadToggle';
 
-// End of the lesson: mark it as read, then go on to the quiz that completes the topic (or see what
-// unlocks the quiz, if it is still locked).
+// End of the lesson: mark it as read, then go on to the quiz that completes the topic. Only unlocked
+// topics show a lesson.
 export function LessonCompleteCard({ languageId, concept, onOpenTab }) {
-  const canTakeQuiz = concept.unlocked && !concept.assessment_passed;
+  const canTakeQuiz = !concept.assessment_passed;
 
   return (
     <section
@@ -28,7 +27,6 @@ export function LessonCompleteCard({ languageId, concept, onOpenTab }) {
             Next step: pass the quiz to complete this topic and unlock the next one.
           </p>
         )}
-        {!concept.unlocked && <QuizLockedNote languageId={languageId} concept={concept} />}
       </div>
       <div className="flex flex-wrap gap-2">
         <ReadToggle languageId={languageId} concept={concept} size="default" />

@@ -4,9 +4,8 @@ import { SidebarMenuButton, SidebarMenuItem, SidebarMenuSub } from '@/components
 import { moduleAnchorId, moduleUnlockHint } from '../utils';
 import { CurriculumTopicLink } from './CurriculumTopicLink';
 
-// A module of the curriculum tree: number, title, complete/total topics and a small lock while its
-// quizzes are locked (its lessons are open). Expands to what unlocks it and its topics (only the matching
-// ones while searching).
+// A module of the curriculum tree: number, title, complete/total topics and a small lock while it is
+// locked. Expands to what unlocks it and its topics (only the matching ones while searching).
 export function CurriculumModule({
   languageId,
   module,
@@ -36,7 +35,7 @@ export function CurriculumModule({
                     className="mr-1 inline size-3.5 align-[-2px] text-sidebar-foreground/60"
                     aria-hidden
                   />
-                  <span className="sr-only">Quizzes locked:</span>
+                  <span className="sr-only">Locked:</span>
                 </>
               )}
               {module.title}

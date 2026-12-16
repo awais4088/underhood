@@ -33,25 +33,31 @@ def get_topic(
     return ser.topic_detail(state, ref, registry.equivalents(track, ref))
 
 
+# A locked topic is fully locked: no lesson (so no AI call), no "mark as read". `require_unlocked`
+# runs before anything else and answers 403 with code "locked", naming the topic to complete first.
+
+
 @router.get("/{language_id}/topics/{topic_id}/lesson", response_model=api.LessonOut)
-def get_lesson(topic_id: str, track: Track, db: DB, llm: LLM):
-    lesson = lessons.get_lesson(db, llm, track, track.require_topic(topic_id))
+def get_lesson(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
+    concept = progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
+    lesson = lessons.get_lesson(db, llm, track, concept.ref)
     return api.LessonOut(content=lesson.content, source=lesson.source)
 
 
 @router.post("/{language_id}/topics/{topic_id}/lesson/regenerate", response_model=api.LessonOut)
-def regenerate_lesson(topic_id: str, track: Track, db: DB, llm: LLM):
-    lesson = lessons.regenerate_lesson(db, llm, track, track.require_topic(topic_id))
+def regenerate_lesson(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
+    concept = progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
+    lesson = lessons.regenerate_lesson(db, llm, track, concept.ref)
     return api.LessonOut(content=lesson.content, source=lesson.source)
 
 
 @router.put("/{language_id}/topics/{topic_id}/learned", status_code=204)
-def mark_learned(topic_id: str, track: Track, db: DB, user_id: UserId):
-    track.require_topic(topic_id)
+def mark_learned(topic_id: str, track: Track, db: DB, user_id: UserId, settings: AppSettings):
+    progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
     progress.mark_learned(db, user_id, track.id, topic_id)
 
 
 @router.delete("/{language_id}/topics/{topic_id}/learned", status_code=204)
-def unmark_learned(topic_id: str, track: Track, db: DB, user_id: UserId):
-    track.require_topic(topic_id)
+def unmark_learned(topic_id: str, track: Track, db: DB, user_id: UserId, settings: AppSettings):
+    progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
     progress.unmark_learned(db, user_id, track.id, topic_id)

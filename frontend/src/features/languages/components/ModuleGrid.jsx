@@ -11,8 +11,8 @@ export function ModuleGrid({ languageId, modules }) {
           Modules
         </h2>
         <p className="text-sm text-muted-foreground">
-          Quizzes unlock in order: pass a topic's quiz to unlock the next one; complete a module to unlock the
-          modules that build on it. Lessons are always open.
+          Topics unlock in order: pass a topic's quiz to unlock the next one; complete a module to unlock the
+          modules that build on it.
         </p>
       </div>
       {sections.map((section) => (

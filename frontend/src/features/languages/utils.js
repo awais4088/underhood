@@ -54,12 +54,12 @@ export function moduleEntryTopic(module) {
   );
 }
 
-// Why a module's quizzes are locked: "Quizzes unlock when you complete “A” and “B”." (its prerequisites).
+// Why a module is locked: "Unlocks when you complete “A” and “B”." (its prerequisites).
 export function moduleUnlockHint(module) {
   const names = module.prerequisites.map((prerequisite) => `“${prerequisite.title}”`);
-  if (names.length === 0) return 'Quizzes unlock when you complete the modules before this one.';
+  if (names.length === 0) return 'Unlocks when you complete the modules before this one.';
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-  return `Quizzes unlock when you complete ${list}.`;
+  return `Unlocks when you complete ${list}.`;
 }
 
 // The module (with its 1-based position) that contains a topic, or null.

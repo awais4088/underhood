@@ -11,12 +11,12 @@ export function HowItWorksSteps({ language, layout = 'grid' }) {
     {
       icon: BookOpen,
       title: 'Read',
-      text: "Read the topic's lesson. The AI writes it the first time it's opened and saves it. Every lesson is open, so you can read ahead.",
+      text: "Read the topic's lesson. The AI writes it the first time it's opened and saves it.",
     },
     {
       icon: ClipboardCheck,
       title: 'Pass the quiz',
-      text: `Score ${formatPercent(language.pass_threshold)} or more to complete the topic. Quizzes unlock in order: completing a topic unlocks the next quiz.`,
+      text: `Score ${formatPercent(language.pass_threshold)} or more to complete the topic. Topics unlock in order: completing a topic unlocks the next one.`,
     },
     {
       icon: Code2,

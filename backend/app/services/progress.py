@@ -122,13 +122,50 @@ def compute_unlocks(
 
 
 def require_unlocked(state: TrackState, topic_id: str) -> ConceptMastery:
-    """The access rule for assessments and challenges: the topic must be unlocked."""
+    """The access rule for everything on a topic (lesson, "mark as read", quiz, practice): the
+    topic must be unlocked. Callers check this before any AI call."""
     concept = _require_concept(state, topic_id)
     if not concept.unlocked:
-        raise LockedError(
-            f"'{concept.ref.topic.title}' is locked. Pass the previous topic's quiz to unlock it."
-        )
+        blocker = unlock_blocker(state, concept)
+        if blocker is None:
+            raise LockedError("This topic is locked. Pass the quizzes of the topics before it to unlock it.")
+        raise LockedError(f"Complete “{blocker.ref.topic.title}” first to unlock this topic.")
     return concept
+
+
+def unlock_blocker(state: TrackState, concept: ConceptMastery) -> ConceptMastery | None:
+    """The topic whose quiz to pass next so that a locked topic opens (None if it's open).
+
+    Mirrors the frontend's findUnlockBlocker: in an open module, the earliest topic before it that
+    isn't passed; in a locked module, the first unpassed topic of the first incomplete prerequisite
+    module, following locked prerequisites back to an open one.
+    """
+    if concept.unlocked:
+        return None
+    module = concept.ref.module
+    if state.modules[module.id].unlocked:
+        topic_ids = [t.id for t in module.topics]
+        earlier = [state.concept(tid) for tid in topic_ids[: topic_ids.index(concept.ref.topic.id)]]
+        fallback = earlier[-1] if earlier else None
+        return next((c for c in earlier if c and not c.assessment_passed), fallback)
+    return _first_open_topic_to_pass(state, module.id, set())
+
+
+def _first_open_topic_to_pass(state: TrackState, module_id: str, visited: set[str]) -> ConceptMastery | None:
+    if module_id in visited:
+        return None
+    visited.add(module_id)
+    if state.modules[module_id].unlocked:
+        module = state.track.get_module(module_id)
+        concepts = (state.concept(t.id) for t in module.topics) if module else ()
+        return next((c for c in concepts if c and not c.assessment_passed), None)
+    for prerequisite in state.track.prerequisites(module_id):
+        if state.modules[prerequisite].complete:
+            continue
+        found = _first_open_topic_to_pass(state, prerequisite, visited)
+        if found:
+            return found
+    return None
 
 
 def require_interviewable(state: TrackState, topic_id: str) -> ConceptMastery:

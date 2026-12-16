@@ -49,7 +49,9 @@ Each layer only calls the layers below it.
   - `<verb>_interview` for interview steps: `answer_`, `continue_`, `abandon_`.
   - Starting an attempt builds the user's `TrackState` and checks access itself
     (`progress.require_unlocked` / `require_interviewable`), so the access rules
-    live in one place.
+    live in one place. The lesson, lesson rewrite and "mark as read" routes check
+    `progress.require_unlocked` too, before any AI call: a locked topic is fully
+    locked, and the 403 names the topic to complete first (`unlock_blocker`).
 - **Route handlers** that perform an action call exactly one service function and
   share its name (`start_assessment` → `svc.start_assessment`). Read-only
   handlers that only load or build something and serialize it (`get_assessment`,
@@ -100,7 +102,7 @@ warnings with the provider's status and a snippet of its reply.
 | Code | Status | Raised by | When |
 |---|---|---|---|
 | `not_found` | 404 | `NotFoundError`, unknown API route | Unknown track, topic or record (someone else's record counts as unknown) |
-| `locked` | 403 | `LockedError` | The topic's quiz, practice or interviews aren't unlocked yet |
+| `locked` | 403 | `LockedError` | The topic isn't unlocked yet (lesson, "mark as read", quiz, practice), or its interviews aren't (quiz not passed) |
 | `conflict` | 409 | `ConflictError` | Wrong state (already finished) or a concurrent request won |
 | `invalid_request` | 422 | `ValidationError`, request validation | The request doesn't fit the record (wrong number of answers), or the body failed validation. For body validation, `detail` is our own validator's message when there is one ("Your message is too long…"), otherwise a generic sentence; the field-level detail is under `errors` for debugging |
 | `bad_request` | 4xx | other HTTP errors | Anything else the request got wrong |

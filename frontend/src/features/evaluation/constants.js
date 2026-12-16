@@ -41,8 +41,8 @@ export const PRACTICE_SCORE_NOTES = {
     'Practice tasks are scored by the AI: it checks your answer against a hidden list of requirements and explains each point.',
 };
 
-// A topic whose quiz can't be taken yet. Not a mastery status from the API (`unlocked` is false); its
-// lesson can still be read.
+// A topic that isn't unlocked yet: no lesson, quiz, practice or interview. Not a mastery status from the
+// API (`unlocked` is false).
 export const LOCKED_STATUS = 'locked';
 
 // Topic statuses as the UI names them. API values stay the same (`assessment_passed` is "Complete").
@@ -52,7 +52,7 @@ export const MASTERY_STATUS_LABELS = {
   assessment_passed: 'Complete',
   interview_attempted: 'Interviewed',
   interview_ready: 'Interview-ready',
-  [LOCKED_STATUS]: 'Quiz locked',
+  [LOCKED_STATUS]: 'Locked',
 };
 
 // Plain-language meaning of each status and what to do next, shown in tooltips.
@@ -62,7 +62,7 @@ export const MASTERY_STATUS_DESCRIPTIONS = {
   assessment_passed: 'Complete: you passed the quiz. Try a mock interview on it next.',
   interview_attempted: 'Interviewed, but the latest interview score is below the interview-ready mark.',
   interview_ready: 'Interview-ready: quiz passed and your interview score reached the ready mark.',
-  [LOCKED_STATUS]: 'The lesson is open. The quiz unlocks once you complete the topics before it.',
+  [LOCKED_STATUS]: 'Locked. Complete the topics before it to unlock this topic.',
 };
 
 // Icon and tone (components/common/tones.js) of each status. Fixed tones that don't depend on the

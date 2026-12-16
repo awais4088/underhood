@@ -4,8 +4,7 @@ import { useTopicAssessments } from '@/features/assessments/hooks';
 import { useLanguage } from '@/features/languages/hooks';
 import { findTopic } from '@/features/languages/utils';
 import { formatPercent, formatScoreAgainst } from '@/lib/format';
-import { findUnlockBlocker, topicNextStep } from '../utils';
-import { QuizLockedNote } from './QuizLockedNote';
+import { topicNextStep } from '../utils';
 import { ReadToggle } from './ReadToggle';
 import { TopicPathAction } from './TopicPathAction';
 import { TopicPathSteps } from './TopicPathSteps';
@@ -64,17 +63,15 @@ function stepMessage(state, { concept, passMark, readyMark, nextTopic, isNextUnl
   }
 }
 
-// Under the topic title: the steps of the topic (three for a conceptual topic, which has no practice), where the learner is, and exactly one primary
-// button for what to do next. A topic whose quiz is locked keeps its lesson open and says what unlocks
-// the quiz.
+// Under the topic title of an unlocked topic: the steps of the topic (three for a conceptual topic, which
+// has no practice), where the learner is, and exactly one primary button for what to do next. A locked
+// topic shows TopicLockedState instead.
 export function TopicPath({ languageId, topic, activeTab, onOpenTab }) {
   const { concept } = topic;
   const { data: language } = useLanguage(languageId);
-  const attemptsQuery = useTopicAssessments(languageId, concept.unlocked ? concept.topic_id : undefined);
+  const attemptsQuery = useTopicAssessments(languageId, concept.topic_id);
   const step = topicNextStep(concept, attemptsQuery.data, { nextTopic: topic.next_topic });
   const passMark = language?.pass_threshold;
-  const blocker =
-    language && !concept.unlocked ? findUnlockBlocker(language.modules, concept.topic_id) : null;
   const message = stepMessage(step.state, {
     concept,
     passMark,
@@ -96,15 +93,7 @@ export function TopicPath({ languageId, topic, activeTab, onOpenTab }) {
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-1 pt-3">
         <div className="min-w-0 flex-1 basis-64">
-          {concept.unlocked ? (
-            <p className="text-sm">{message}</p>
-          ) : (
-            <QuizLockedNote
-              languageId={languageId}
-              concept={concept}
-              showLink={step.action !== 'go_to_blocker'}
-            />
-          )}
+          <p className="text-sm">{message}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ReadToggle languageId={languageId} concept={concept} />
@@ -112,7 +101,6 @@ export function TopicPath({ languageId, topic, activeTab, onOpenTab }) {
             languageId={languageId}
             concept={concept}
             step={step}
-            blockerTopic={blocker?.topic}
             nextTopic={topic.next_topic}
             onOpenTab={onOpenTab}
           />

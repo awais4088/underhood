@@ -77,7 +77,7 @@ export const KNOWN_ERRORS = {
   // Rejected actions: the caller's title stays ("Couldn't start the quiz"); the server says why.
   not_found: { message: "We couldn't find that. Go back and pick it again.", action: ERROR_ACTIONS.BACK },
   locked: {
-    message: 'This is locked for now. Pass the earlier quiz to unlock it.',
+    message: 'This is locked for now. Complete the earlier topics to unlock it.',
     action: ERROR_ACTIONS.NONE,
   },
   conflict: {

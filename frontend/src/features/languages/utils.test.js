@@ -134,11 +134,9 @@ describe('module helpers', () => {
 
   it('says what unlocks a module', () => {
     const prerequisites = [{ title: 'Basics' }, { title: 'Functions' }];
-    expect(moduleUnlockHint({ prerequisites })).toBe(
-      'Quizzes unlock when you complete “Basics” and “Functions”.',
-    );
+    expect(moduleUnlockHint({ prerequisites })).toBe('Unlocks when you complete “Basics” and “Functions”.');
     expect(moduleUnlockHint({ prerequisites: [] })).toBe(
-      'Quizzes unlock when you complete the modules before this one.',
+      'Unlocks when you complete the modules before this one.',
     );
   });
 

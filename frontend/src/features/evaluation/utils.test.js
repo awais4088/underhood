@@ -99,7 +99,7 @@ describe('evaluation helpers', () => {
 
   it('shows a locked topic as locked only while nothing was done on it', () => {
     expect(topicDisplayStatus({ unlocked: false, status: 'not_started' })).toBe('locked');
-    expect(topicDisplayStatus({ unlocked: false, status: 'learned' })).toBe('learned');
+    expect(topicDisplayStatus({ unlocked: false, status: 'learned' })).toBe('locked');
     expect(topicDisplayStatus({ unlocked: true, status: 'not_started' })).toBe('not_started');
   });
 });

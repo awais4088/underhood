@@ -3,8 +3,7 @@ import { cn } from '@/lib/utils';
 import { MASTERY_STATUS_DESCRIPTIONS, MASTERY_STATUS_LABELS, MASTERY_STATUS_STYLES } from '../constants';
 import { topicDisplayStatus } from '../utils';
 
-// A topic's status as a small icon (curriculum tree). A topic whose quiz is locked shows a small lock;
-// its lesson is still open. The label is read by screen readers and shown as the native tooltip, so the
+// A topic's status as a small icon (curriculum tree). A locked topic shows a small lock. The label is read by screen readers and shown as the native tooltip, so the
 // icon can sit inside a link.
 export function MasteryStatusIcon({ concept, className }) {
   const status = topicDisplayStatus(concept);

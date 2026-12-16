@@ -102,6 +102,8 @@ order. Pass a topic's quiz (90%+) to open the next one. Data structures & algori
 quizzes and interviews, or add a "test out of this module" quiz. Strict order with a 90% bar on a
 history topic is the biggest early drop-off risk for an interview-prep audience. This needs a
 backend change (`progress.py` unlocking, and the lesson endpoint must allow locked topics).
+*Outcome: tried as "lessons open, progress gated", then reversed by the user on 2026-12-16: locked
+topics are fully locked, lesson included (see P2-1).*
 
 ---
 
@@ -452,8 +454,11 @@ were done where they differ from the table:
 
 - P0-4: `GET /api/health` already returned `ai_configured`; the frontend reads it in
   `features/system/hooks.js` (`useAiStatus`) and AI buttons go through `features/system/components/AiButton.jsx`.
-- P0-5 / P2-1: "Locked" now means *quiz locked* (status "Quiz locked"); the lesson always shows, with
-  `QuizLockedNote` naming the blocker. `LockedTopicNotice.jsx` was deleted.
+- P0-5 / P2-1: **reversed by the user on 2026-12-16.** A locked topic is fully locked again until the
+  previous topic's quiz is passed and its module's prerequisite modules are complete: no lesson (never
+  fetched or generated), no "mark as read", quiz, practice or interview; the backend answers 403 `locked`.
+  The topic page keeps its header and shows `TopicLockedState` ("This topic is locked", "Complete “X” to
+  unlock it.", one "Go to “X”" button). The status label is "Locked". `QuizLockedNote` was deleted.
 - P0-6: no "confirm on leave": drafts are saved per attempt in localStorage, so leaving loses nothing.
   Starting a new quiz while one is unfinished asks first (`NewQuizDialog`).
 - P1-9: the backend error code is `ai_rate_limited` (`AIRateLimitedError` in `ai/client.py`).
@@ -497,7 +502,7 @@ were done where they differ from the table:
 
 | ID | Screen | Change | Files |
 |---|---|---|---|
-| ✅ ~~P2-1~~ → **P0** | Curriculum | **Decided (2026-12-16): lessons are open, progress is gated.** Every lesson and the mentor work on any topic; quizzes, practice and interviews still unlock in order. The backend already allows this (tested); the frontend must show the lesson for locked topics, with a small "Quiz locked until …" note instead of a full-page lock | `LockedTopicNotice.jsx`, topic page, sidebar tree icons |
+| ✅ ~~P2-1~~ → **P0** | Curriculum | ~~Decided (2026-12-16): lessons are open, progress is gated.~~ **Reversed by the user on 2026-12-16: topics are fully locked** until the previous topic's quiz is passed / the prerequisite modules are complete. A locked topic has no lesson, "mark as read", quiz, practice or interview (backend 403 before any AI call); its page shows a lock state naming the topic to complete, with one button to go there. The mentor stays available | `TopicLockedState.jsx`, `routes/languages.py`, topic page, sidebar tree icons |
 | ✅ P2-2 | Interview trends | Use per-topic `topic_scores` for multi-topic interviews | `ConceptScoreTrends.jsx` |
 | ✅ P2-3 | Scores | One decimal near the pass mark; coding scores marked "self-checked" | `lib/format.js`, `ScoreBadge.jsx`, `EvaluationPanel.jsx` |
 | ✅ P2-4 | Quiz page | Sticky "x of n answered · Submit" footer; jump to first unanswered | `AssessmentForm.jsx` |

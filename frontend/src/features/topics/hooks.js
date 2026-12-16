@@ -14,12 +14,14 @@ export function useTopic(languageId, topicId) {
   });
 }
 
-// Lessons are generated once by the AI and cached on the server, so they never go stale here.
-export function useLesson(languageId, topicId) {
+// Lessons are generated once by the AI and cached on the server, so they never go stale here. Pass
+// `isUnlocked: false` for a locked topic: its lesson is never fetched (fetching one can start an AI call,
+// and the server refuses locked topics).
+export function useLesson(languageId, topicId, { isUnlocked = true } = {}) {
   return useQuery({
     queryKey: queryKeys.lesson(languageId, topicId),
     queryFn: ({ signal }) => topicsApi.getLesson(languageId, topicId, { signal }),
-    enabled: Boolean(languageId && topicId),
+    enabled: Boolean(languageId && topicId && isUnlocked),
     staleTime: Infinity,
   });
 }

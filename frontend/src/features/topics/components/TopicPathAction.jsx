@@ -7,8 +7,9 @@ import { routes } from '@/lib/routes';
 import { TOPIC_TABS } from '../constants';
 
 // The one primary button of a topic page (from topicNextStep), plus a secondary link where it helps.
-// `step` is topicNextStep's result; `blockerTopic` the topic to complete first; `nextTopic` the next one.
-export function TopicPathAction({ languageId, concept, step, blockerTopic, nextTopic, onOpenTab }) {
+// `step` is topicNextStep's result for an unlocked topic; `nextTopic` the next topic. (A locked topic's
+// "Go to …" button lives in TopicLockedState.)
+export function TopicPathAction({ languageId, concept, step, nextTopic, onOpenTab }) {
   const topicId = concept.topic_id;
   const quizStart = (
     <StartQuizButton
@@ -25,14 +26,6 @@ export function TopicPathAction({ languageId, concept, step, blockerTopic, nextT
           <BookOpen aria-hidden /> Start reading
         </Button>
       );
-    case 'go_to_blocker':
-      return blockerTopic ? (
-        <Button asChild>
-          <Link to={routes.topic(languageId, blockerTopic.topic_id)}>
-            Go to “{blockerTopic.title}” <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      ) : null;
     case 'start_quiz':
       return quizStart;
     case 'continue_quiz':
