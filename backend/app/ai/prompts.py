@@ -167,7 +167,12 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef, *, condensed: bool = Fa
 
 def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list[Message]:
     kinds = question_kinds(ref)
-    code_field = "optional code snippet or null" if ref.topic.hands_on else "null"
+    # A real JSON null for conceptual topics: the string "null" here was copied literally by the AI.
+    code_field = (
+        'a short code snippet, or null (not the text "null") when there is none'
+        if ref.topic.hands_on
+        else None
+    )
     schema = {
         "questions": [
             {

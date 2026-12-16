@@ -70,7 +70,16 @@ def _clamp(upper: float):
 
 Text = Annotated[str, BeforeValidator(_to_text)]
 RequiredText = Annotated[str, BeforeValidator(_to_text), AfterValidator(_required)]
-OptionalText = Annotated[str | None, BeforeValidator(lambda v: _to_text(v).strip() or None)]
+# Placeholders some models write instead of a JSON null ("code": "null"): treated as no value.
+_EMPTY_PLACEHOLDERS = frozenset({"null", "none", "n/a", "na", "nil", "undefined", "-", "no code"})
+
+
+def _optional_text(value: Any) -> str | None:
+    text = _to_text(value).strip()
+    return None if not text or text.lower() in _EMPTY_PLACEHOLDERS else text
+
+
+OptionalText = Annotated[str | None, BeforeValidator(_optional_text)]
 TextList = Annotated[list[str], BeforeValidator(_to_text_list)]
 # Prose the learner reads (explanations, feedback, summaries): dash punctuation is cleaned up (ai/style.py).
 # Code, commands, options and expected outputs use the plain types above and are never changed.

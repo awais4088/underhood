@@ -69,3 +69,18 @@ def test_lessons_stored_before_the_clean_up_are_humanized_when_shown(client, ses
         db.commit()
     lesson = client.get("/api/languages/alpha/topics/first/lesson").json()
     assert lesson["content"] == "Old lesson, with a dash."
+
+
+def test_placeholder_code_such_as_the_text_null_means_no_code():
+    base = {
+        "type": "multiple_choice",
+        "kind": "concept",
+        "prompt": "Q?",
+        "options": ["a", "b"],
+        "correct_index": 0,
+    }
+    for placeholder in ["null", "None", " N/A ", ""]:
+        [question] = parse_questions({"questions": [{**base, "code": placeholder}]}, {"concept"})
+        assert question["code"] is None
+    [question] = parse_questions({"questions": [{**base, "code": "let x = 1"}]}, {"concept"})
+    assert question["code"] == "let x = 1"
