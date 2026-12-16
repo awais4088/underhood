@@ -8,6 +8,7 @@ import {
   moduleCategoryLabel,
   moduleEntryTopic,
   moduleUnlockHint,
+  parseTrackPath,
 } from './utils';
 
 const topic = (id, title, { unlocked = false, passed = false } = {}) => ({
@@ -142,5 +143,22 @@ describe('module helpers', () => {
 
   it('labels unknown categories readably', () => {
     expect(moduleCategoryLabel('brand-new')).toBe('Brand New');
+  });
+});
+
+describe('parseTrackPath', () => {
+  it('names the track page a path points to', () => {
+    expect(parseTrackPath('/python')).toEqual({ languageId: 'python', page: 'overview', id: null });
+    expect(parseTrackPath('/python/topics/gil?tab=quiz')).toEqual({
+      languageId: 'python',
+      page: 'topic',
+      id: 'gil',
+    });
+    expect(parseTrackPath('/python/interviews')).toMatchObject({ page: 'interviews' });
+    expect(parseTrackPath('/python/interviews/3')).toMatchObject({ page: 'interview', id: '3' });
+    expect(parseTrackPath('/python/assessments/9')).toMatchObject({ page: 'quiz' });
+    expect(parseTrackPath('/python/unknown')).toBeNull();
+    expect(parseTrackPath('/')).toBeNull();
+    expect(parseTrackPath(null)).toBeNull();
   });
 });

@@ -28,8 +28,12 @@ SERVER_ERROR_MESSAGE = "Something went wrong on our side. Try again in a moment.
 NOT_FOUND = 404
 
 
-def _response(status_code: int, detail: str, code: str, **extra) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"detail": detail, "code": code, **extra})
+def _response(
+    status_code: int, detail: str, code: str, headers: dict[str, str] | None = None, **extra
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code, content={"detail": detail, "code": code, **extra}, headers=headers
+    )
 
 
 def validation_message(errors: Sequence[Any]) -> str:
@@ -49,7 +53,7 @@ def validation_message(errors: Sequence[Any]) -> str:
 def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(_: Request, exc: AppError):
-        return _response(exc.status_code, exc.message, exc.code)
+        return _response(exc.status_code, exc.message, exc.code, exc.headers)
 
     @app.exception_handler(AIError)
     async def ai_error(request: Request, exc: AIError):

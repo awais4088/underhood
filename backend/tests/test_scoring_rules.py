@@ -5,7 +5,7 @@ from app.core.db import utcnow
 from app.models import AssessmentAttempt, AttemptStatus, InterviewSession
 from tests.conftest import MC_COUNT, SHORT_COUNT, answer_all_questions, pass_assessment, start_interview
 
-USER_ID = 1  # the single local user (see core/deps.py)
+USER_ID = 1  # the `client` fixture's account, the first one created (tests/conftest.py)
 
 
 def category(client, name: str) -> dict:

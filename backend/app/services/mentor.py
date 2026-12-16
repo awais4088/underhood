@@ -3,6 +3,7 @@ from app.ai.payloads import require_text
 from app.ai.prompts import can_compare, mentor_system_prompt
 from app.content.registry import LanguageTrack, TopicRef
 from app.core.errors import ValidationError
+from app.core.learner import AIProfile
 from app.core.limits import MENTOR_HISTORY_MESSAGES
 
 MENTOR_TEMPERATURE = 0.5
@@ -14,6 +15,7 @@ def chat_with_mentor(
     ref: TopicRef | None,
     compare: LanguageTrack | None,
     history: list[Message],
+    learner: AIProfile | None = None,
 ) -> str:
     """The conversation lives on the client; each call sends the recent history, which
     must end with the learner's message (the request schema checks that). A comparison is only
@@ -22,7 +24,9 @@ def chat_with_mentor(
         raise ValidationError(
             "Comparisons work only between two language tracks. Pick a language track to compare with."
         )
-    messages: list[Message] = [{"role": "system", "content": mentor_system_prompt(track, ref, compare)}]
+    messages: list[Message] = [
+        {"role": "system", "content": mentor_system_prompt(track, ref, compare, learner=learner)}
+    ]
     messages += recent_history(history)
     return require_text(complete_text(llm, messages, temperature=MENTOR_TEMPERATURE), "mentor reply")
 

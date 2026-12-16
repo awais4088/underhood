@@ -30,6 +30,8 @@ backend/content/languages/go/
 
 The folder name must equal the `id` in `language.yaml`. A folder without both
 required files is skipped, so you can work on a language before it goes live.
+Track ids are the first part of app URLs, so `home`, `login`, `signup`, `logout`,
+`account`, `api` and `catalog` are reserved (the track won't load).
 
 ## 2. Write `language.yaml`
 

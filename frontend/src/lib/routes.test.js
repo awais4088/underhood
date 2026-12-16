@@ -2,8 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { parseRecordId, routes } from './routes';
 
 describe('routes', () => {
+  it('builds sign-in pages with an optional next path', () => {
+    expect(routes.login()).toBe('/login');
+    expect(routes.login({ next: '/python/topics/gil?tab=quiz' })).toBe(
+      '/login?next=%2Fpython%2Ftopics%2Fgil%3Ftab%3Dquiz',
+    );
+    expect(routes.signup()).toBe('/signup');
+    expect(routes.onboarding()).toBe('/onboarding');
+    expect(routes.onboarding({ next: '/python' })).toBe('/onboarding?next=%2Fpython');
+  });
+
   it('builds track pages', () => {
-    expect(routes.dashboard()).toBe('/');
+    expect(routes.landing()).toBe('/');
+    expect(routes.home()).toBe('/home');
+    expect(routes.settings()).toBe('/settings');
     expect(routes.track('python')).toBe('/python');
     expect(routes.interviewCenter('python')).toBe('/python/interviews');
     expect(routes.progress('python')).toBe('/python/progress');

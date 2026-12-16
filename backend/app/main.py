@@ -8,6 +8,7 @@ from app.api.router import api_router
 from app.content.registry import get_registry
 from app.core.config import get_settings
 from app.core.db import init_db
+from app.core.rate_limit import SlidingWindowLimiter
 
 
 @asynccontextmanager
@@ -20,6 +21,9 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
+    app.state.auth_limiter = SlidingWindowLimiter(
+        settings.auth_rate_limit_attempts, settings.auth_rate_limit_window_seconds
+    )
 
     app.add_middleware(
         CORSMiddleware,

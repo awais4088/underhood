@@ -26,9 +26,11 @@ from app.content.schemas import PracticeFormat
 from app.core.config import Settings
 from app.core.db import utcnow
 from app.core.errors import ValidationError
+from app.core.learner import AIProfile
 from app.core.limits import MAX_TASK_ANSWER_CHARS
 from app.models import AttemptStatus, ChallengeAttempt
 from app.services.attempts import abandon, abandon_open_attempts, require_in_progress
+from app.services.learners import save_snapshot, snapshot_for
 from app.services.progress import build_track_state, require_unlocked
 from app.services.scoring import round_score
 
@@ -46,9 +48,16 @@ def challenge_format(attempt: ChallengeAttempt) -> PracticeFormat:
 
 
 def start_challenge(
-    db: Session, llm: LLMClient, user_id: int, track: LanguageTrack, topic_id: str, settings: Settings
+    db: Session,
+    llm: LLMClient,
+    user_id: int,
+    track: LanguageTrack,
+    topic_id: str,
+    settings: Settings,
+    learner: AIProfile | None = None,
 ) -> ChallengeAttempt:
-    """Generate a new challenge. Any unfinished challenge for the topic is abandoned."""
+    """Generate a new challenge for the learner's current profile, which is kept with the attempt (an AI
+    review uses it). Any unfinished challenge for the topic is abandoned."""
     concept = require_unlocked(build_track_state(db, user_id, track, settings), topic_id)
     if not concept.ref.topic.hands_on:
         raise ValidationError(
@@ -59,22 +68,23 @@ def start_challenge(
         user_id=user_id,
         language_id=track.id,
         topic_id=topic_id,
-        challenge=_generate(llm, track, concept.ref),
+        challenge=_generate(llm, track, concept.ref, learner),
     )
     abandon_open_attempts(db, attempt)
     db.add(attempt)
+    save_snapshot(db, attempt, learner)
     db.commit()
     return attempt
 
 
-def _generate(llm: LLMClient, track: LanguageTrack, ref: TopicRef) -> dict:
+def _generate(llm: LLMClient, track: LanguageTrack, ref: TopicRef, learner: AIProfile | None) -> dict:
     practice_format = track.topic_practice_format(ref)
     if practice_format == PracticeFormat.query:
-        spec = _generate_query_challenge(llm, track, ref)
+        spec = _generate_query_challenge(llm, track, ref, learner)
     elif practice_format == PracticeFormat.review:
-        spec = _generate_review_task(llm, track, ref)
+        spec = _generate_review_task(llm, track, ref, learner)
     else:
-        spec = _generate_function_challenge(llm, track, ref)
+        spec = _generate_function_challenge(llm, track, ref, learner)
     return {"format": practice_format.value, **spec}
 
 
@@ -82,8 +92,10 @@ def _complete(llm: LLMClient, messages: list) -> dict:
     return complete_json(llm, messages, temperature=CHALLENGE_TEMPERATURE)
 
 
-def _generate_function_challenge(llm: LLMClient, track: LanguageTrack, ref: TopicRef) -> dict:
-    reply = parse_challenge(_complete(llm, challenge_messages(track, ref)))
+def _generate_function_challenge(
+    llm: LLMClient, track: LanguageTrack, ref: TopicRef, learner: AIProfile | None
+) -> dict:
+    reply = parse_challenge(_complete(llm, challenge_messages(track, ref, learner=learner)))
     return {
         "title": reply.title.strip() or ref.topic.title,
         "description": reply.description,
@@ -95,8 +107,10 @@ def _generate_function_challenge(llm: LLMClient, track: LanguageTrack, ref: Topi
     }
 
 
-def _generate_query_challenge(llm: LLMClient, track: LanguageTrack, ref: TopicRef) -> dict:
-    reply = parse_query_challenge(_complete(llm, query_challenge_messages(track, ref)))
+def _generate_query_challenge(
+    llm: LLMClient, track: LanguageTrack, ref: TopicRef, learner: AIProfile | None
+) -> dict:
+    reply = parse_query_challenge(_complete(llm, query_challenge_messages(track, ref, learner=learner)))
     return {
         "title": reply.title.strip() or ref.topic.title,
         "description": reply.description,
@@ -110,8 +124,10 @@ def _generate_query_challenge(llm: LLMClient, track: LanguageTrack, ref: TopicRe
     }
 
 
-def _generate_review_task(llm: LLMClient, track: LanguageTrack, ref: TopicRef) -> dict:
-    reply = parse_review_task(_complete(llm, review_task_messages(track, ref)))
+def _generate_review_task(
+    llm: LLMClient, track: LanguageTrack, ref: TopicRef, learner: AIProfile | None
+) -> dict:
+    reply = parse_review_task(_complete(llm, review_task_messages(track, ref, learner=learner)))
     return {
         "title": reply.title.strip() or ref.topic.title,
         "description": reply.description,
@@ -180,7 +196,7 @@ def _submit_for_review(
         )
     task = attempt.challenge
     ref = track.require_topic(attempt.topic_id)
-    messages = task_review_messages(track, ref, task, answer)
+    messages = task_review_messages(track, ref, task, answer, learner=snapshot_for(db, attempt))
     reply = parse_task_review(
         complete_json(llm, messages, temperature=REVIEW_TEMPERATURE), len(task["rubric"])
     )

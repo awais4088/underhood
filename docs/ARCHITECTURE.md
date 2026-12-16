@@ -16,6 +16,7 @@ Related docs:
 
 - [SCORING.md](SCORING.md): how scores are calculated.
 - [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md): how to add a track (language or skill).
+- [AUTH.md](AUTH.md): accounts, tokens, the learner profile (the backend/frontend contract).
 
 ## Backend
 
@@ -62,8 +63,8 @@ Each layer only calls the layers below it.
   - `require_track` and `require_owned` (in `core/deps.py`) and
     `LanguageTrack.require_topic` return the object or raise "not found".
   - A record that belongs to another user is reported as not found.
-  - Type aliases `DB`, `LLM`, `Track`, `UserId` and `AppSettings` keep handler
-    signatures short.
+  - Type aliases `DB`, `LLM`, `Track`, `UserId`, `CurrentUser`, `Learner` and
+    `AppSettings` keep handler signatures short.
 - **Private helpers** start with `_` and stay in the module that uses them.
 
 ### A request, step by step
@@ -85,6 +86,39 @@ Each layer only calls the layers below it.
 3. `serializers.assessment` removes the answer keys unless the attempt is
    completed and returns `AssessmentOut`.
 
+### Accounts and authentication
+
+The contract is [AUTH.md](AUTH.md). In the code:
+
+- `core/security.py`: Argon2id password hashing (with a dummy check for unknown emails) and HS256 JWTs.
+- `core/rate_limit.py`: the in-process sliding-window limiter for sign-in and sign-up, one per app
+  (`app.state.auth_limiter`, created in `main.py`; per IP and per email).
+- `core/deps.py`: `get_current_user_id` reads `Authorization: Bearer`, accepts only `type=access`
+  tokens and raises `auth_required` or `token_expired`. `CurrentUser` loads the user; `Learner` is the
+  AI-relevant part of their profile.
+- `api/router.py`: everything is mounted on a `protected` router whose dependency is
+  `get_current_user_id`; only health, the catalog and the sign-in routes are on the public router
+  (`/api/auth/me...` require a token through `CurrentUser`). `tests/test_auth.py` walks every route.
+- `services/auth.py`: sign-up, sign-in, refresh rotation with reuse detection (and a 15-second grace for
+  concurrent refreshes), sign-out, the profile, deleting an account (every table with a `user_id` column,
+  plus interview turns).
+- Records belong to a user through `user_id` (`UserOwned`); `require_owned` reports someone else's
+  record as not found. Data from before accounts belongs to user 1, the first account.
+
+### Learner profile and personalization
+
+- `core/learner.py` defines the profile (stable enum ids) and the audience bands. Prompts only ever get
+  `AIProfile` (goal, experience, focus, notes): where the learner heard about Underhood never reaches the
+  AI.
+- `ai/prompts.py`: every builder that serves one learner takes `learner=` and adds `learner_context`
+  (plain description, adaptation rules, notes as JSON data with `UNTRUSTED_LEARNER_NOTES_RULE`) to the
+  system prompt. Without a profile the wording is unchanged. Lessons take `audience=` (a band) instead.
+- Profile changes only affect what hasn't started: `services/learners.py` snapshots the profile on every
+  new quiz, practice exercise and interview (`learner_snapshots`, a new table because `create_all` can't
+  add columns to the existing attempt tables) and every later AI step reads the snapshot.
+  `services/lessons.py` caches lessons per band (`lesson_variants`; old `lessons` rows are the
+  intermediate variant) and records the band a user first saw per topic (`user_lessons`).
+
 ### Errors
 
 Every error is converted to one JSON shape by `app/api/error_handlers.py` (registered in `main.py`):
@@ -105,6 +139,12 @@ warnings with the provider's status and a snippet of its reply.
 | `locked` | 403 | `LockedError` | The topic isn't unlocked yet (lesson, "mark as read", quiz, practice), or its interviews aren't (quiz not passed) |
 | `conflict` | 409 | `ConflictError` | Wrong state (already finished) or a concurrent request won |
 | `invalid_request` | 422 | `ValidationError`, request validation | The request doesn't fit the record (wrong number of answers), or the body failed validation. For body validation, `detail` is our own validator's message when there is one ("Your message is too long…"), otherwise a generic sentence; the field-level detail is under `errors` for debugging |
+| `auth_required` | 401 | `AuthRequiredError` | No, malformed or invalid access token ("Please sign in to continue.") |
+| `token_expired` | 401 | `TokenExpiredError` | The access token expired; the frontend refreshes and retries |
+| `invalid_credentials` | 401 | `InvalidCredentialsError` | Wrong email or password (same message for both); wrong password when deleting the account |
+| `session_expired` | 401 | `SessionExpiredError` | The refresh cookie is missing, expired, revoked or reused |
+| `email_taken` | 409 | `EmailTakenError` | Sign-up with an email that has an account |
+| `too_many_attempts` | 429 | `TooManyAttemptsError` | Sign-in/sign-up rate limit (with `Retry-After`) |
 | `bad_request` | 4xx | other HTTP errors | Anything else the request got wrong |
 | `server_error` | 500 | any unexpected exception | A bug; logged with the stack trace |
 | `ai_not_configured` | 503 | `AINotConfiguredError` | `LLM_API_KEY` isn't set |
@@ -195,6 +235,10 @@ attempt is completed.
 | A new endpoint | A service function in `app/services/`, a route in `app/api/routes/`, models in `app/schemas/api.py` |
 | A new table | `app/models/__init__.py` (tables are created at startup; move to Alembic migrations once the schema settles). Use `UTCDateTime()` for timestamp columns. |
 | Input size limits | `app/core/limits.py` |
+| Token lifetimes, cookie, rate limits | `JWT_SECRET`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `COOKIE_SECURE`, `AUTH_RATE_LIMIT_*` in `backend/.env` |
+| Terms version | `TERMS_VERSION` in `app/core/config.py` (with the frontend's terms pages) |
+| How the AI adapts to a learner | `learner_context` and `LESSON_READERS` in `app/ai/prompts.py` |
+| Reserved track ids | `RESERVED_TRACK_IDS` in `app/content/registry.py` |
 
 ### Folder tree
 
@@ -209,15 +253,19 @@ backend/
     core/
       config.py           Settings (env / .env)
       db.py               engine, session, Base, UTCDateTime, init_db
-      deps.py             FastAPI dependencies: DB, LLM, Track, UserId, require_* helpers
-      errors.py           NotFoundError, LockedError, ConflictError, ValidationError (each with a code)
+      deps.py             FastAPI dependencies: DB, LLM, Track, UserId, CurrentUser, Learner, require_* helpers
+      errors.py           domain and auth errors (each with a code)
       limits.py           input size limits shared by schemas and services
+      learner.py          learner profile enums, AIProfile, audience bands
+      security.py         Argon2 password hashing, JWT access/refresh tokens
+      rate_limit.py       sliding-window limiter for sign-in and sign-up
     content/
       schemas.py          format of language.yaml and curriculum.yaml
       registry.py         loads all tracks; LanguageTrack, TopicRef
     models/
-      __init__.py         tables: TopicProgress, Lesson, AssessmentAttempt, ChallengeAttempt,
-                          InterviewSession, InterviewTurn
+      __init__.py         tables: User, AuthSession, TopicProgress, Lesson, LessonVariant, UserLesson,
+                          LearnerSnapshot, AssessmentAttempt, ChallengeAttempt, InterviewSession,
+                          InterviewTurn
     ai/
       client.py           OpenAI-compatible client, AI errors, retries, JSON extraction, get_llm
       payloads.py         validation of every AI reply before it is stored
@@ -225,7 +273,9 @@ backend/
     services/
       progress.py         per-concept mastery, module/topic unlocking, track state, learned toggle
       scoring.py          pure scoring formulas
-      lessons.py          hand-written or AI lessons (cached, regenerate on request)
+      lessons.py          hand-written or AI lessons (cached per audience band, regenerate on request)
+      auth.py             accounts, sessions (rotation, reuse detection), profile, account deletion
+      learners.py         learner profile snapshots on attempts
       attempts.py         abandoning rules shared by assessments and challenges
       assessments.py      generate, grade, abandon, list
       challenges.py       practice: generate per format, record results or AI review, abandon, list
@@ -233,16 +283,19 @@ backend/
       mentor.py           language-aware mentor replies
     schemas/
       api.py              request/response models (the API contract)
+      auth.py             accounts, profile and catalog models
     api/
       router.py           mounts all route modules under /api
       error_handlers.py   every error → {"detail", "code"}; technical detail to the log
       serializers.py      internal objects → response models
-      routes/             languages, assessments, challenges, interviews, mentor
+      routes/             auth, catalog (public), languages, assessments, challenges, interviews, mentor
   content/languages/
     javascript/           language.yaml, curriculum.yaml
     python/               language.yaml, curriculum.yaml
   tests/
-    conftest.py           temp database, fake content, FakeLLM
+    conftest.py           temp database, fake content, FakeLLM, signed-in clients (client, new_client, anon_client)
+    test_auth.py          accounts, tokens, rotation, rate limits, every route protected, account deletion
+    test_profile.py       learner profile API, personalized prompts, lesson bands, attempt snapshots
     test_api.py           endpoint behavior
     test_api_contract.py  response fields, UTC timestamps, input limits, mentor rules
     test_attempt_lifecycle.py  abandoning, failed starts, concurrent requests

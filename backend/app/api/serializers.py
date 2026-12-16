@@ -2,8 +2,9 @@
 
 from app.content.registry import LanguageTrack, TopicRef
 from app.core.config import Settings
-from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession
-from app.schemas import api
+from app.core.learner import LearnerProfile
+from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession, User
+from app.schemas import api, auth
 from app.services.assessments import public_questions
 from app.services.challenges import PRIVATE_FIELDS, REVIEW_FIELD, challenge_format
 from app.services.progress import CategoryStats, ConceptMastery, MasteryStatus, TrackState, topic_scores
@@ -242,4 +243,36 @@ def challenge(c: ChallengeAttempt) -> api.ChallengeOut:
         review=review,
         created_at=c.created_at,
         completed_at=c.completed_at,
+    )
+
+
+# ---------------------------------------------------------------- accounts and catalog
+
+
+def user(record: User) -> auth.UserOut:
+    profile = LearnerProfile.model_validate(record.profile) if record.profile else None
+    return auth.UserOut(
+        id=record.id,
+        name=record.name,
+        email=record.email,
+        created_at=record.created_at,
+        last_path=record.last_path,
+        terms_version=record.terms_version,
+        onboarded=profile is not None,
+        profile=auth.ProfileOut(**profile.model_dump()) if profile else None,
+    )
+
+
+def catalog_entry(track: LanguageTrack) -> auth.CatalogEntryOut:
+    m = track.manifest
+    return auth.CatalogEntryOut(
+        id=m.id,
+        kind=m.kind,
+        name=m.name,
+        track_name=m.track_name,
+        tagline=m.tagline,
+        color=m.color,
+        module_count=len(track.curriculum.modules),
+        topic_count=len(track.topics),
+        hands_on_count=sum(1 for ref in track.topics if ref.topic.hands_on),
     )

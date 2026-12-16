@@ -56,3 +56,13 @@ export const ALL_FILTER_ID = ALL_FILTER.id;
 
 // localStorage key of the desktop sidebar's open/closed state.
 export const SIDEBAR_OPEN_STORAGE_KEY = 'track-sidebar-open';
+
+// How "Continue where you left off" on Home names a track page (parseTrackPath); topics show their title.
+export const TRACK_PAGE_LABELS = {
+  overview: 'Track overview',
+  topic: 'Topic',
+  quiz: 'Quiz',
+  interviews: 'Interviews',
+  interview: 'Interview',
+  progress: 'Progress',
+};

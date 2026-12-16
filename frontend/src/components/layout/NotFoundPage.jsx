@@ -8,7 +8,7 @@ import { routes } from '@/lib/routes';
 export function NotFoundPage({
   title = 'Page not found',
   message = "This page doesn't exist.",
-  backTo = routes.dashboard(),
+  backTo = routes.home(),
   backLabel = 'Go to home',
 }) {
   return (

@@ -92,6 +92,21 @@ describe('describeError', () => {
   });
 });
 
+describe('account errors', () => {
+  it('keeps the server’s words and the caller’s title for a wrong password', () => {
+    const error = apiError(401, { code: 'invalid_credentials', detail: 'Wrong email or password.' });
+    expect(describeError(error, "Couldn't delete your account")).toEqual({
+      title: "Couldn't delete your account",
+      message: 'Wrong email or password.',
+      action: ERROR_ACTIONS.NONE,
+      code: 'invalid_credentials',
+    });
+    for (const code of ['email_taken', 'too_many_attempts', 'session_expired', 'invalid_request']) {
+      expect(errorCode(apiError(400, { code })), code).toBe(code);
+    }
+  });
+});
+
 describe('errorCode', () => {
   it('derives a code from the status when the server sent none', () => {
     expect(errorCode(apiError(0))).toBe('network');

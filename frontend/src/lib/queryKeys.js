@@ -3,6 +3,8 @@
 export const queryKeys = {
   // Backend status, including whether an AI provider is configured.
   health: ['health'],
+  // Public track list for the landing page (no progress).
+  catalog: ['catalog'],
   languages: {
     all: ['languages'],
     detail: (languageId) => ['languages', languageId],

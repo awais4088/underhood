@@ -1,7 +1,17 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Registry, Track, UserId, require_owned, require_track
+from app.core.deps import (
+    DB,
+    LLM,
+    AppSettings,
+    Learner,
+    Registry,
+    Track,
+    UserId,
+    require_owned,
+    require_track,
+)
 from app.models import AssessmentAttempt
 from app.schemas import api
 from app.services import assessments as svc
@@ -14,8 +24,10 @@ router = APIRouter(tags=["assessments"])
     response_model=api.AssessmentOut,
     status_code=201,
 )
-def start_assessment(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
-    attempt = svc.start_assessment(db, llm, user_id, track, topic_id, settings)
+def start_assessment(
+    topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, learner: Learner, settings: AppSettings
+):
+    attempt = svc.start_assessment(db, llm, user_id, track, topic_id, settings, learner)
     return ser.assessment(attempt, settings)
 
 

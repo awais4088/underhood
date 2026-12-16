@@ -58,3 +58,23 @@ export function getQuizDraft(assessmentId) {
 }
 
 export const clearQuizDraft = (assessmentId) => removeItem(quizDraftKey(assessmentId));
+
+// The last app page a signed-in learner visited, per user id, so signing in again (or the server not
+// having it yet) still returns them there. `last-track-path` is the last page inside a track, for
+// "Continue where you left off" on Home.
+const lastPathKey = (userId) => `last-path:${userId}`;
+const lastTrackPathKey = (userId) => `last-track-path:${userId}`;
+
+export const saveLastPath = (userId, path) => writeItem(lastPathKey(userId), path);
+
+export const getLastPath = (userId) => readItem(lastPathKey(userId));
+
+export const saveLastTrackPath = (userId, path) => writeItem(lastTrackPathKey(userId), path);
+
+export const getLastTrackPath = (userId) => readItem(lastTrackPathKey(userId));
+
+// Forgets the remembered pages of a user (after deleting the account).
+export function clearLastPaths(userId) {
+  removeItem(lastPathKey(userId));
+  removeItem(lastTrackPathKey(userId));
+}

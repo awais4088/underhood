@@ -1,7 +1,17 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Registry, Track, UserId, require_owned, require_track
+from app.core.deps import (
+    DB,
+    LLM,
+    AppSettings,
+    Learner,
+    Registry,
+    Track,
+    UserId,
+    require_owned,
+    require_track,
+)
 from app.models import InterviewSession
 from app.schemas import api
 from app.services import interviews as svc
@@ -11,9 +21,15 @@ router = APIRouter(tags=["interviews"])
 
 @router.post("/languages/{language_id}/interviews", response_model=api.InterviewOut, status_code=201)
 def start_interview(
-    body: api.InterviewStart, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings
+    body: api.InterviewStart,
+    track: Track,
+    db: DB,
+    llm: LLM,
+    user_id: UserId,
+    learner: Learner,
+    settings: AppSettings,
 ):
-    session = svc.start_interview(db, llm, user_id, track, body.topic_ids, settings)
+    session = svc.start_interview(db, llm, user_id, track, body.topic_ids, settings, learner)
     return ser.interview(session, track)
 
 

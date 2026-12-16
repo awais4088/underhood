@@ -24,6 +24,25 @@ class ContentError(Exception):
     pass
 
 
+# Track ids become the first segment of frontend URLs (/<track_id>/...), so they must not collide with
+# the app's own pages or the API (docs/AUTH.md).
+RESERVED_TRACK_IDS = frozenset(
+    {
+        "home",
+        "login",
+        "signup",
+        "logout",
+        "account",
+        "api",
+        "catalog",
+        "settings",
+        "onboarding",
+        "terms",
+        "privacy",
+    }
+)
+
+
 @dataclass(frozen=True)
 class TopicRef:
     """A topic plus where it sits in its track."""
@@ -169,6 +188,10 @@ class ContentRegistry:
                 raise ContentError(f"Invalid content in {directory}: {exc}") from exc
             if manifest.id != directory.name:
                 raise ContentError(f"{manifest_file}: id '{manifest.id}' must match folder name")
+            if manifest.id in RESERVED_TRACK_IDS:
+                raise ContentError(
+                    f"{manifest_file}: id '{manifest.id}' is reserved for an app page. Pick another id."
+                )
             tracks.append(LanguageTrack(manifest=manifest, curriculum=curriculum, directory=directory))
         if not tracks:
             raise ContentError(f"No tracks found in {root}")

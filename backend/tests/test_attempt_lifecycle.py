@@ -5,7 +5,7 @@ import pytest
 from app.content.registry import get_registry
 from app.core.config import get_settings
 from app.core.errors import ConflictError
-from app.models import InterviewSession, Lesson
+from app.models import InterviewSession, LessonVariant
 from app.services import lessons
 from app.services.interviews import answer_interview
 from tests.conftest import FakeLLM, pass_assessment, start_interview
@@ -112,7 +112,15 @@ def test_concurrent_first_lesson_generation_returns_the_stored_lesson(client, se
 
         def complete(self, messages, **kwargs):
             with session_factory() as other_request:
-                other_request.add(Lesson(language_id="alpha", topic_id="first", content="Theirs.", model="x"))
+                other_request.add(
+                    LessonVariant(
+                        language_id="alpha",
+                        topic_id="first",
+                        audience="intermediate",
+                        content="Theirs.",
+                        model="x",
+                    )
+                )
                 other_request.commit()
             return "Mine."
 

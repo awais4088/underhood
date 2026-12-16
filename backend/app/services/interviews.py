@@ -17,7 +17,9 @@ from app.content.registry import LanguageTrack, TopicRef
 from app.core.config import Settings
 from app.core.db import utcnow
 from app.core.errors import ConflictError
+from app.core.learner import AIProfile
 from app.models import AttemptStatus, InterviewSession, InterviewTurn
+from app.services.learners import save_snapshot, snapshot_for
 from app.services.progress import build_track_state, require_interviewable
 from app.services.scoring import round_score
 
@@ -28,9 +30,16 @@ OPENING_MESSAGE = "I'm ready. Please start the interview."
 
 
 def start_interview(
-    db: Session, llm: LLMClient, user_id: int, track: LanguageTrack, topic_ids: list[str], settings: Settings
+    db: Session,
+    llm: LLMClient,
+    user_id: int,
+    track: LanguageTrack,
+    topic_ids: list[str],
+    settings: Settings,
+    learner: AIProfile | None = None,
 ) -> InterviewSession:
-    """Create an interview with its first question. Nothing is saved if the AI call fails."""
+    """Create an interview with its first question. Nothing is saved if the AI call fails. The learner's
+    current profile is kept with the interview and used for every later question and the evaluation."""
     state = build_track_state(db, user_id, track, settings)
     topic_ids = list(dict.fromkeys(topic_ids))  # dedupe, keep order
     for topic_id in topic_ids:
@@ -44,8 +53,9 @@ def start_interview(
             settings.interview_questions_per_concept * len(topic_ids), settings.interview_max_questions
         ),
     )
-    _ask_next_question(llm, session, track)
+    _ask_next_question(llm, session, track, learner)
     db.add(session)
+    save_snapshot(db, session, learner)
     db.commit()
     return session
 
@@ -74,10 +84,11 @@ def continue_interview(
     _require_in_progress(session)
     if _waiting_for_candidate(session):
         return session
+    learner = snapshot_for(db, session)
     if session.questions_asked >= session.max_questions:
-        _evaluate(llm, session, track, settings)
+        _evaluate(llm, session, track, settings, learner)
     else:
-        _ask_next_question(llm, session, track)
+        _ask_next_question(llm, session, track, learner)
     _save_turns(db)
     return session
 
@@ -116,9 +127,11 @@ def readiness(score: float, settings: Settings) -> str:
 # ---------------------------------------------------------------- steps
 
 
-def _ask_next_question(llm: LLMClient, session: InterviewSession, track: LanguageTrack) -> None:
+def _ask_next_question(
+    llm: LLMClient, session: InterviewSession, track: LanguageTrack, learner: AIProfile | None
+) -> None:
     system = interviewer_system_prompt(
-        track, _refs(track, session), session.questions_asked, session.max_questions
+        track, _refs(track, session), session.questions_asked, session.max_questions, learner=learner
     )
     messages: list[Message] = [
         {"role": "system", "content": system},
@@ -138,12 +151,18 @@ def _chat_message(turn: InterviewTurn) -> Message:
     return {"role": "user", "content": candidate_message(turn.content)}
 
 
-def _evaluate(llm: LLMClient, session: InterviewSession, track: LanguageTrack, settings: Settings) -> None:
+def _evaluate(
+    llm: LLMClient,
+    session: InterviewSession,
+    track: LanguageTrack,
+    settings: Settings,
+    learner: AIProfile | None,
+) -> None:
     """Score the interview and complete it. See docs/SCORING.md, "Interviews"."""
     refs = _refs(track, session)
     transcript = [{"role": t.role, "content": t.content} for t in session.turns]
     data = complete_json(
-        llm, evaluation_messages(track, refs, transcript), temperature=EVALUATION_TEMPERATURE
+        llm, evaluation_messages(track, refs, transcript, learner=learner), temperature=EVALUATION_TEMPERATURE
     )
     reply = parse_evaluation(data, COMPETENCIES, [r.topic.id for r in refs])
 

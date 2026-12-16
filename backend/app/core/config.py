@@ -1,11 +1,19 @@
+import logging
+import secrets
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+MIN_PRODUCTION_SECRET_CHARS = 32
+# Version of the Terms of Service and Privacy Policy that sign-up accepts (stored on the user). Change it
+# together with the frontend's terms pages.
+TERMS_VERSION = "2026-12-16"
+
+logger = logging.getLogger(__name__)
 
 
 class ScoringWeights(BaseModel):
@@ -20,6 +28,8 @@ class Settings(BaseSettings):
     """App settings, read from environment variables or backend/.env."""
 
     app_name: str = "Underhood"
+    # "production" makes JWT_SECRET mandatory (compose.prod.yaml sets it).
+    app_env: Literal["development", "production"] = "development"
     api_prefix: str = "/api"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -57,9 +67,34 @@ class Settings(BaseSettings):
     scoring_min_concepts_per_category: int = 3  # fewer than this -> overall score is provisional
     weak_area_threshold: float = 70.0  # percent
 
+    # Accounts and sign-in (see docs/AUTH.md)
+    jwt_secret: str = ""  # signs access and refresh tokens; required in production
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    cookie_secure: bool = True  # set COOKIE_SECURE=false only for local http
+    auth_rate_limit_attempts: int = 10  # sign-in and sign-up attempts per IP and per email...
+    auth_rate_limit_window_seconds: int = 900  # ...in this sliding window
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", env_nested_delimiter="__"
     )
+
+    @model_validator(mode="after")
+    def _require_or_generate_jwt_secret(self) -> Self:
+        if self.app_env == "production":
+            if len(self.jwt_secret) < MIN_PRODUCTION_SECRET_CHARS:
+                raise ValueError(
+                    f"JWT_SECRET must be set to at least {MIN_PRODUCTION_SECRET_CHARS} random characters in "
+                    "production. Generate one with:\n"
+                    "  python3 -c 'import secrets;print(secrets.token_urlsafe(48))'"
+                )
+        elif not self.jwt_secret:
+            logger.warning(
+                "JWT_SECRET is not set: using a random one for this run, so everyone is signed out on "
+                "every restart. Set JWT_SECRET in backend/.env (`make setup` does it for new installs)."
+            )
+            self.jwt_secret = secrets.token_urlsafe(48)
+        return self
 
 
 @lru_cache

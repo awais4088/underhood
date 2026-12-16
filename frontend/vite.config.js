@@ -14,8 +14,8 @@ export default defineConfig({
   // The SQL worker imports PGlite, which splits into chunks: only ES module workers support that.
   worker: { format: 'es' },
   build: {
-    // The shared vendor chunk (React, Router, React Query, Radix, the track layout) is ~590 kB; pages and the
-    // mentor chat are split lazily.
+    // The shared vendor chunk (React, Router, React Query, Radix) is ~500 kB; layouts, pages and the mentor
+    // chat are split lazily, so the landing page doesn't download the app.
     chunkSizeWarningLimit: 600,
   },
   test: {

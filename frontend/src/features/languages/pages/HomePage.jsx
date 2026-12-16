@@ -1,28 +1,34 @@
 import { QueryState } from '@/components/common/QueryState';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { useCurrentUser } from '@/features/auth/hooks';
+import { isTrackPath } from '@/features/auth/utils';
 import { HowItWorksPanel } from '@/features/onboarding/components/HowItWorksPanel';
 import { HOW_IT_WORKS_DISMISSED_STORAGE_KEY } from '@/features/onboarding/constants';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { getLastTrackPath } from '@/lib/storage';
+import { HomeGreeting } from '../components/HomeGreeting';
 import { LanguageCard } from '../components/LanguageCard';
+import { ResumeCard } from '../components/ResumeCard';
 import { useLanguages } from '../hooks';
 import { groupTracksByKind } from '../utils';
 
-// Home: what Underhood is (the guide on a first visit) and one card per track, grouped into Languages and
-// Skills.
-export function DashboardPage() {
+// The signed-in home (/home): a greeting, "Continue where you left off" (the last track page, from this
+// browser or the server), the "How it works" guide until dismissed, and one card per track grouped into
+// Languages and Skills.
+export function HomePage() {
+  const user = useCurrentUser();
   const languagesQuery = useLanguages();
   const languages = languagesQuery.data;
   const [isGuideDismissed, setGuideDismissed] = useLocalStorage(HOW_IT_WORKS_DISMISSED_STORAGE_KEY, false);
+  const serverPath = isTrackPath(user.last_path ?? '') ? user.last_path : null;
+  const resumePath = getLastTrackPath(user.id) ?? serverPath;
 
   return (
-    <>
-      <PageHeader
-        title="Learn a language or an engineering skill from the inside out, then prove it in an interview."
-        description="Each track is a complete course, scored on its own: programming languages, and skills such as infrastructure or databases."
-      />
+    <div className="space-y-8">
+      <HomeGreeting name={user.name} isReturning={Boolean(resumePath)} />
       <QueryState query={languagesQuery} loadingLabel="Loading tracks…" />
       {languages && (
-        <div className="space-y-8">
+        <>
+          {resumePath && <ResumeCard path={resumePath} languages={languages} />}
           {!isGuideDismissed && languages.length > 0 && (
             <HowItWorksPanel languages={languages} onDismiss={() => setGuideDismissed(true)} />
           )}
@@ -38,8 +44,8 @@ export function DashboardPage() {
               </div>
             </section>
           ))}
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }

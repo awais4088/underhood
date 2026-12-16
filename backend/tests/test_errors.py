@@ -112,7 +112,7 @@ def test_unexpected_errors_are_friendly_500s(client, fake_llm, monkeypatch):
         raise RuntimeError("database exploded")
 
     monkeypatch.setattr(fake_llm, "complete", crash)
-    res = TestClient(client.app, raise_server_exceptions=False).get(LESSON)
+    res = TestClient(client.app, raise_server_exceptions=False, headers=client.headers).get(LESSON)
     assert res.status_code == 500
     assert res.json() == {"code": "server_error", "detail": SERVER_ERROR_MESSAGE}
 

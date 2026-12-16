@@ -22,7 +22,8 @@ src/
     ui/                 shadcn/ui primitives, as generated (don't edit by hand; re-add with the CLI).
                         After `npx shadcn@latest add`, check imports use `@/lib/utils` (the CLI has
                         written `from "cn"` and added a `cn` npm package; revert that)
-    brand/              Logo (mark + wordmark) and LogoMark; artwork matches public/favicon.svg
+    brand/              Logo (mark + wordmark) and LogoMark; artwork matches public/favicon.svg; brandClasses
+                        (the brand-accent primary button and selected states of the public pages)
     layout/             AppLayout (dashboard + 404), AppHeader (logo, switcher, help, theme), LanguageSwitcher,
                         ThemeToggle, PageHeader (breadcrumbs), NotFoundPage, RouteErrorPage (a page that failed
                         to load or render)
@@ -31,7 +32,15 @@ src/
                         ScoreBadge, StatusBadge, AttemptStatusBadge, ScoreMeter, Sparkline, Markdown,
                         CodeSnippet, CodeEditor, CharacterCount; tones.js (badge/text classes per tone)
   features/
-    languages/          Home (track cards, grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
+    marketing/          Public landing page at "/" (hero, how it works, tracks from GET /api/catalog, features,
+                        early access, FAQ) and the public nav and footer
+    auth/               Accounts (docs/AUTH.md): AuthProvider (session restore, token in memory), route guards
+                        (RequireAuth, RequireOnboarded, PublicOnly), sign-in and sign-up pages, user menu,
+                        last-page tracking, delete-account dialog
+    profile/            Learning profile: onboarding flow (/onboarding) and the Settings form, sharing OptionCards
+    settings/           Settings page (/settings): learning profile, account, danger zone
+    legal/              Terms of Service and Privacy Policy (/terms, /privacy); all wording in content.js
+    languages/          Home (/home: greeting, continue where you left off, track cards grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
                         with the curriculum tree, module grid
     topics/             Topic page: TopicPath (Read → Quiz → Practice → Interview, one primary action), tabs in
                         the same order, lesson reader (sections + "On this page"), TopicLockedState, ReadToggle,
@@ -65,6 +74,7 @@ at the top level of a feature folder.
 | `constants.js` | Labels, enums and limits in `UPPER_SNAKE_CASE`.                                                 |
 | `store.js`     | Optional. Client state kept outside React for the session (mentor conversations, last runs).    |
 | `utils.js`     | Optional. Pure helpers with no React (`filterCurriculum`, `splitLessonSections`), unit-tested.  |
+| `content.js`   | Optional. Long copy kept in one place (landing page features and FAQ, the legal documents).     |
 | `components/`  | Feature components, one main component per PascalCase file.                                     |
 | `pages/`       | Route components. Thin: they read params, call hooks and compose components.                    |
 
@@ -202,6 +212,39 @@ One word per idea in all UI copy:
 | **Needs work**, **Ready to interview** | needs improvement, awaiting interviews | Lists on the overview and Progress page                                                                                              |
 | **Stopped**                            | abandoned                              | Left or replaced before it was finished; doesn't count                                                                               |
 
+## Accounts and routes
+
+The contract is [docs/AUTH.md](../docs/AUTH.md). Routes (`app/router.jsx`):
+
+| Path                                     | Who                                                    |
+| ---------------------------------------- | ------------------------------------------------------ |
+| `/`, `/terms`, `/privacy`                | Everyone (landing nav shows "Open app" when signed in) |
+| `/login`, `/signup`                      | Signed out (`PublicOnly`; signed in goes on)           |
+| `/onboarding`                            | Signed in (`RequireAuth`)                              |
+| `/home`, `/settings`, `/:languageId/...` | Signed in with a learning profile (`RequireOnboarded`) |
+
+- **Session:** `AuthProvider` restores the session with `POST /api/auth/refresh` on load (a splash shows meanwhile)
+  and keeps the access token in memory (`lib/authSession.js`, never localStorage). `apiClient` sends it as a Bearer
+  token; on `401 token_expired` it refreshes once (one refresh in flight, shared by every request and the restore,
+  because refresh tokens rotate) and retries. Any other session 401 signs out locally and the guards send the
+  learner to `/login?next=<page>`. Requests with `{ authenticate: false }` (sign-in, sign-up, catalog) never do.
+- **Where to go** (`afterAuthPath` in `auth/utils.js`, unit-tested): sign-up goes to `/onboarding`, then `/home`.
+  Sign-in goes to `next` (only an internal app path: `safeNextPath`), else the server's `last_path`, else this
+  browser's last page, else `/home`; through `/onboarding?next=…` first when the profile is missing. The form only
+  starts the session; `PublicOnly` performs the redirect (`redirectTo`), so there is one place for it. Signing out
+  on purpose (user menu, deleted account) goes to `/` (`signedOutTo`).
+- **Last page:** while signed in, every route change is saved to localStorage per user (`last-path:<id>`, and
+  `last-track-path:<id>` for "Continue where you left off") and, debounced 1.5 s, to `PUT /api/auth/me/last-path`
+  (`createLastPathSaver`); it is flushed with `keepalive` when the tab is hidden or closed, and before signing out.
+- **Forms:** field errors show from the first submit attempt (not on blur: a message appearing as focus leaves a
+  field shifts the layout under the pointer). Server errors use `ErrorBanner` with the auth codes in `lib/errors.js`.
+- **Learning profile:** goal, experience, focus and the optional note go to the AI; "how you heard about us"
+  doesn't, so that question never says it does. Settings saves the same fields (`ProfileSettingsForm`) and asks
+  before leaving with unsaved changes.
+- **Public pages** use the brand accent (`--brand`, `--brand-ink`, `--brand-deep` in `index.css`, from the
+  logo's cursor) and the tracks' colors from the catalog as decoration. No social proof is shown that we can't back.
+  Motion uses `motion-safe:` only.
+
 ## Track layout
 
 Every `/:languageId/...` route renders inside `TrackLayout` (`features/languages/components`):
@@ -309,7 +352,9 @@ JavaScript runner's comparison and console formatting, the SQL runner's result c
 (`runtimes/sqlResults`), practice-format selection (`challenges/utils`), category filters and track grouping, lesson sections, unlock blockers and the topic path state
 table (`topics/utils`), curriculum filtering, grouping and unlock hints (`languages/utils`), track score summaries
 and status (`evaluation/utils`), error titles, text and actions per code (`lib/errors`), quiz review order (`assessments/utils`), per-topic interview scores
-(`interviews/utils`) and mentor quoting (`mentor/utils`).
+(`interviews/utils`), mentor quoting (`mentor/utils`), safe `next` paths, redirect targets and the last-page saver
+(`auth/utils`), the route guards and the sign-up terms checkbox (`auth/components`), token refresh in the API
+client (`lib/apiClient`, mocked fetch) and the learning profile form (`profile/utils`).
 
 ## Theme
 

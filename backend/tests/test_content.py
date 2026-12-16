@@ -12,8 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from app.content.registry import ContentRegistry
+from app.content.registry import RESERVED_TRACK_IDS, ContentError, ContentRegistry
 from app.content.schemas import ALIGNED_CATEGORIES, LANGUAGE_CATEGORIES, QUERY_RUNNERS, ModuleCategory
+from app.core.learner import Focus
 
 BACKEND = Path(__file__).resolve().parents[1]
 CONTENT = BACKEND / "content" / "languages"
@@ -122,6 +123,24 @@ def test_every_level_is_taught(registry):
         assert levels == {"beginner", "intermediate", "advanced"}, f"{track.id}: {levels}"
 
 
+def test_no_track_uses_a_reserved_id(registry):
+    """Track ids are the first segment of app URLs (/<track_id>/...): they can't be an app page."""
+    assert {"home", "login", "signup", "logout", "account", "api", "catalog"} <= RESERVED_TRACK_IDS
+    assert not {t.id for t in registry.languages} & RESERVED_TRACK_IDS
+
+
+@pytest.mark.parametrize("reserved_id", sorted(RESERVED_TRACK_IDS))
+def test_a_track_with_a_reserved_id_does_not_load(tmp_path, reserved_id):
+    source = next(d for d in sorted(CONTENT.iterdir()) if (d / "curriculum.yaml").is_file())
+    track = tmp_path / reserved_id
+    track.mkdir()
+    manifest = (source / "language.yaml").read_text().replace(f"id: {source.name}", f"id: {reserved_id}", 1)
+    (track / "language.yaml").write_text(manifest)
+    (track / "curriculum.yaml").write_text((source / "curriculum.yaml").read_text())
+    with pytest.raises(ContentError, match="reserved"):
+        ContentRegistry.load(tmp_path)
+
+
 def forbidden_language_words(registry: ContentRegistry) -> set[str]:
     """Every word that would tie code to one language: ids, names and editor file
     extensions (with and without the dot), lower-cased. Built from the content, so a
@@ -164,11 +183,17 @@ SCHEMA_FILE = APP / "content" / "schemas.py"
 SCHEMA_VOCABULARY = {c.value for c in ModuleCategory} | {c.name for c in ModuleCategory} | QUERY_RUNNERS
 
 
+# Likewise the learner profile's focus ids (a focus such as "devops" can equal a track id).
+LEARNER_FILE = APP / "core" / "learner.py"
+LEARNER_VOCABULARY = {f.value for f in Focus} | {f.name for f in Focus}
+
+
 def _is_schema_vocabulary(path: Path, token: str) -> bool:
-    if path != SCHEMA_FILE:
+    vocabulary = {SCHEMA_FILE: SCHEMA_VOCABULARY, LEARNER_FILE: LEARNER_VOCABULARY}.get(path)
+    if vocabulary is None:
         return False
     value = ast.literal_eval(token) if token[0] in "\"'" else token
-    return value in SCHEMA_VOCABULARY
+    return value in vocabulary
 
 
 def test_backend_code_has_no_language_specific_branching(registry):

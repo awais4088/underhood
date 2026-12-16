@@ -15,6 +15,10 @@ services:
     ports: !reset []
     environment:
       CORS_ORIGINS: "[]" # same origin through nginx
+      # Requires JWT_SECRET (backend/.env). The refresh cookie works because nginx serves the app and
+      # /api from one origin. COOKIE_SECURE comes from backend/.env: `make setup` sets false for
+      # http://localhost; use true (or remove the line: true is the default) behind HTTPS.
+      APP_ENV: production
     restart: unless-stopped
 
   frontend:

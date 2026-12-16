@@ -32,7 +32,7 @@ export function RouteErrorPage() {
               <RefreshCw aria-hidden /> Reload page
             </Button>
             <Button asChild variant="ghost">
-              <Link to={routes.dashboard()} reloadDocument>
+              <Link to={routes.home()} reloadDocument>
                 Go to home
               </Link>
             </Button>

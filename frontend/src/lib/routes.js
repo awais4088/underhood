@@ -9,7 +9,17 @@ function withQuery(path, params) {
 }
 
 export const routes = {
-  dashboard: () => '/',
+  // Public pages.
+  landing: () => '/',
+  // options.next: where to go after signing in (an app path; see features/auth/utils.js).
+  login: ({ next } = {}) => withQuery('/login', { next }),
+  signup: () => '/signup',
+  terms: () => '/terms',
+  privacy: () => '/privacy',
+  // Signed-in pages outside a track. options.next: where to go after the learner profile is saved.
+  onboarding: ({ next } = {}) => withQuery('/onboarding', { next }),
+  home: () => '/home',
+  settings: () => '/settings',
   track: (languageId) => `/${languageId}`,
   // options.tab opens a tab of the topic page (TOPIC_TABS).
   topic: (languageId, topicId, { tab } = {}) => withQuery(`/${languageId}/topics/${topicId}`, { tab }),

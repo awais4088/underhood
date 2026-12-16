@@ -1,7 +1,17 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Registry, Track, UserId, require_owned, require_track
+from app.core.deps import (
+    DB,
+    LLM,
+    AppSettings,
+    Learner,
+    Registry,
+    Track,
+    UserId,
+    require_owned,
+    require_track,
+)
 from app.models import ChallengeAttempt
 from app.schemas import api
 from app.services import challenges as svc
@@ -14,8 +24,10 @@ router = APIRouter(tags=["challenges"])
     response_model=api.ChallengeOut,
     status_code=201,
 )
-def start_challenge(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
-    return ser.challenge(svc.start_challenge(db, llm, user_id, track, topic_id, settings))
+def start_challenge(
+    topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, learner: Learner, settings: AppSettings
+):
+    return ser.challenge(svc.start_challenge(db, llm, user_id, track, topic_id, settings, learner))
 
 
 @router.get("/languages/{language_id}/topics/{topic_id}/challenges", response_model=list[api.ChallengeOut])

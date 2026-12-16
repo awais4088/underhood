@@ -52,10 +52,14 @@ docs/        Architecture, scoring rules, adding a track
 Requires Docker (with Compose) and `make`.
 
 ```bash
-make setup        # creates .env and backend/.env from the examples
+make setup        # creates .env and backend/.env from the examples, with a new JWT_SECRET
                   # then set LLM_API_KEY (and LLM_BASE_URL / LLM_MODEL) in backend/.env
 make up           # builds and starts PostgreSQL, the backend and the frontend
 ```
+
+Then open the app and **create an account**: every learning page needs one (see
+[docs/AUTH.md](docs/AUTH.md)). Data created before accounts existed belongs to user 1, so the first
+account you create on an existing install inherits it.
 
 | What | URL |
 |---|---|
@@ -87,6 +91,20 @@ reload automatically.
 | `backend` | FastAPI with auto-reload, code mounted | Code baked in, no reload, internal only |
 | `frontend` | Vite dev server with hot reload | Static build served by nginx, which proxies `/api` to the backend |
 
+### Backend settings (backend/.env)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Gemini | The AI provider (see `backend/.env.example`) |
+| `JWT_SECRET` | random per run in development | Signs sign-in tokens. Required (32+ characters) when `APP_ENV=production`; changing it signs everyone out |
+| `COOKIE_SECURE` | `true` | The refresh cookie is HTTPS-only. `make setup` writes `false` for local http; use `true` behind HTTPS |
+| `APP_ENV` | `development` | `production` (set by `compose.prod.yaml`) makes `JWT_SECRET` mandatory |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15, 30 | Token lifetimes |
+| `AUTH_RATE_LIMIT_ATTEMPTS`, `AUTH_RATE_LIMIT_WINDOW_SECONDS` | 10, 900 | Sign-in/sign-up attempts per IP and per email |
+
+Learning rules, interview and scoring settings are listed in `backend/.env.example`. After adding a
+backend dependency, rebuild the image: `make rebuild s=backend`.
+
 ## Running without Docker
 
 The backend falls back to a SQLite file (`backend/data/app.db`) when `DATABASE_URL` isn't set.
@@ -95,7 +113,7 @@ The backend falls back to a SQLite file (`backend/data/app.db`) when `DATABASE_U
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-cp .env.example .env          # set LLM_API_KEY
+cp .env.example .env          # set LLM_API_KEY, and JWT_SECRET plus COOKIE_SECURE=false for local http
 .venv/bin/uvicorn app.main:app --reload --port 8000
 
 cd frontend
@@ -129,4 +147,5 @@ topics, and there is no track-specific code in `backend/app/`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, request flow, design decisions
 - [docs/SCORING.md](docs/SCORING.md): how scores, mastery and readiness are calculated
 - [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md): adding a new track (a language or a skill)
+- [docs/AUTH.md](docs/AUTH.md): accounts, sign-in tokens, the learner profile, what reaches the AI
 - [frontend/README.md](frontend/README.md): frontend structure and conventions

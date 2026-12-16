@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Registry, Track, UserId
+from app.core.deps import DB, LLM, AppSettings, Learner, Registry, Track, UserId
 from app.schemas import api
 from app.services import lessons, progress
 
@@ -38,16 +38,20 @@ def get_topic(
 
 
 @router.get("/{language_id}/topics/{topic_id}/lesson", response_model=api.LessonOut)
-def get_lesson(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
+def get_lesson(
+    topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, learner: Learner, settings: AppSettings
+):
     concept = progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
-    lesson = lessons.get_lesson(db, llm, track, concept.ref)
+    lesson = lessons.get_lesson(db, llm, track, concept.ref, user_id, learner)
     return api.LessonOut(content=lesson.content, source=lesson.source)
 
 
 @router.post("/{language_id}/topics/{topic_id}/lesson/regenerate", response_model=api.LessonOut)
-def regenerate_lesson(topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, settings: AppSettings):
+def regenerate_lesson(
+    topic_id: str, track: Track, db: DB, llm: LLM, user_id: UserId, learner: Learner, settings: AppSettings
+):
     concept = progress.require_unlocked(progress.build_track_state(db, user_id, track, settings), topic_id)
-    lesson = lessons.regenerate_lesson(db, llm, track, concept.ref)
+    lesson = lessons.regenerate_lesson(db, llm, track, concept.ref, user_id, learner)
     return api.LessonOut(content=lesson.content, source=lesson.source)
 
 

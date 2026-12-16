@@ -85,6 +85,37 @@ export const KNOWN_ERRORS = {
     action: ERROR_ACTIONS.RELOAD,
   },
   invalid_request: { message: GENERIC_CLIENT_ERROR_MESSAGE, action: ERROR_ACTIONS.NONE },
+  // Accounts (docs/AUTH.md). The forms show these next to the button, which is the retry.
+  email_taken: {
+    title: 'This email already has an account',
+    message: 'An account with this email already exists. Sign in instead.',
+    action: ERROR_ACTIONS.NONE,
+  },
+  // No title: the caller's ("Couldn't sign you in", "Couldn't delete your account") fits better.
+  invalid_credentials: {
+    message: "That email and password don't match. Check them and try again.",
+    action: ERROR_ACTIONS.NONE,
+  },
+  too_many_attempts: {
+    title: 'Too many attempts',
+    message: 'There were too many attempts. Wait a few minutes, then try again.',
+    action: ERROR_ACTIONS.NONE,
+  },
+  session_expired: {
+    title: 'Your session ended',
+    message: 'Your session ended. Sign in again to continue.',
+    action: ERROR_ACTIONS.NONE,
+  },
+  auth_required: {
+    title: 'Sign in to continue',
+    message: 'Sign in again to continue.',
+    action: ERROR_ACTIONS.NONE,
+  },
+  token_expired: {
+    title: 'Sign in to continue',
+    message: 'Sign in again to continue.',
+    action: ERROR_ACTIONS.NONE,
+  },
   bad_request: { message: GENERIC_CLIENT_ERROR_MESSAGE, action: ERROR_ACTIONS.RELOAD },
 };
 

@@ -1,4 +1,7 @@
-"""Test setup: a temporary database, small fake tracks and a fake LLM.
+"""Test setup: a temporary database, small fake tracks, a fake LLM and signed-in clients.
+
+`client` is signed in as the first account (user id 1); `new_client` signs up more users on the same
+app; `anon_client` is signed out.
 
 Tracks: two languages (alpha, beta) and two skill tracks: one whose runner executes queries
 (gamma) and one without a runner (delta), whose practice is AI-reviewed tasks.
@@ -12,14 +15,18 @@ import re
 from pathlib import Path
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
 from app.ai.client import AINotConfiguredError, AIReplyCutOffError, get_llm
 from app.content.registry import get_registry
+from app.core import security
 from app.core.config import get_settings
 from app.core.db import get_db, init_db, make_engine
 from app.main import create_app
+
+TEST_PASSWORD = "correct horse battery"
 
 LANGUAGE_YAML = """\
 id: {id}
@@ -334,6 +341,9 @@ def settings_env(monkeypatch, content_dir, tmp_path):
     monkeypatch.setenv("CONTENT_DIR", str(content_dir))
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-that-is-long-enough-for-hs256")
+    monkeypatch.setenv("COOKIE_SECURE", "false")  # the test client talks plain http
     get_settings.cache_clear()
     get_registry.cache_clear()
     yield
@@ -355,8 +365,14 @@ def session_factory(settings_env, tmp_path):
     engine.dispose()
 
 
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    """Argon2 with production parameters takes tens of milliseconds per hash; tests don't need that."""
+    monkeypatch.setattr(security, "_hasher", PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1))
+
+
 @pytest.fixture
-def client(session_factory, fake_llm):
+def test_app(session_factory, fake_llm):
     def override_db():
         db = session_factory()
         try:
@@ -367,7 +383,41 @@ def client(session_factory, fake_llm):
     app = create_app()
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_llm] = lambda: fake_llm
-    return TestClient(app)
+    return app
+
+
+@pytest.fixture
+def anon_client(test_app) -> TestClient:
+    return TestClient(test_app)
+
+
+def sign_up(client: TestClient, email: str, name: str = "Ada", password: str = TEST_PASSWORD) -> dict:
+    """Create an account through the API and send its access token on every later request."""
+    res = client.post(
+        "/api/auth/signup", json={"name": name, "email": email, "password": password, "accept_terms": True}
+    )
+    assert res.status_code == 201, res.text
+    session = res.json()
+    client.headers["Authorization"] = f"Bearer {session['access_token']}"
+    return session
+
+
+@pytest.fixture
+def new_client(test_app):
+    """Makes another signed-in client (a new account) on the same app."""
+
+    def make(email: str, name: str = "Ada") -> TestClient:
+        client = TestClient(test_app)
+        sign_up(client, email, name)
+        return client
+
+    return make
+
+
+@pytest.fixture
+def client(new_client) -> TestClient:
+    """Signed in as the first account, user id 1."""
+    return new_client("ada@example.com")
 
 
 def start_interview(client, lang: str, topic_ids: list[str]) -> dict:

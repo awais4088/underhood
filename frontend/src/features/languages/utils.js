@@ -104,3 +104,19 @@ export function groupModulesBySection(modules, filters) {
     .sort((first, second) => first.modules[0].position - second.modules[0].position)
     .map(({ id, label, title, modules: sectionModules }) => ({ id, label, title, modules: sectionModules }));
 }
+
+// Which page of a track a path points to ("/python/topics/gil?tab=quiz"), for "Continue where you left
+// off": { languageId, page, id } with page one of TRACK_PAGES' keys, or null for a path outside a track.
+export function parseTrackPath(path) {
+  if (typeof path !== 'string' || !path.startsWith('/')) return null;
+  const [languageId, section, id] = path.split(/[?#]/)[0].split('/').slice(1).map(decodeURIComponent);
+  if (!languageId) return null;
+  if (!section) return { languageId, page: 'overview', id: null };
+  const pages = {
+    topics: 'topic',
+    assessments: 'quiz',
+    interviews: id ? 'interview' : 'interviews',
+    progress: 'progress',
+  };
+  return pages[section] ? { languageId, page: pages[section], id: id ?? null } : null;
+}
