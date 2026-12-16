@@ -59,3 +59,13 @@ def test_quiz_prose_is_humanized_but_code_and_options_are_not():
 def test_style_rule_is_plain_about_dashes_and_tone():
     assert "Never use dashes as punctuation" in HUMAN_VOICE
     assert "simple everyday words" in HUMAN_VOICE
+
+
+def test_lessons_stored_before_the_clean_up_are_humanized_when_shown(client, session_factory):
+    from app.models import Lesson
+
+    with session_factory() as db:
+        db.add(Lesson(language_id="alpha", topic_id="first", content="Old lesson — with a dash.", model="m"))
+        db.commit()
+    lesson = client.get("/api/languages/alpha/topics/first/lesson").json()
+    assert lesson["content"] == "Old lesson, with a dash."

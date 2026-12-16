@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.ai.client import AIReplyCutOffError, LLMClient
 from app.ai.payloads import require_text
 from app.ai.prompts import lesson_messages
+from app.ai.style import humanize
 from app.content.registry import LanguageTrack, TopicRef
 from app.models import Lesson
 
@@ -29,7 +30,8 @@ def get_lesson(db: Session, llm: LLMClient, track: LanguageTrack, ref: TopicRef)
         return LessonContent(authored, "authored")
     cached = _cached_lesson(db, track, ref)
     if cached:
-        return LessonContent(cached.content, "ai")
+        # Lessons stored before the writing-style clean-up existed get it when shown.
+        return LessonContent(humanize(cached.content), "ai")
     return _cache_first_lesson(db, track, ref, _generate(llm, track, ref), llm.model)
 
 
@@ -70,7 +72,7 @@ def _cache_first_lesson(
         winner = _cached_lesson(db, track, ref)
         if winner is None:
             raise
-        return LessonContent(winner.content, "ai")
+        return LessonContent(humanize(winner.content), "ai")
     return LessonContent(content, "ai")
 
 
