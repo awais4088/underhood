@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai.client import AIError, LLMClient, complete_json
+from app.ai.client import AIBadReplyError, LLMClient, complete_json
 from app.ai.payloads import parse_grades, parse_questions
 from app.ai.prompts import assessment_messages, grading_messages, question_kinds
 from app.content.registry import LanguageTrack, TopicRef
@@ -40,7 +40,7 @@ def _generate_questions(llm: LLMClient, track: LanguageTrack, ref: TopicRef, cou
     data = complete_json(llm, assessment_messages(track, ref, count))
     questions = parse_questions(data, question_kinds(ref))
     if len(questions) < max(MIN_USABLE_QUESTIONS, int(count * MIN_USABLE_SHARE)):
-        raise AIError("The AI did not produce a usable assessment. Please try again.")
+        raise AIBadReplyError(f"The AI produced only {len(questions)} usable questions out of {count}.")
     return questions
 
 
@@ -61,7 +61,7 @@ def submit_assessment(
     so the same answers can be submitted again."""
     require_in_progress(attempt)
     if len(answers) != len(attempt.questions):
-        raise ValidationError(f"Expected {len(attempt.questions)} answers, got {len(answers)}.")
+        raise ValidationError("Some answers didn't come through. Reload the page and submit again.")
     ref = track.require_topic(attempt.topic_id)
     results = _grade(llm, track, ref, attempt.questions, answers)
 

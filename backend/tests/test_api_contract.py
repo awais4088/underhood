@@ -6,6 +6,7 @@ from app.core.limits import (
     MAX_ASSESSMENT_ANSWERS,
     MAX_MENTOR_MESSAGE_CHARS,
     MAX_MENTOR_MESSAGES,
+    MAX_MENTOR_QUESTION_CHARS,
     MAX_SHORT_ANSWER_CHARS,
     MENTOR_HISTORY_MESSAGES,
 )
@@ -88,7 +89,10 @@ def test_wrong_number_of_answers_is_unprocessable(client):
     attempt = client.post(f"{TOPIC}/assessments").json()
     res = client.post(f"/api/assessments/{attempt['id']}/submit", json={"answers": [0, 0]})
     assert res.status_code == 422
-    assert "Expected 10 answers" in res.json()["detail"]
+    assert res.json() == {
+        "code": "invalid_request",
+        "detail": "Some answers didn't come through. Reload the page and submit again.",
+    }
 
 
 def test_mentor_message_count_is_limited(client):
@@ -120,7 +124,7 @@ def test_long_assistant_messages_are_truncated_not_rejected(client, fake_llm):
 
 
 def test_long_user_messages_are_rejected(client):
-    res = client.post(MENTOR, json={"messages": [user("x" * (MAX_MENTOR_MESSAGE_CHARS + 1))]})
+    res = client.post(MENTOR, json={"messages": [user("x" * (MAX_MENTOR_QUESTION_CHARS + 1))]})
     assert res.status_code == 422
 
 

@@ -5,7 +5,7 @@ export const restoreDraft = (failedMessage, typedSince) =>
   (typedSince.trim() ? `${failedMessage}\n\n${typedSince}` : failedMessage).slice(0, MAX_MESSAGE_LENGTH);
 
 // Longest quote taken from a text selection, so a question still fits in the message.
-export const MAX_QUOTE_LENGTH = 1500;
+export const MAX_QUOTE_LENGTH = 600; // leaves room in the message (MAX_MESSAGE_LENGTH) for the question
 
 // Adds a quoted selection (Markdown "> ") to the end of a draft, ready for the learner's question.
 export function quoteIntoDraft(draft, selectedText) {

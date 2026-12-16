@@ -12,6 +12,7 @@ from app.core.limits import (
     MAX_INTERVIEW_TOPICS,
     MAX_MENTOR_MESSAGE_CHARS,
     MAX_MENTOR_MESSAGES,
+    MAX_MENTOR_QUESTION_CHARS,
     MAX_SHORT_ANSWER_CHARS,
 )
 
@@ -369,10 +370,11 @@ class MentorMessage(BaseModel):
     def _limit_length(self) -> "MentorMessage":
         """The learner's messages are limited; earlier AI replies (which can be longer)
         are shortened instead, so sending the history back never fails."""
-        if len(self.content) <= MAX_MENTOR_MESSAGE_CHARS:
-            return self
         if self.role == "user":
-            raise ValueError(f"A message can be at most {MAX_MENTOR_MESSAGE_CHARS} characters.")
+            if len(self.content) > MAX_MENTOR_QUESTION_CHARS:
+                limit = f"{MAX_MENTOR_QUESTION_CHARS:,}"
+                raise ValueError(f"Your message is too long. Shorten it to {limit} characters or fewer.")
+            return self
         self.content = self.content[:MAX_MENTOR_MESSAGE_CHARS]
         return self
 
@@ -387,7 +389,7 @@ class MentorRequest(BaseModel):
     @model_validator(mode="after")
     def _ends_with_learner(self) -> "MentorRequest":
         if self.messages[-1].role != "user":
-            raise ValueError("The last message must be from the user.")
+            raise ValueError("Write a message to the mentor, then send it.")
         return self
 
 

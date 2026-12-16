@@ -3,7 +3,7 @@
 AI replies are untrusted: a field can be missing, null, a list instead of a string,
 or a number written as "85/100". Each reply is checked against a small Pydantic
 model here. Harmless variations are coerced (a list of lines becomes one string),
-anything else raises AIError so the user gets a 502 and can retry, instead of a
+anything else raises AIBadReplyError so the user gets a 502 and can retry, instead of a
 broken record that fails on every later read.
 """
 
@@ -21,7 +21,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.ai.client import AIError
+from app.ai.client import AIBadReplyError
 
 MIN_OPTIONS = 2
 MAX_SCORE = 100.0
@@ -84,14 +84,14 @@ def _validate[M: BaseModel](model: type[M], data: Any, what: str) -> M:
     try:
         return model.model_validate(data)
     except ValidationError as exc:
-        raise AIError(f"The AI returned an unusable {what}. Please try again.") from exc
+        raise AIBadReplyError(f"The AI returned an unusable {what}: {exc}") from exc
 
 
 def require_text(reply: str, what: str) -> str:
     """A plain-text reply (lesson, interviewer question, mentor answer) must not be empty."""
     text = reply.strip()
     if not text:
-        raise AIError(f"The AI returned an empty {what}. Please try again.")
+        raise AIBadReplyError(f"The AI returned an empty {what}.")
     return text
 
 
@@ -159,7 +159,7 @@ def parse_grades(data: dict[str, Any], expected_indices: Iterable[int]) -> dict[
     """Grades by question index. Every expected answer must be graded."""
     grades = {g.index: g for g in _validate(_GradingReply, data, "grading").grades}
     if missing := set(expected_indices) - grades.keys():
-        raise AIError(f"The AI did not grade every answer (missing {sorted(missing)}). Please try again.")
+        raise AIBadReplyError(f"The AI did not grade every answer (missing {sorted(missing)}).")
     return grades
 
 
@@ -301,9 +301,7 @@ def parse_task_review(data: dict[str, Any], rubric_size: int) -> TaskReviewReply
     reply = _validate(TaskReviewReply, data, "review")
     by_index = {g.index: g for g in reply.grades if 0 <= g.index < rubric_size}
     if missing := set(range(rubric_size)) - by_index.keys():
-        raise AIError(
-            f"The AI did not score every requirement (missing {sorted(missing)}). Please try again."
-        )
+        raise AIBadReplyError(f"The AI did not score every requirement (missing {sorted(missing)}).")
     reply.grades = [by_index[i] for i in range(rubric_size)]
     return reply
 
@@ -347,11 +345,11 @@ def parse_evaluation(
     """
     reply = _validate(EvaluationReply, data, "interview evaluation")
     if missing := set(competencies) - reply.competencies.keys():
-        raise AIError(f"The AI evaluation is missing competency scores: {sorted(missing)}.")
+        raise AIBadReplyError(f"The AI evaluation is missing competency scores: {sorted(missing)}.")
     reply.competencies = {key: reply.competencies[key] for key in competencies}
 
     latest_per_topic = {s.topic_id: s for s in reply.topic_scores if s.topic_id in topic_ids}
     reply.topic_scores = list(latest_per_topic.values())
     if len(topic_ids) > 1 and (missing := set(topic_ids) - latest_per_topic.keys()):
-        raise AIError(f"The AI evaluation is missing scores for: {sorted(missing)}.")
+        raise AIBadReplyError(f"The AI evaluation is missing scores for: {sorted(missing)}.")
     return reply

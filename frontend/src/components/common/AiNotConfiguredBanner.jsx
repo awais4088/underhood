@@ -11,11 +11,9 @@ export function AiNotConfiguredBanner({ className }) {
       <AlertTitle>AI isn't set up</AlertTitle>
       <AlertDescription>
         <p>
-          Lessons that haven't been written yet, quizzes, coding challenges, interviews and the mentor need an
-          AI model, so those buttons are turned off. Add <code className="font-mono">LLM_API_KEY=...</code> to{' '}
-          <code className="font-mono">backend/.env</code> (see{' '}
-          <code className="font-mono">backend/.env.example</code> for providers), then restart the backend (
-          <code className="font-mono">make restart s=backend</code>).
+          New lessons, quizzes, practice, interviews and the mentor need the AI, so those buttons are off. Add{' '}
+          <code className="font-mono">LLM_API_KEY</code> to <code className="font-mono">backend/.env</code>,
+          then restart the backend (<code className="font-mono">make restart s=backend</code>).
         </p>
       </AlertDescription>
     </Alert>

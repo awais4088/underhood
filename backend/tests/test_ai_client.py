@@ -6,8 +6,13 @@ import httpx
 import pytest
 
 from app.ai.client import (
+    SHORTER_REPLY_NOTE,
     AIError,
+    AIKeyRejectedError,
     AIRateLimitedError,
+    AIReplyCutOffError,
+    AITimeoutError,
+    AIUnreachableError,
     OpenAICompatibleClient,
     complete_json,
     parse_json_object,
@@ -117,7 +122,7 @@ def test_reply_cut_off_at_the_output_limit_is_rejected():
         200,
         json={"choices": [{"message": {"content": "Modern engines (V8, Spider"}, "finish_reason": "length"}]},
     )
-    with pytest.raises(AIError, match="cut off"):
+    with pytest.raises(AIReplyCutOffError, match="cut off"):
         Provider(cut_off).client().complete(MESSAGES)
 
 
@@ -183,3 +188,37 @@ def test_optional_output_cap_and_reasoning_effort_are_sent_only_when_set():
     ).complete(MESSAGES)
     assert "max_tokens" not in sent[0] and "reasoning_effort" not in sent[0]
     assert sent[1]["max_tokens"] == 4000 and sent[1]["reasoning_effort"] == "low"
+
+
+def test_rejected_key_timeout_and_unreachable_have_their_own_errors():
+    assert isinstance(_error_for(Provider(httpx.Response(401, text="bad key"))), AIKeyRejectedError)
+
+    def raise_(exc):
+        def handler(request):
+            raise exc
+
+        http = httpx.Client(transport=httpx.MockTransport(handler))
+        return OpenAICompatibleClient("https://ai.test/v1", "key", "model", 1, http=http)
+
+    with pytest.raises(AITimeoutError):
+        raise_(httpx.ReadTimeout("slow")).complete(MESSAGES)
+    with pytest.raises(AIUnreachableError):
+        raise_(httpx.ConnectError("refused")).complete(MESSAGES)
+
+
+def test_cut_off_json_reply_is_asked_for_again_more_briefly():
+    cut_off = httpx.Response(
+        200, json={"choices": [{"message": {"content": '{"a":'}, "finish_reason": "length"}]}
+    )
+    provider = Provider(cut_off, reply('{"a": 1}'))
+    messages = [{"role": "system", "content": "Be good."}, *MESSAGES]
+    assert complete_json(provider.client(), messages) == {"a": 1}
+    assert SHORTER_REPLY_NOTE not in provider.requests[0]["messages"][0]["content"]
+    assert SHORTER_REPLY_NOTE in provider.requests[1]["messages"][0]["content"]
+    assert provider.requests[1]["messages"][1:] == MESSAGES  # the user's message is untouched
+
+
+def _error_for(provider: Provider) -> Exception:
+    with pytest.raises(AIError) as info:
+        provider.client().complete(MESSAGES)
+    return info.value

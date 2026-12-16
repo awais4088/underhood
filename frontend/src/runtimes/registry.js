@@ -11,7 +11,8 @@
 //     { columns, rows }. The backend lists this runner id in QUERY_RUNNERS (app/content/schemas.py).
 //   onStatus(text) is optional; runners call it with progress such as "Loading the Python runtime…".
 //   `error` holds problems with the code (syntax error, timeout); a rejected promise means the runner
-//   itself failed (e.g. the runtime couldn't load) and its message is shown to the learner.
+//   itself failed (e.g. the runtime couldn't load): reject with a RunnerError (workerRequest.js), whose
+//   message is written for the learner; any other rejection is shown as RUNNER_CRASHED_MESSAGE.
 import { createJavaScriptRunner } from './javascriptRunner';
 import { createPythonRunner } from './pythonRunner';
 import { createSqlRunner } from './sqlRunner';

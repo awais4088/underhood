@@ -9,7 +9,7 @@ export const NO_COMPARISON = 'none';
 export const COMPARABLE_TRACK_KIND = 'language';
 
 // Must match the backend limit in MentorMessage.content.
-export const MAX_MESSAGE_LENGTH = 8000;
+export const MAX_MESSAGE_LENGTH = 1000; // matches MAX_MENTOR_QUESTION_CHARS in backend/app/core/limits.py
 // Only the most recent messages are sent, so long conversations stay within the request limits.
 export const MAX_HISTORY_MESSAGES = 20;
 

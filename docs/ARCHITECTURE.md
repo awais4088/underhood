@@ -83,23 +83,48 @@ Each layer only calls the layers below it.
 3. `serializers.assessment` removes the answer keys unless the attempt is
    completed and returns `AssessmentOut`.
 
-Errors are converted to HTTP responses in `main.py`:
+### Errors
 
-| Error | Status |
-|---|---|
-| `NotFoundError` | 404 |
-| `LockedError` | 403 |
-| `ConflictError` (wrong state, e.g. already submitted, or a concurrent request won) | 409 |
-| `ValidationError` (request doesn't match the record, e.g. wrong number of answers) | 422 |
-| Invalid request body (FastAPI/Pydantic) | 422 |
-| AI not configured | 503 |
-| Other AI failure, including an unusable AI reply | 502 |
+Every error is converted to one JSON shape by `app/api/error_handlers.py` (registered in `main.py`):
+
+```json
+{"detail": "This took the AI too long to write. Try again.", "code": "ai_reply_too_long"}
+```
+
+`detail` is written for the learner (plain words: what happened and the one thing to do next; no status
+codes or technical terms) and the frontend shows it as is. `code` is stable and lets the frontend pick a
+title and an action (`frontend/src/lib/errors.js`). Technical detail (the AI provider's status and reply,
+the model, validation errors, stack traces) goes to the server log only: AI failures are logged as
+warnings with the provider's status and a snippet of its reply.
+
+| Code | Status | Raised by | When |
+|---|---|---|---|
+| `not_found` | 404 | `NotFoundError`, unknown API route | Unknown track, topic or record (someone else's record counts as unknown) |
+| `locked` | 403 | `LockedError` | The topic's quiz, practice or interviews aren't unlocked yet |
+| `conflict` | 409 | `ConflictError` | Wrong state (already finished) or a concurrent request won |
+| `invalid_request` | 422 | `ValidationError`, request validation | The request doesn't fit the record (wrong number of answers), or the body failed validation. For body validation, `detail` is our own validator's message when there is one ("Your message is too long…"), otherwise a generic sentence; the field-level detail is under `errors` for debugging |
+| `bad_request` | 4xx | other HTTP errors | Anything else the request got wrong |
+| `server_error` | 500 | any unexpected exception | A bug; logged with the stack trace |
+| `ai_not_configured` | 503 | `AINotConfiguredError` | `LLM_API_KEY` isn't set |
+| `ai_key_rejected` | 503 | `AIKeyRejectedError` | The provider answered 401/403 |
+| `ai_rate_limited` | 502 | `AIRateLimitedError` | Still 429 after every retry |
+| `ai_unreachable` | 502 | `AIUnreachableError` | The provider couldn't be reached |
+| `ai_timeout` | 502 | `AITimeoutError` | No reply within `LLM_TIMEOUT_SECONDS` |
+| `ai_reply_too_long` | 502 | `AIReplyCutOffError` | The reply stopped at the output limit, even after the automatic retry |
+| `ai_bad_reply` | 502 | `AIBadReplyError` | An empty, non-JSON or incomplete reply (see below) |
+| `ai_error` | 502 | `AIError` | Any other provider failure (e.g. a 5xx after retries) |
+
+A reply cut off at the model's output limit is never used. Lessons are written again once with a condensed
+prompt (`lesson_messages(..., condensed=True)`: shorter, fewer examples, still complete), so a long lesson
+never surfaces as an error. JSON replies (`complete_json`: quizzes, grading, practice, reviews, interview
+reports) and plain-text replies (`complete_text`: interviewer questions, the mentor) are asked for once more
+with a note in the system prompt to answer more briefly. Only a second cut-off is an `ai_reply_too_long`.
 
 ### AI replies are untrusted
 
 - Every AI reply is checked by `app/ai/payloads.py` **before** anything is saved.
   Harmless variations are coerced (a list of lines becomes one string, `"85"`
-  becomes 85); anything else is an `AIError` (502), so the user can retry instead
+  becomes 85); anything else is an `AIBadReplyError` (502), so the user can retry instead
   of ending up with a record that breaks every later read.
 - A grading or evaluation that leaves an answer, a competency or (for
   multi-concept interviews) a concept unscored is an error, never a silent 0. The
@@ -178,12 +203,12 @@ backend/
   requirements-dev.txt    + pytest, ruff
   .env.example            every setting, with provider examples
   app/
-    main.py               app factory, startup (load content, create tables), error handlers
+    main.py               app factory, startup (load content, create tables)
     core/
       config.py           Settings (env / .env)
       db.py               engine, session, Base, UTCDateTime, init_db
       deps.py             FastAPI dependencies: DB, LLM, Track, UserId, require_* helpers
-      errors.py           NotFoundError, LockedError, ConflictError, ValidationError
+      errors.py           NotFoundError, LockedError, ConflictError, ValidationError (each with a code)
       limits.py           input size limits shared by schemas and services
     content/
       schemas.py          format of language.yaml and curriculum.yaml
@@ -192,7 +217,7 @@ backend/
       __init__.py         tables: TopicProgress, Lesson, AssessmentAttempt, ChallengeAttempt,
                           InterviewSession, InterviewTurn
     ai/
-      client.py           OpenAI-compatible client, retries, JSON extraction, get_llm
+      client.py           OpenAI-compatible client, AI errors, retries, JSON extraction, get_llm
       payloads.py         validation of every AI reply before it is stored
       prompts.py          all prompt builders
     services/
@@ -208,6 +233,7 @@ backend/
       api.py              request/response models (the API contract)
     api/
       router.py           mounts all route modules under /api
+      error_handlers.py   every error → {"detail", "code"}; technical detail to the log
       serializers.py      internal objects → response models
       routes/             languages, assessments, challenges, interviews, mentor
   content/languages/
@@ -219,7 +245,8 @@ backend/
     test_api_contract.py  response fields, UTC timestamps, input limits, mentor rules
     test_attempt_lifecycle.py  abandoning, failed starts, concurrent requests
     test_ai_replies.py    malformed AI replies are rejected or coerced, never stored broken
-    test_ai_client.py     JSON extraction, retries, malformed provider responses
+    test_ai_client.py     JSON extraction, retries, malformed provider responses, error types
+    test_errors.py        friendly detail per error code, 422 handler, retries after a cut-off reply
     test_prompts.py       candidate text is sent as data; wording per track kind and hands-on/conceptual topics
     test_tracks.py        skill tracks, practice formats (query, AI-reviewed tasks), hands-on rules, practice scoring
     test_scoring.py       scoring formulas

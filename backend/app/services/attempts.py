@@ -12,7 +12,7 @@ type TopicAttempt = AssessmentAttempt | ChallengeAttempt
 
 def require_in_progress(attempt: TopicAttempt) -> None:
     if attempt.status != AttemptStatus.in_progress:
-        raise ConflictError(f"This {attempt.display_name.lower()} is {attempt.status}. Start a new one.")
+        raise ConflictError(f"This {attempt.display_name} has already ended. Start a new one to keep going.")
 
 
 def abandon(attempt: TopicAttempt) -> None:

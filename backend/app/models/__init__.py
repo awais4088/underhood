@@ -25,7 +25,7 @@ class UserOwned(Base):
     """Base for tables whose rows belong to one user."""
 
     __abstract__ = True
-    display_name = "Record"  # used in "not found" messages
+    display_name = "record"  # the UI word, used in learner-facing messages
 
     user_id: Mapped[int] = mapped_column(Integer, index=True)
 
@@ -58,7 +58,7 @@ class Lesson(Base):
 
 class AssessmentAttempt(UserOwned):
     __tablename__ = "assessment_attempts"
-    display_name = "Assessment"
+    display_name = "quiz"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_id: Mapped[str] = mapped_column(String(64), index=True)
@@ -77,7 +77,7 @@ class ChallengeAttempt(UserOwned):
     """A coding challenge. Tests run in the browser; the result is reported back."""
 
     __tablename__ = "challenge_attempts"
-    display_name = "Challenge"
+    display_name = "challenge"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_id: Mapped[str] = mapped_column(String(64), index=True)
@@ -94,7 +94,7 @@ class ChallengeAttempt(UserOwned):
 
 class InterviewSession(UserOwned):
     __tablename__ = "interview_sessions"
-    display_name = "Interview"
+    display_name = "interview"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_id: Mapped[str] = mapped_column(String(64), index=True)

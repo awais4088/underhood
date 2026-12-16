@@ -4,7 +4,7 @@ import {
   SQL_RUN_TIMEOUT_MESSAGE,
   SQL_RUN_TIMEOUT_MS,
 } from './constants';
-import { WorkerTimeoutError, workerRequest } from './workerRequest';
+import { RunnerError, WorkerTimeoutError, workerRequest } from './workerRequest';
 
 const LOAD_ERROR_MESSAGE = runtimeLoadErrorMessage('PostgreSQL');
 
@@ -19,10 +19,10 @@ export function createSqlRunner() {
     worker = new Worker(new URL('./sql.worker.js', import.meta.url), { type: 'module' });
     readyPromise = workerRequest(worker, { type: 'load' }, RUNTIME_LOAD_TIMEOUT_MS).then(
       (reply) => {
-        if (reply.error) throw new Error(LOAD_ERROR_MESSAGE);
+        if (reply.error) throw new RunnerError(LOAD_ERROR_MESSAGE, reply.error);
       },
-      () => {
-        throw new Error(LOAD_ERROR_MESSAGE);
+      (error) => {
+        throw new RunnerError(LOAD_ERROR_MESSAGE, error?.message);
       },
     );
     readyPromise.catch(stopWorker); // a failed load is retried with a new worker on the next run

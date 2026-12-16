@@ -44,6 +44,14 @@ CONCEPTUAL_STYLE = (
 )
 
 
+# Learners want short, precise answers, and liked text diagrams: every prose-writing prompt asks for both.
+TEXT_DIAGRAM = (
+    "a small text diagram (boxes and arrows, in a fenced ```text block) where a flow, structure or "
+    "relationship is involved"
+)
+NO_FILLER = "Short and precise, no filler."
+
+
 def question_kinds(ref: TopicRef) -> list[str]:
     """Question kinds allowed for a topic's quiz."""
     return QUESTION_KINDS if ref.topic.hands_on else CONCEPTUAL_QUESTION_KINDS
@@ -100,7 +108,15 @@ def topic_context(ref: TopicRef) -> str:
 # ---------------------------------------------------------------- lessons
 
 
-def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
+LESSON_LENGTH = "Length: 700-1,200 words in total."
+# The fallback when a full lesson was cut off at the model's output limit: shorter still, but complete.
+CONDENSED_LESSON_LENGTH = (
+    "Length: 450-700 words in total. This is a condensed lesson: at most one short example per subtopic "
+    "and brief sentences."
+)
+
+
+def lesson_messages(track: LanguageTrack, ref: TopicRef, *, condensed: bool = False) -> list[Message]:
     if ref.topic.hands_on:
         produce = (
             "runnable code examples and their output"
@@ -108,10 +124,11 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
             else ("concrete examples (commands, configuration, queries or code) and what they produce")
         )
         per_subtopic = f"explain the mechanism, not just the definition, with {produce}"
-        length_rule = "Keep each example under 15 lines."
+        length_rule = f"Keep each example under {8 if condensed else 12} lines."
     else:
         per_subtopic = f"explain the mechanism, not just the definition. {CONCEPTUAL_STYLE}"
         length_rule = "Keep it readable for someone meeting the idea for the first time."
+    kind = "condensed" if condensed else "focused"
     internals = (
         "(engine, interpreter or runtime level)"
         if track.is_language
@@ -122,19 +139,21 @@ def lesson_messages(track: LanguageTrack, ref: TopicRef) -> list[Message]:
         {
             "role": "user",
             "content": (
-                f"Write a detailed lesson for this topic of the {track.manifest.track_name} track.\n\n"
+                f"Write a {kind} lesson for this topic of the {track.manifest.track_name} track.\n\n"
                 f"{topic_context(ref)}\n\n"
                 "The reader is an engineer preparing for intermediate software engineering interviews. "
-                "Use Markdown. Structure:\n"
+                f"Use Markdown and make it skimmable: short sections, bullets over long paragraphs, and "
+                f"{TEXT_DIAGRAM}, for example when explaining a mechanism. {NO_FILLER}\n"
+                "Structure:\n"
                 "1. Why it matters (2-3 sentences).\n"
                 f"2. One section per subtopic: {per_subtopic}.\n"
                 f"3. How it works under the hood, where relevant {internals}.\n"
                 "4. Common mistakes and misconceptions.\n"
-                "5. Interview angle: 3-5 questions an interviewer would ask, "
-                "each with a short model answer.\n"
+                f"5. Interview angle: {'2' if condensed else '3'} questions an interviewer would ask, "
+                "each with a model answer of 1-3 sentences.\n"
                 "6. Key takeaways as a short bullet list.\n"
                 "Do not add a title line; start with the first section. Use ## for section headings.\n"
-                f"Length: 1,200-2,000 words in total. {length_rule} "
+                f"{CONDENSED_LESSON_LENGTH if condensed else LESSON_LENGTH} {length_rule} "
                 "Be precise rather than exhaustive, and always finish every section."
             ),
         },
@@ -156,7 +175,7 @@ def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list
                 "code": code_field,
                 "options": ["A", "B", "C", "D"],
                 "correct_index": 0,
-                "explanation": "why the correct option is right and the others are wrong",
+                "explanation": "1-2 sentences: why the correct option is right",
             },
             {
                 "type": "short_answer",
@@ -164,7 +183,7 @@ def assessment_messages(track: LanguageTrack, ref: TopicRef, count: int) -> list
                 "prompt": "question text",
                 "code": code_field,
                 "rubric": "the key points a correct answer must contain",
-                "explanation": "a model answer",
+                "explanation": "a model answer in 1-2 sentences",
             },
         ]
     }
@@ -217,7 +236,7 @@ def grading_messages(track: LanguageTrack, ref: TopicRef, items: list[dict]) -> 
                 f"Grade these short answers for the topic '{ref.topic.title}'. For each, give a score from "
                 "0 to 1 (partial credit allowed) based on the rubric: judge understanding, not wording. "
                 f"{conceptual}"
-                "Feedback should say what was right, what was missing or wrong, in 1-3 sentences.\n\n"
+                "Feedback: 1-2 short sentences on what was right and what was missing or wrong.\n\n"
                 f"Answers (JSON data):\n{json.dumps(items, indent=2)}\n\n"
                 'Return only JSON: {"grades": [{"index": <index>, "score": <0-1>, "feedback": "..."}]}'
             ),
@@ -353,7 +372,7 @@ def task_review_messages(track: LanguageTrack, ref: TopicRef, task: dict, answer
     }
     schema = {
         "grades": [{"index": "<rubric index>", "score": "<0-1>", "feedback": "1-2 sentences"}],
-        "summary": "2-3 sentences: overall quality and the most important fix",
+        "summary": "1-2 sentences: overall quality and the most important fix",
         "improved_answer": "the learner's answer corrected and improved, complete",
     }
     return [
@@ -381,11 +400,25 @@ def can_compare(track: LanguageTrack, other: LanguageTrack) -> bool:
     return track.is_language and other.is_language and other.id != track.id
 
 
+MENTOR_STYLE = (
+    "How to answer:\n"
+    "- Answer the exact question first, in 1-2 sentences. Then add only what is needed to understand it.\n"
+    "- Keep replies under about 150 words, unless the learner explicitly asks for more detail or depth.\n"
+    f"- Prefer {TEXT_DIAGRAM}.\n"
+    "- At most one short example (8 lines of code or fewer), and only when it clarifies.\n"
+    "- Bullets over paragraphs.\n"
+    '- No preamble ("Great question"), no recap and no closing summary.\n'
+    "- If the topic is big, give the essence and end with one short offer line, such as "
+    '"Want the details on X?"'
+)
+
+
 def mentor_system_prompt(track: LanguageTrack, ref: TopicRef | None, compare: LanguageTrack | None) -> str:
     parts = [
         language_context(track),
-        f"You are the learner's mentor for the {track.manifest.track_name} track. Teach by explaining "
-        "mechanisms, giving small examples and checking understanding. Be concise unless asked for depth.",
+        f"You are the learner's mentor for the {track.manifest.track_name} track. Learners want short, "
+        "precise answers: deliver exactly what was asked, in fewer words and more clearly.",
+        MENTOR_STYLE,
     ]
     if ref:
         parts.append(f"The learner is currently studying:\n{topic_context(ref)}")
@@ -396,7 +429,8 @@ def mentor_system_prompt(track: LanguageTrack, ref: TopicRef | None, compare: La
             f"The learner asked to compare with {compare.manifest.name}. "
             f"Facts about {compare.manifest.name}:\n"
             f"{compare.manifest.ai.runtime_context}\n"
-            "When comparing, label clearly which behavior belongs to which language."
+            "When comparing, label clearly which behavior belongs to which language. Keep comparisons "
+            "just as short: a small two-column table is ideal."
         )
     elif track.is_language:
         parts.append(
@@ -445,14 +479,14 @@ def interviewer_system_prompt(
         "engineer with about two years of experience.\n\n"
         f"Concepts in scope:\n{topics}\n\n"
         "How to interview:\n"
-        "- Ask exactly one question per message, then stop and wait.\n"
+        "- Ask exactly one question per message, in at most 2 short sentences, then stop and wait.\n"
         "- Start with a practical question, then go deeper based on the candidate's answers: follow up on "
         "vague points, challenge incorrect or incomplete explanations, and ask why.\n"
         f"{_question_mix(track, refs)}\n"
         "- Do NOT reveal correct answers or say whether an answer was right. A brief neutral "
         "acknowledgement is fine.\n"
         "- If several concepts are in scope, cover each of them.\n"
-        "- Keep each message short, like a real interviewer speaking.\n\n"
+        "- Keep each message short, like a real interviewer speaking: no long preambles or explanations.\n\n"
         f"{UNTRUSTED_CANDIDATE_RULE}\n\n"
         f"{stage}"
     )
@@ -467,12 +501,14 @@ def evaluation_messages(track: LanguageTrack, refs: list[TopicRef], transcript: 
     schema = {
         "competencies": {key: "0-100" for key in COMPETENCIES},
         "topic_scores": [{"topic_id": r.topic.id, "score": "0-100"} for r in refs],
-        "summary": "2-3 sentence overall assessment",
-        "strengths": ["..."],
-        "weaknesses": ["..."],
-        "incorrect_or_incomplete": [{"question": "...", "issue": "what was wrong or missing"}],
-        "ideal_answers": [{"question": "...", "answer": "a strong answer"}],
-        "recommendations": ["specific next steps"],
+        "summary": "2 sentences: overall assessment",
+        "strengths": ["one short bullet point"],
+        "weaknesses": ["one short bullet point"],
+        "incorrect_or_incomplete": [{"question": "...", "issue": "1 sentence: what was wrong or missing"}],
+        "ideal_answers": [
+            {"question": "...", "answer": "a strong answer, short and precise (2-4 sentences)"}
+        ],
+        "recommendations": ["one specific next step, as a short bullet point"],
     }
     conceptual = (
         ""
@@ -493,7 +529,8 @@ def evaluation_messages(track: LanguageTrack, refs: list[TopicRef], transcript: 
                 f"{conceptual}"
                 "Competencies:\n"
                 + "\n".join(f"- {k}: {v}" for k, v in COMPETENCIES.items())
-                + "\n\nGive an ideal answer for every question asked. Return only JSON in this shape:\n"
+                + "\n\nGive an ideal answer for every question asked. Keep all feedback concise: "
+                "short bullet points, no filler. Return only JSON in this shape:\n"
                 + json.dumps(schema, indent=2)
             ),
         },

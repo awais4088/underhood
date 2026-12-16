@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.ai.client import AIRateLimitedError
+from app.ai.client import AIBadReplyError, AIRateLimitedError
 from app.ai.prompts import COMPETENCIES
 from tests.conftest import answer_all_questions, pass_assessment, start_interview
 
@@ -13,8 +13,9 @@ LANG_TOPIC = "/api/languages/alpha/topics/first"
 
 
 def assert_ai_error(res) -> None:
+    """An unusable AI reply: a 502 with a friendly message, never the technical reason."""
     assert res.status_code == 502, res.text
-    assert res.json()["code"] == "ai_error"
+    assert res.json() == {"code": "ai_bad_reply", "detail": AIBadReplyError.user_message}
 
 
 def question(**fields) -> dict:

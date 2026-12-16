@@ -18,4 +18,11 @@ export const SQL_RUN_TIMEOUT_MESSAGE = `Stopped after ${SQL_RUN_TIMEOUT_MS / 100
 
 // Shown when a runtime can't be downloaded or started.
 export const runtimeLoadErrorMessage = (runtimeName) =>
-  `Couldn't load the ${runtimeName} runtime — check your network connection and run the tests again.`;
+  `Couldn't load ${runtimeName} to run your code. Check your internet connection, then run the tests again.`;
+
+// Shown when the runner itself stops unexpectedly (not a problem with the learner's code).
+export const RUNNER_CRASHED_MESSAGE = 'The tests stopped unexpectedly. Run them again.';
+
+// Shown when a challenge's own setup (its sample tables) fails: the challenge is broken, not the learner's SQL.
+export const CHALLENGE_SETUP_FAILED_MESSAGE =
+  "This challenge's sample data couldn't be set up, so it can't run. Start a new challenge.";

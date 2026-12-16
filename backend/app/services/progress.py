@@ -126,7 +126,7 @@ def require_unlocked(state: TrackState, topic_id: str) -> ConceptMastery:
     concept = _require_concept(state, topic_id)
     if not concept.unlocked:
         raise LockedError(
-            f"'{concept.ref.topic.title}' is locked. Pass the previous topic's assessment first."
+            f"'{concept.ref.topic.title}' is locked. Pass the previous topic's quiz to unlock it."
         )
     return concept
 
@@ -135,14 +135,14 @@ def require_interviewable(state: TrackState, topic_id: str) -> ConceptMastery:
     """The access rule for interviews: the topic's assessment must be passed."""
     concept = _require_concept(state, topic_id)
     if not concept.assessment_passed:
-        raise LockedError(f"Pass the '{concept.ref.topic.title}' assessment before interviewing on it.")
+        raise LockedError(f"Pass the '{concept.ref.topic.title}' quiz to unlock its interviews.")
     return concept
 
 
 def _require_concept(state: TrackState, topic_id: str) -> ConceptMastery:
     concept = state.concept(topic_id)
     if concept is None:
-        raise NotFoundError(f"Unknown topic '{topic_id}' in {state.track.manifest.name}")
+        raise NotFoundError("We couldn't find that topic. Pick one from the track's list.")
     return concept
 
 

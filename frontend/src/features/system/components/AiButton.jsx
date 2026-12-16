@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAiStatus } from '../hooks';
 
-export const AI_MISSING_REASON = "Needs an AI model. See “AI isn't set up” at the top of the page.";
+export const AI_MISSING_REASON = "Needs the AI. See “AI isn't set up” at the top of the page.";
 
 // A Button for an action that calls the AI (start a quiz, send an answer…). When the backend has no AI
 // provider it is disabled and a tooltip says why; otherwise it is a plain Button with the same props.

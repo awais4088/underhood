@@ -143,3 +143,41 @@ def test_mixed_interview_covers_both_styles(tracks):
     interviewer = interviewer_system_prompt(track, refs, 0, 12)
     assert "commands, configuration, queries or code to read or predict" in interviewer
     assert "No live coding" in interviewer
+
+
+# ---------------------------------------------------------------- short, precise replies
+
+
+def test_mentor_answers_short_with_diagrams(tracks):
+    alpha, beta = tracks.get("alpha"), tracks.get("beta")
+    prompt = mentor_system_prompt(alpha, alpha.require_topic("first"), None)
+    assert "Answer the exact question first, in 1-2 sentences" in prompt
+    assert "under about 150 words, unless the learner explicitly asks" in prompt
+    assert "text diagram" in prompt and "```text" in prompt
+    assert "8 lines of code or fewer" in prompt
+    assert "No preamble" in prompt and "no closing summary" in prompt
+    assert "Want the details on X?" in prompt
+    assert "two-column table" in mentor_system_prompt(alpha, None, beta)
+
+
+def test_lessons_are_skimmable_and_condensed_on_retry(tracks):
+    track = tracks.get("alpha")
+    ref = track.require_topic("first")
+    full = lesson_messages(track, ref)[-1]["content"]
+    condensed = lesson_messages(track, ref, condensed=True)[-1]["content"]
+    assert "700-1,200 words" in full and "text diagram" in full and "no filler" in full
+    assert "450-700 words" in condensed and "condensed lesson" in condensed
+    assert "under 8 lines" in condensed and "under 12 lines" in full
+    assert "always finish every section" in condensed
+
+
+def test_quiz_interview_and_feedback_are_concise(tracks):
+    track = tracks.get("alpha")
+    ref = track.require_topic("first")
+    assert (
+        "1-2 sentences: why the correct option is right" in assessment_messages(track, ref, 10)[-1]["content"]
+    )
+    assert "1-2 short sentences" in grading_messages(track, ref, [])[-1]["content"]
+    assert "in at most 2 short sentences" in interviewer_system_prompt(track, [ref], 0, 6)
+    evaluation = evaluation_messages(track, [ref], [])[-1]["content"]
+    assert "short bullet points" in evaluation and "short and precise" in evaluation

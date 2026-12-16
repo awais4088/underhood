@@ -14,5 +14,6 @@ MAX_CHALLENGE_CODE_CHARS = 50_000  # submitted challenge code
 MAX_TASK_ANSWER_CHARS = 12_000  # an answer to an AI-reviewed practice task, as sent to the reviewer
 
 MAX_MENTOR_MESSAGES = 50  # messages accepted in one mentor request
-MAX_MENTOR_MESSAGE_CHARS = 8000  # one mentor message (longer AI replies are truncated)
+MAX_MENTOR_QUESTION_CHARS = 1000  # one message the learner sends to the mentor (about 150 words)
+MAX_MENTOR_MESSAGE_CHARS = 8000  # earlier mentor replies sent back as history (longer ones are truncated)
 MENTOR_HISTORY_MESSAGES = 20  # most recent messages sent on to the AI

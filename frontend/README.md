@@ -24,9 +24,10 @@ src/
                         written `from "cn"` and added a `cn` npm package; revert that)
     brand/              Logo (mark + wordmark) and LogoMark; artwork matches public/favicon.svg
     layout/             AppLayout (dashboard + 404), AppHeader (logo, switcher, help, theme), LanguageSwitcher,
-                        ThemeToggle, PageHeader (breadcrumbs), NotFoundPage
+                        ThemeToggle, PageHeader (breadcrumbs), NotFoundPage, RouteErrorPage (a page that failed
+                        to load or render)
     common/             Reusable pieces: QueryState (404 → NotFoundPage via `notFound`), ErrorBanner (friendly
-                        titles per error code), AiNotConfiguredBanner, LoadingState + AiWorkingNotice,
+                        title, text and action per error code, from lib/errors), AiNotConfiguredBanner, LoadingState + AiWorkingNotice,
                         ScoreBadge, StatusBadge, AttemptStatusBadge, ScoreMeter, Sparkline, Markdown,
                         CodeSnippet, CodeEditor, CharacterCount; tones.js (badge/text classes per tone)
   features/
@@ -50,7 +51,7 @@ src/
   runtimes/             In-browser runners (registry.js + one worker per runner: JavaScript, Python, SQL via PGlite)
   hooks/                Generic hooks only: useLocalStorage, useMutationStatus, useSpeechRecognition, useSpeechSynthesis,
                         use-mobile (useIsMobile, named as the shadcn sidebar imports it)
-  lib/                  apiClient, apiPaths, queryClient, queryKeys, routes, storage, format, constants
+  lib/                  apiClient, errors (error code → title, text, action), apiPaths, queryClient, queryKeys, routes, storage, format, constants
                         (shared enums such as ATTEMPT_STATUS), color + trackTheme (accent contrast), utils (cn)
 ```
 
@@ -121,6 +122,34 @@ Values used by several features live in `src/lib` (`ATTEMPT_STATUS` in `lib/cons
 - **Lessons open, progress gated:** every topic's lesson, "Mark as read" and the mentor work on any topic.
   Quizzes, practice and interviews unlock in order (the backend returns 403 otherwise). A locked topic shows the
   lesson plus a `QuizLockedNote` naming the blocker (`findUnlockBlocker`), never a full-page lock.
+
+### Error messages
+
+Every error the learner sees follows the same rules:
+
+- **Plain words.** Say what happened in the learner's terms and exactly one thing to do next ("Try again",
+  "Reload the page", "Shorten it to 1,000 characters or fewer"). No status codes, no "model", "output limit",
+  "payload", "JSON" or "provider". The only exception is the AI setup message, which names `backend/.env`
+  because only the developer running the app sees it.
+- **No blame, and short:** a title of about six words at most, and one or two sentences.
+- **One place for the words.** `lib/errors.js` maps the backend's `code` (listed in
+  [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#errors)) to a title and an action, and keeps the server's
+  `detail` as the text: the backend writes it for the learner. A response without a code (a proxy error, a
+  network failure) gets generic friendly words; raw exception text and status codes are never shown.
+  `ApiError.message` is always the friendly text. Add a new code to `KNOWN_ERRORS` (and its test).
+- **Show errors with `ErrorBanner`** (or `QueryState` for queries). Pass `title` for the failed action
+  ("Couldn't start the quiz"); AI and connection failures replace it with their own. Pass `onRetry` where a
+  retry makes sense: the banner shows "Try again" only for failures worth retrying, "Reload page" for a
+  conflict and "Go back" for something missing. Small inline errors use `errorMessage(error)`. A message the app
+  writes itself is passed as a plain object (`{ message }`) and shown as is.
+- **Technical detail goes to logs**: the backend logs AI failures with the provider's reply; the frontend logs
+  runner failures and page crashes to the console.
+- **The learner's code is not an app error.** A syntax error, a failing test or a run timeout is the
+  program's output and stays in the test results. Only a runner failure (Python or PostgreSQL couldn't load,
+  the runner stopped) is an app error: runners reject with a `RunnerError` whose message is written for the
+  learner.
+- A page that fails to load or render shows `RouteErrorPage` (reload or go home), never React Router's default
+  error screen.
 
 ### UI guidelines
 
@@ -252,7 +281,7 @@ id are ignored (`runtimes/workerRequest.js`).
 - **python:** a classic Web Worker that loads Pyodide from jsDelivr once. The URL is built from
   `PYODIDE_VERSION` in `runtimes/constants.js` and sent in the worker's load message. Results are compared
   after a JSON round trip with a recursive equality where `1 == 1.0` but `True != 1` and `None` only equals
-  `None`. A load that fails or times out shows "Couldn't load the Python runtime — check your network…"; a run
+  `None`. A load that fails or times out shows "Couldn't load Python to run your code. Check your internet connection…"; a run
   that times out (e.g. an infinite loop) replaces the worker.
 
 - **sql:** a module Web Worker running PGlite (PostgreSQL compiled to WebAssembly) from the npm package, so it works
@@ -275,7 +304,7 @@ pure logic: score tones and formatting near thresholds (`ScoreBadge`, `lib/forma
 JavaScript runner's comparison and console formatting, the SQL runner's result comparison
 (`runtimes/sqlResults`), practice-format selection (`challenges/utils`), category filters and track grouping, lesson sections, unlock blockers and the topic path state
 table (`topics/utils`), curriculum filtering, grouping and unlock hints (`languages/utils`), track score summaries
-and status (`evaluation/utils`), quiz review order (`assessments/utils`), per-topic interview scores
+and status (`evaluation/utils`), error titles, text and actions per code (`lib/errors`), quiz review order (`assessments/utils`), per-topic interview scores
 (`interviews/utils`) and mentor quoting (`mentor/utils`).
 
 ## Theme

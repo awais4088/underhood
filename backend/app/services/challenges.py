@@ -53,7 +53,7 @@ def start_challenge(
     if not concept.ref.topic.hands_on:
         raise ValidationError(
             f"'{concept.ref.topic.title}' is a conceptual topic, so it has no practice exercises. "
-            "Its quiz and interviews cover it."
+            "Use its quiz and interviews instead."
         )
     attempt = ChallengeAttempt(
         user_id=user_id,
@@ -136,10 +136,12 @@ def submit_challenge(
     require_in_progress(attempt)
     if challenge_format(attempt) == PracticeFormat.review:
         if tests_passed is not None or tests_total is not None:
-            raise ValidationError("This task is reviewed by the AI: submit only your answer.")
+            raise ValidationError(
+                "This task is reviewed by the AI, not by tests. Reload the page and submit again."
+            )
         return _submit_for_review(db, llm, track, attempt, code)
     if tests_passed is None or tests_total is None:
-        raise ValidationError("Submit the result of running the tests.")
+        raise ValidationError("Run the tests first, then submit.")
     return _record_test_result(db, attempt, code, tests_passed, tests_total)
 
 
@@ -153,7 +155,9 @@ def _record_test_result(
     """
     total = len(attempt.challenge["tests"])
     if tests_total != total or not 0 <= tests_passed <= total:
-        raise ValidationError(f"Expected results for {total} tests.")
+        raise ValidationError(
+            "The test results don't match this challenge. Run the tests again, then submit."
+        )
     attempt.code = code
     attempt.tests_passed = tests_passed
     attempt.tests_total = tests_total
@@ -171,7 +175,9 @@ def _submit_for_review(
     if not answer:
         raise ValidationError("Write an answer before submitting.")
     if len(answer) > MAX_TASK_ANSWER_CHARS:
-        raise ValidationError(f"An answer can be at most {MAX_TASK_ANSWER_CHARS} characters.")
+        raise ValidationError(
+            f"Your answer is too long. Shorten it to {MAX_TASK_ANSWER_CHARS:,} characters or fewer."
+        )
     task = attempt.challenge
     ref = track.require_topic(attempt.topic_id)
     messages = task_review_messages(track, ref, task, answer)

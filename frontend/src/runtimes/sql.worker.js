@@ -3,6 +3,7 @@
 // Every run gets a fresh in-memory database: the challenge's setup runs once, then each test runs in a
 // transaction that is rolled back, so tests can't affect each other.
 import { PGlite } from '@electric-sql/pglite';
+import { CHALLENGE_SETUP_FAILED_MESSAGE } from './constants';
 import { compareQueryResult, lastResultWithColumns, TEXT_RESULT_TYPE_IDS, toPlainResult } from './sqlResults';
 
 const keepText = (value) => value;
@@ -36,7 +37,8 @@ async function run({ code, setup, tests, ordered }) {
     try {
       await db.exec(setup);
     } catch (error) {
-      return { results: [], error: `The challenge's setup SQL failed: ${errorText(error)}` };
+      console.warn("The challenge's setup SQL failed:", errorText(error));
+      return { results: [], error: CHALLENGE_SETUP_FAILED_MESSAGE };
     }
     const results = [];
     for (const test of tests) results.push(await runTest(db, code, test, ordered));

@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from app.ai.client import AINotConfiguredError, get_llm
+from app.ai.client import AINotConfiguredError, AIReplyCutOffError, get_llm
 from app.content.registry import get_registry
 from app.core.config import get_settings
 from app.core.db import get_db, init_db, make_engine
@@ -149,19 +149,27 @@ class FakeLLM:
         self.configured = True
         self.last_messages: list[dict] = []
         self.overrides: dict[str, str] = {}  # call kind -> raw reply to return instead
+        # call kind -> how many of the next calls of that kind are cut off at the output limit
+        self.cut_offs: dict[str, int] = {}
+        self.calls_messages: list[list[dict]] = []  # the messages of every call, in order
 
     def complete(self, messages, *, json_output=False, temperature=0.4):
         if not self.configured:
             raise AINotConfiguredError("No AI provider configured.")
         self.last_messages = messages
+        self.calls_messages.append(messages)
         reply = self._canned_reply(messages)
-        return self.overrides.get(self.calls[-1], reply)
+        kind = self.calls[-1]
+        if self.cut_offs.get(kind, 0) > 0:
+            self.cut_offs[kind] -= 1
+            raise AIReplyCutOffError(f"fake {kind} reply cut off at the output limit")
+        return self.overrides.get(kind, reply)
 
     def _canned_reply(self, messages) -> str:
         system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
         last = messages[-1]["content"]
 
-        if "Write a detailed lesson" in last:
+        if "lesson for this topic of the" in last:
             self.calls.append("lesson")
             return "## Why it matters\n\nBecause."
         if "Create a topic assessment" in last:

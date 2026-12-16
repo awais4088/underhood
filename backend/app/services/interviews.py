@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.client import LLMClient, Message, complete_json
+from app.ai.client import LLMClient, Message, complete_json, complete_text
 from app.ai.payloads import EvaluationReply, parse_evaluation, require_text
 from app.ai.prompts import COMPETENCIES, candidate_message, evaluation_messages, interviewer_system_prompt
 from app.content.registry import LanguageTrack, TopicRef
@@ -60,7 +60,7 @@ def answer_interview(
 ) -> InterviewSession:
     _require_in_progress(session)
     if not _waiting_for_candidate(session):
-        raise ConflictError("Waiting for the interviewer. Use 'continue' to retry.")
+        raise ConflictError("The interviewer is still replying. Reload the page to see the next question.")
     _add_turn(session, CANDIDATE, content)
     _save_turns(db)  # keep the answer even if the AI call below fails
     return continue_interview(db, llm, session, track, settings)
@@ -125,7 +125,9 @@ def _ask_next_question(llm: LLMClient, session: InterviewSession, track: Languag
         {"role": "user", "content": OPENING_MESSAGE},
         *(_chat_message(t) for t in session.turns),
     ]
-    question = require_text(llm.complete(messages, temperature=INTERVIEWER_TEMPERATURE), "interview question")
+    question = require_text(
+        complete_text(llm, messages, temperature=INTERVIEWER_TEMPERATURE), "interview question"
+    )
     _add_turn(session, INTERVIEWER, question)
 
 
@@ -180,7 +182,9 @@ def _save_turns(db: Session) -> None:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise ConflictError("The interview changed in another request. Reload it and try again.") from exc
+        raise ConflictError(
+            "This interview changed in another tab. Reload the page to see the latest."
+        ) from exc
 
 
 def _refs(track: LanguageTrack, session: InterviewSession) -> list[TopicRef]:
@@ -197,4 +201,4 @@ def _add_turn(session: InterviewSession, role: str, content: str) -> None:
 
 def _require_in_progress(session: InterviewSession) -> None:
     if session.status != AttemptStatus.in_progress:
-        raise ConflictError(f"This interview is {session.status}.")
+        raise ConflictError("This interview has already ended. Start a new one to keep practicing.")

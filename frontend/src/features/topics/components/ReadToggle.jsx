@@ -1,6 +1,7 @@
 import { BookCheck, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { useSetTopicLearned } from '../hooks';
 
@@ -28,7 +29,7 @@ export function ReadToggle({ languageId, concept, size = 'sm', className }) {
       )}
       {setTopicLearned.isError && (
         <span role="alert" className="text-sm text-destructive">
-          Couldn't save: {setTopicLearned.error.message}
+          Couldn't save. {errorMessage(setTopicLearned.error)}
         </span>
       )}
     </span>

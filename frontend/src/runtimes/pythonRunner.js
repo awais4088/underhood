@@ -5,7 +5,7 @@ import {
   RUNTIME_LOAD_TIMEOUT_MS,
   runtimeLoadErrorMessage,
 } from './constants';
-import { WorkerTimeoutError, workerRequest } from './workerRequest';
+import { RunnerError, WorkerTimeoutError, workerRequest } from './workerRequest';
 
 const LOAD_ERROR_MESSAGE = runtimeLoadErrorMessage('Python');
 
@@ -23,10 +23,10 @@ export function createPythonRunner() {
       RUNTIME_LOAD_TIMEOUT_MS,
     ).then(
       (reply) => {
-        if (reply.error) throw new Error(LOAD_ERROR_MESSAGE);
+        if (reply.error) throw new RunnerError(LOAD_ERROR_MESSAGE, reply.error);
       },
-      () => {
-        throw new Error(LOAD_ERROR_MESSAGE);
+      (error) => {
+        throw new RunnerError(LOAD_ERROR_MESSAGE, error?.message);
       },
     );
     // A failed load is retried with a new worker on the next run.

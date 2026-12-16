@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ATTEMPT_STATUS } from '@/lib/constants';
 import { queryKeys } from '@/lib/queryKeys';
 import { clearChallengeDraft, getChallengeDraft, saveChallengeDraft } from '@/lib/storage';
+import { RUNNER_CRASHED_MESSAGE } from '@/runtimes/constants';
 import { getRunner } from '@/runtimes/registry';
+import { RunnerError } from '@/runtimes/workerRequest';
 import { challengesApi } from './api';
 import { getLastRun, saveLastRun } from './store';
 
@@ -87,7 +89,10 @@ export function useTestRunner(runnerId, challengeId) {
           onStatus: (statusText) => setRun((current) => ({ ...current, statusText })),
         });
       } catch (error) {
-        output = { results: [], stdout: '', error: error.message };
+        // The runner failed, not the learner's code: a friendly message, the detail in the console.
+        console.error('Test runner failed:', error, error?.detail ?? '');
+        const message = error instanceof RunnerError ? error.message : RUNNER_CRASHED_MESSAGE;
+        output = { results: [], stdout: '', error: message };
       }
       const finishedRun = { status: 'done', statusText: '', output, code };
       saveLastRun(challengeId, finishedRun);

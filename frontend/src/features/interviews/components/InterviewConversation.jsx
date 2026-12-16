@@ -12,7 +12,8 @@ import { InterviewAnswerBox } from './InterviewAnswerBox';
 import { InterviewToolbar } from './InterviewToolbar';
 import { InterviewTranscript } from './InterviewTranscript';
 
-const NO_REPLY_ERROR = { message: 'The last step did not finish.' };
+// A message the app writes itself (a plain object), shown as is by ErrorBanner.
+const NO_REPLY_ERROR = { message: "The interviewer's reply didn't arrive. Try again to get it." };
 
 // An interview in progress: transcript, answer box, retry after AI errors, end without scoring, read
 // aloud.

@@ -1,4 +1,4 @@
-from app.ai.client import LLMClient, Message
+from app.ai.client import LLMClient, Message, complete_text
 from app.ai.payloads import require_text
 from app.ai.prompts import can_compare, mentor_system_prompt
 from app.content.registry import LanguageTrack, TopicRef
@@ -19,10 +19,12 @@ def chat_with_mentor(
     must end with the learner's message (the request schema checks that). A comparison is only
     possible between two language tracks."""
     if compare is not None and not can_compare(track, compare):
-        raise ValidationError("Comparisons are only available between two programming-language tracks.")
+        raise ValidationError(
+            "Comparisons work only between two language tracks. Pick a language track to compare with."
+        )
     messages: list[Message] = [{"role": "system", "content": mentor_system_prompt(track, ref, compare)}]
     messages += recent_history(history)
-    return require_text(llm.complete(messages, temperature=MENTOR_TEMPERATURE), "mentor reply")
+    return require_text(complete_text(llm, messages, temperature=MENTOR_TEMPERATURE), "mentor reply")
 
 
 def recent_history(history: list[Message]) -> list[Message]:

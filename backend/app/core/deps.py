@@ -27,7 +27,7 @@ AppSettings = Annotated[Settings, Depends(get_settings)]
 def require_track(registry: ContentRegistry, language_id: str) -> LanguageTrack:
     track = registry.get(language_id)
     if track is None:
-        raise NotFoundError(f"Unknown language '{language_id}'")
+        raise NotFoundError("We couldn't find that track. Pick one from the home page.")
     return track
 
 
@@ -35,7 +35,7 @@ def require_owned[M: UserOwned](db: Session, model: type[M], record_id: int, use
     """Load a user's record by id. Someone else's record is reported as not found."""
     record = db.get(model, record_id)
     if record is None or record.user_id != user_id:
-        raise NotFoundError(f"{model.display_name} not found")
+        raise NotFoundError(f"We couldn't find that {model.display_name}. It may have been removed.")
     return record
 
 

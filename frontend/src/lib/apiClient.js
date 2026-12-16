@@ -1,17 +1,20 @@
 // Small fetch wrapper used by every API call.
 // VITE_API_URL is empty in development, so calls go through the Vite proxy (/api -> the backend).
+import { errorMessage } from './errors';
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
-// Shown when the request never reached the server. The port differs between setups, so it isn't named.
-export const NETWORK_ERROR_MESSAGE = "Can't reach the Underhood server. Is it running? (make up)";
-
+// A failed request. `message` is always learner-friendly (lib/errors.js); `code` is the backend's code
+// (e.g. "ai_not_configured", "ai_reply_too_long", "locked"); `data` keeps the full response for debugging.
+// Status 0: the request never reached the server.
 export class ApiError extends Error {
-  constructor(message, status, data) {
-    super(message);
+  constructor(status, data) {
+    super('');
     this.name = 'ApiError';
     this.status = status;
-    this.code = data?.code ?? null; // e.g. "ai_not_configured", "ai_error", "ai_rate_limited"
+    this.code = data?.code ?? null;
     this.data = data;
+    this.message = errorMessage(this);
   }
 }
 
@@ -29,13 +32,6 @@ function buildUrl(path, params) {
   return url;
 }
 
-function errorMessage(data, status) {
-  if (typeof data?.detail === 'string') return data.detail;
-  if (Array.isArray(data?.detail)) return data.detail.map((d) => d.msg).join('; ');
-  if (status >= 500) return `The server had a problem (${status}).`;
-  return `Request failed (${status}).`;
-}
-
 export async function apiRequest(path, { method = 'GET', params, body, signal } = {}) {
   let res;
   try {
@@ -47,10 +43,13 @@ export async function apiRequest(path, { method = 'GET', params, body, signal } 
     });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    throw new ApiError(NETWORK_ERROR_MESSAGE, 0, null);
+    throw new ApiError(0, null);
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(errorMessage(data, res.status), res.status, data);
+  if (!res.ok) {
+    if (import.meta.env.DEV) console.warn(`API ${method} ${path} failed with ${res.status}`, data);
+    throw new ApiError(res.status, data);
+  }
   return data;
 }
 

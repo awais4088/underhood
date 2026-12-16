@@ -1,16 +1,19 @@
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.client import LLMClient
+from app.ai.client import AIReplyCutOffError, LLMClient
 from app.ai.payloads import require_text
 from app.ai.prompts import lesson_messages
 from app.content.registry import LanguageTrack, TopicRef
 from app.models import Lesson
 
 LESSON_TEMPERATURE = 0.5
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -45,7 +48,13 @@ def regenerate_lesson(db: Session, llm: LLMClient, track: LanguageTrack, ref: To
 
 
 def _generate(llm: LLMClient, track: LanguageTrack, ref: TopicRef) -> str:
-    reply = llm.complete(lesson_messages(track, ref), temperature=LESSON_TEMPERATURE)
+    """A lesson cut off at the model's output limit is never shown: it is written again, once, with
+    the condensed prompt (shorter, fewer examples, still complete)."""
+    try:
+        reply = llm.complete(lesson_messages(track, ref), temperature=LESSON_TEMPERATURE)
+    except AIReplyCutOffError as exc:
+        logger.warning("Lesson %s/%s was cut off (%s); writing a condensed one", track.id, ref.topic.id, exc)
+        reply = llm.complete(lesson_messages(track, ref, condensed=True), temperature=LESSON_TEMPERATURE)
     return require_text(reply, "lesson")
 
 

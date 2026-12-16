@@ -134,7 +134,7 @@ class LanguageTrack:
         """The topic, or NotFoundError (404) if this track has no such topic."""
         ref = self.get_topic(topic_id)
         if ref is None:
-            raise NotFoundError(f"Unknown topic '{topic_id}' in {self.manifest.name}")
+            raise NotFoundError("We couldn't find that topic. Pick one from the track's list.")
         return ref
 
     def get_module(self, module_id: str) -> Module | None:
