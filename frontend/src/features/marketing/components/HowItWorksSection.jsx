@@ -1,10 +1,10 @@
-import { BookOpen, ClipboardCheck, Code2, MessagesSquare } from 'lucide-react';
+import { BookOpen, ClipboardCheck, Code2, MessagesSquare, UserRound } from 'lucide-react';
 import { HOW_IT_WORKS, SECTION_IDS } from '../constants';
 import { SectionHeading } from './SectionHeading';
 
-const STEP_ICONS = [BookOpen, ClipboardCheck, Code2, MessagesSquare];
+const STEP_ICONS = [UserRound, BookOpen, ClipboardCheck, Code2, MessagesSquare];
 
-// Read → Pass the quiz → Practice → Interview, as four numbered cards joined by a line.
+// Tell us about you → Read → Pass the quiz → Practice → Interview, as numbered cards joined by a line.
 export function HowItWorksSection() {
   return (
     <section
@@ -19,15 +19,15 @@ export function HowItWorksSection() {
           title={HOW_IT_WORKS.title}
           description={HOW_IT_WORKS.description}
         />
-        <ol className="relative mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="relative mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
           <div
             aria-hidden
-            className="absolute top-7 right-[12%] left-[12%] hidden h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent lg:block"
+            className="absolute top-12 right-[10%] left-[10%] hidden h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent lg:block"
           />
           {HOW_IT_WORKS.steps.map((step, index) => {
             const Icon = STEP_ICONS[index];
             return (
-              <li key={step.title} className="relative rounded-2xl border bg-card p-6 shadow-xs">
+              <li key={step.title} className="relative rounded-2xl border bg-card p-5 shadow-xs">
                 <div className="flex items-center gap-3">
                   <span className="flex size-14 items-center justify-center rounded-2xl border bg-background shadow-sm">
                     <Icon className="size-6 text-brand-ink" aria-hidden />

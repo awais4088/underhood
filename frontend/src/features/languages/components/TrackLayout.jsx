@@ -1,37 +1,28 @@
 import { useEffect } from 'react';
-import { Outlet, useMatch, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTheme } from '@/app/ThemeProvider';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { LoadingState } from '@/components/common/LoadingState';
-import { AppHeader } from '@/components/layout/AppHeader';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Kbd } from '@/components/ui/kbd';
-import { MentorProvider } from '@/features/mentor/components/MentorProvider';
-import { AiStatusBanner } from '@/features/system/components/AiStatusBanner';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useCurrentUser } from '@/features/auth/hooks';
+import { LearningPathGate } from '@/features/paths/components/LearningPathGate';
 import { trackThemeStyle } from '@/lib/trackTheme';
-import { SIDEBAR_OPEN_STORAGE_KEY } from '../constants';
-import { useLanguage, useLanguageSummary } from '../hooks';
-import { findTopicModule } from '../utils';
-import { CurriculumTreeProvider } from './CurriculumTreeProvider';
-import { TrackSidebar } from './TrackSidebar';
+import { useLanguageSummary } from '../hooks';
+import { isEnrolled } from '../utils';
+import { TrackNotAddedScreen } from './TrackNotAddedScreen';
+import { TrackShell } from './TrackShell';
 
-const SIDEBAR_STYLE = { '--sidebar-width': '18rem' };
-
-// Wraps every page of a track: checks the language exists, sets its accent color variables
-// (lib/trackTheme.js), and lays out the app header, the track sidebar and the mentor around the page,
-// with the "AI isn't set up" notice on top when it applies.
+// Wraps every page of a track: checks the track exists and is on the learner's list (else "Add this
+// track"), sets its accent color variables (lib/trackTheme.js), builds the learner's personal path the
+// first time (LearningPathGate), then lays out the header, sidebar and mentor around the page (TrackShell).
 export function TrackLayout() {
   const { languageId } = useParams();
-  const currentTopicId = useMatch('/:languageId/topics/:topicId')?.params.topicId;
+  const user = useCurrentUser();
   const { theme } = useTheme();
   const languageQuery = useLanguageSummary(languageId);
-  const { data: languageDetail } = useLanguage(languageQuery.data ? languageId : undefined);
-  const [isSidebarOpen, setSidebarOpen] = useLocalStorage(SIDEBAR_OPEN_STORAGE_KEY, true);
-  const color = languageQuery.data?.color;
+  const language = languageQuery.data;
+  const color = language?.color;
 
   // Also set the accent on <body>, so content rendered in portals (the mobile sidebar, the mentor,
   // menus and tooltips) gets the track's colors too.
@@ -56,7 +47,7 @@ export function TrackLayout() {
       </AppLayout>
     );
   }
-  if (!languageQuery.data) {
+  if (!language) {
     return (
       <AppLayout>
         <NotFoundPage message={`There is no "${languageId}" track.`} />
@@ -64,45 +55,15 @@ export function TrackLayout() {
     );
   }
 
-  const currentModuleId = findTopicModule(languageDetail?.modules ?? [], currentTopicId)?.module.id;
-
   return (
-    <div style={trackThemeStyle(languageQuery.data.color, theme)}>
-      <SidebarProvider
-        open={isSidebarOpen}
-        onOpenChange={setSidebarOpen}
-        style={SIDEBAR_STYLE}
-        className="flex-col"
-      >
-        <CurriculumTreeProvider currentModuleId={currentModuleId}>
-          <MentorProvider language={languageQuery.data} topicId={currentTopicId}>
-            <AppHeader isTrackPage leading={<SidebarToggle />} />
-            <div className="flex flex-1">
-              <TrackSidebar languageId={languageId} currentTopicId={currentTopicId} />
-              <SidebarInset className="min-w-0">
-                <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
-                  <AiStatusBanner className="mb-6" />
-                  <Outlet />
-                </div>
-              </SidebarInset>
-            </div>
-          </MentorProvider>
-        </CurriculumTreeProvider>
-      </SidebarProvider>
+    <div style={trackThemeStyle(color, theme)}>
+      {isEnrolled(language, user) ? (
+        <LearningPathGate key={languageId} language={language}>
+          <TrackShell language={language} />
+        </LearningPathGate>
+      ) : (
+        <TrackNotAddedScreen language={language} />
+      )}
     </div>
-  );
-}
-
-function SidebarToggle() {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <SidebarTrigger className="size-8" aria-label="Show or hide the curriculum" />
-      </TooltipTrigger>
-      <TooltipContent>
-        Show or hide the curriculum <Kbd>Ctrl</Kbd>
-        <Kbd>B</Kbd>
-      </TooltipContent>
-    </Tooltip>
   );
 }

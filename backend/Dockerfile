@@ -25,6 +25,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 FROM base AS prod
 COPY --chown=app:app app ./app
 COPY --chown=app:app content ./content
+COPY --chown=app:app alembic.ini ./
+COPY --chown=app:app migrations ./migrations
 USER app
-# One worker: tables are created at startup (no migrations yet), which isn't safe to run concurrently.
+# Migrations run at startup (app/core/migrations.py; an advisory lock serializes concurrent starts).
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

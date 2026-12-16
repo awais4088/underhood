@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { QueryState } from '@/components/common/QueryState';
+import { NotInPathState } from '@/features/paths/components/NotInPathState';
+import { NOT_IN_PATH } from '@/features/paths/constants';
 import { routes } from '@/lib/routes';
 import { saveLastTopic } from '@/lib/storage';
 import { TopicHeader } from '../components/TopicHeader';
@@ -30,6 +32,8 @@ export function TopicPage() {
     setActiveTab(tab);
     if (scroll) requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }));
   }
+
+  if (topicQuery.error?.code === NOT_IN_PATH) return <NotInPathState languageId={languageId} />;
 
   return (
     <>

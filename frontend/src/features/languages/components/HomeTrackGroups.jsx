@@ -1,13 +1,21 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { groupTracksByKind } from '../utils';
+import { AddTrackCard } from './AddTrackCard';
 import { HomeTrackCard } from './HomeTrackCard';
 
-// Every track on Home, grouped Languages / Skills under small headers. `handsOnCounts` maps track id to
-// its number of hands-on topics (from the catalog) when known.
-export function HomeTrackGroups({ tracks, handsOnCounts = {} }) {
+// The learner's tracks on Home, grouped Languages / Skills under small headers, with "Add a track" at the
+// end of the last grid when there are `otherTracks` to add. `handsOnCounts` maps track id to its number of
+// hands-on topics (from the catalog) when known.
+export function HomeTrackGroups({ tracks, otherTracks = [], handsOnCounts = {} }) {
+  const groups = groupTracksByKind(tracks);
   return (
     <div className="space-y-10">
-      {groupTracksByKind(tracks).map((group) => (
+      {groups.length === 0 && (
+        <div className="grid gap-5 md:grid-cols-2">
+          <AddTrackCard tracks={otherTracks} />
+        </div>
+      )}
+      {groups.map((group, index) => (
         <section key={group.kind} aria-labelledby={`tracks-${group.kind}`} className="space-y-4">
           <h2
             id={`tracks-${group.kind}`}
@@ -23,6 +31,7 @@ export function HomeTrackGroups({ tracks, handsOnCounts = {} }) {
                 handsOnCount={handsOnCounts[language.id]}
               />
             ))}
+            {index === groups.length - 1 && <AddTrackCard tracks={otherTracks} />}
           </div>
         </section>
       ))}

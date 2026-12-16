@@ -1,4 +1,10 @@
-"""Per-concept mastery and per-language summaries, computed from stored attempts."""
+"""Per-concept mastery and per-language summaries, computed from stored attempts.
+
+A learner with a personal learning path (services/paths.py) sees the track through it: `TrackState.layout`
+is the path's view (one module per stage, only the path's topics) and every count, unlock and score is
+computed over it. Without a path, `layout` is the track itself. Concepts keep their curriculum `ref`
+(prompts use the real module) and carry their place in the layout as `unit`.
+"""
 
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -10,8 +16,17 @@ from sqlalchemy.orm import Session
 from app.content.registry import LanguageTrack, TopicRef
 from app.content.schemas import PracticeFormat
 from app.core.config import Settings
-from app.core.errors import LockedError, NotFoundError
-from app.models import AssessmentAttempt, AttemptStatus, ChallengeAttempt, InterviewSession, TopicProgress
+from app.core.errors import LockedError, NotFoundError, NotInPathError, TrackNotAddedError
+from app.models import (
+    AssessmentAttempt,
+    AttemptStatus,
+    ChallengeAttempt,
+    InterviewSession,
+    LearningPath,
+    TopicProgress,
+    User,
+)
+from app.services import enrollment, paths
 from app.services.scoring import LanguageEvaluation, evaluate_language, recency_weighted
 
 
@@ -43,6 +58,11 @@ class ConceptMastery:
     status: MasteryStatus
     needs_improvement: list[str] = field(default_factory=list)
     practice_format: PracticeFormat | None = None  # None: a conceptual topic, without practice
+    unit: TopicRef | None = None  # its place in the learner's view (a path stage); None: same as ref
+
+    def __post_init__(self) -> None:
+        if self.unit is None:
+            self.unit = self.ref
 
 
 @dataclass
@@ -59,6 +79,14 @@ class TrackState:
     modules: dict[str, ModuleState]
     evaluation: LanguageEvaluation
     recent_interviews: list[InterviewSession]
+    layout: LanguageTrack | None = None  # what the learner sees: the path's view, or the track itself
+    path: LearningPath | None = None  # the personal path shaping `layout`, if any
+    enrolled: bool = True  # one of the learner's tracks (services/enrollment.py)
+    personal: bool = False  # the learner gets personal paths (even if this one isn't built yet)
+
+    def __post_init__(self) -> None:
+        if self.layout is None:
+            self.layout = self.track
 
     def concept(self, topic_id: str) -> ConceptMastery | None:
         return next((c for c in self.concepts if c.ref.topic.id == topic_id), None)
@@ -124,7 +152,7 @@ def compute_unlocks(
 def require_unlocked(state: TrackState, topic_id: str) -> ConceptMastery:
     """The access rule for everything on a topic (lesson, "mark as read", quiz, practice): the
     topic must be unlocked. Callers check this before any AI call."""
-    concept = _require_concept(state, topic_id)
+    concept = require_topic(state, topic_id)
     if not concept.unlocked:
         blocker = unlock_blocker(state, concept)
         if blocker is None:
@@ -142,7 +170,7 @@ def unlock_blocker(state: TrackState, concept: ConceptMastery) -> ConceptMastery
     """
     if concept.unlocked:
         return None
-    module = concept.ref.module
+    module = concept.unit.module
     if state.modules[module.id].unlocked:
         topic_ids = [t.id for t in module.topics]
         earlier = [state.concept(tid) for tid in topic_ids[: topic_ids.index(concept.ref.topic.id)]]
@@ -156,10 +184,10 @@ def _first_open_topic_to_pass(state: TrackState, module_id: str, visited: set[st
         return None
     visited.add(module_id)
     if state.modules[module_id].unlocked:
-        module = state.track.get_module(module_id)
+        module = state.layout.get_module(module_id)
         concepts = (state.concept(t.id) for t in module.topics) if module else ()
         return next((c for c in concepts if c and not c.assessment_passed), None)
-    for prerequisite in state.track.prerequisites(module_id):
+    for prerequisite in state.layout.prerequisites(module_id):
         if state.modules[prerequisite].complete:
             continue
         found = _first_open_topic_to_pass(state, prerequisite, visited)
@@ -170,15 +198,22 @@ def _first_open_topic_to_pass(state: TrackState, module_id: str, visited: set[st
 
 def require_interviewable(state: TrackState, topic_id: str) -> ConceptMastery:
     """The access rule for interviews: the topic's assessment must be passed."""
-    concept = _require_concept(state, topic_id)
+    concept = require_topic(state, topic_id)
     if not concept.assessment_passed:
         raise LockedError(f"Pass the '{concept.ref.topic.title}' quiz to unlock its interviews.")
     return concept
 
 
-def _require_concept(state: TrackState, topic_id: str) -> ConceptMastery:
+def require_topic(state: TrackState, topic_id: str) -> ConceptMastery:
+    """Any endpoint on a topic of the track: the track must be one of the learner's (409
+    `track_not_added`) and the topic in their view of it (404 `not_in_path` for a topic outside their
+    learning path, 404 `not_found` for an unknown one)."""
+    if not state.enrolled:
+        raise TrackNotAddedError()
     concept = state.concept(topic_id)
     if concept is None:
+        if state.path is not None and state.track.get_topic(topic_id) is not None:
+            raise NotInPathError()
         raise NotFoundError("We couldn't find that topic. Pick one from the track's list.")
     return concept
 
@@ -198,6 +233,11 @@ def _category_stats(scores_newest_first: list[float], settings: Settings) -> Cat
 
 def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings: Settings) -> TrackState:
     lang = track.id
+    user = db.get(User, user_id)
+    path = paths.active_path(db, user, track)
+    layout = paths.layout(track, path) if path is not None else None
+    if layout is None:  # no path (or none of its topics is left in the curriculum): the full track
+        path, layout = None, track
 
     learned = set(
         db.scalars(
@@ -218,8 +258,8 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         )
         .order_by(AssessmentAttempt.completed_at.desc(), AssessmentAttempt.id.desc())
     ):
-        if track.get_topic(a.topic_id) is None:
-            continue  # the topic was removed from the curriculum
+        if layout.get_topic(a.topic_id) is None:
+            continue  # removed from the curriculum, or not in the learner's path
         assessments[a.topic_id].append(a.score)
         if a.passed:
             passed.add(a.topic_id)
@@ -234,7 +274,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         )
         .order_by(ChallengeAttempt.completed_at.desc(), ChallengeAttempt.id.desc())
     ):
-        if track.get_topic(c.topic_id) is None:
+        if layout.get_topic(c.topic_id) is None:
             continue
         coding[c.topic_id].append(c.score)
 
@@ -253,14 +293,15 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
     )
     for s in completed_sessions:
         for topic_id, score in topic_scores(s).items():
-            if track.get_topic(topic_id) is not None:
+            if layout.get_topic(topic_id) is not None:
                 interviews[topic_id].append(score)
 
-    modules, topic_unlocked = compute_unlocks(track, passed, settings.sequential_unlock)
+    modules, topic_unlocked = compute_unlocks(layout, passed, settings.sequential_unlock)
 
     concepts: list[ConceptMastery] = []
-    for ref in track.topics:
-        tid = ref.topic.id
+    for unit in layout.topics:
+        tid = unit.topic.id
+        ref = track.get_topic(tid)
         is_passed = tid in passed
         unlocked = topic_unlocked[tid]
 
@@ -299,6 +340,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
                 status=status,
                 needs_improvement=weak,
                 practice_format=track.topic_practice_format(ref),
+                unit=unit,
             )
         )
 
@@ -309,7 +351,7 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         recent_attempts=settings.scoring_recent_attempts,
         decay=settings.scoring_recency_decay,
         min_concepts=settings.scoring_min_concepts_per_category,
-        available={"coding": sum(1 for ref in track.topics if ref.topic.hands_on)},
+        available={"coding": sum(1 for ref in layout.topics if ref.topic.hands_on)},
     )
     return TrackState(
         track=track,
@@ -317,6 +359,10 @@ def build_track_state(db: Session, user_id: int, track: LanguageTrack, settings:
         modules=modules,
         evaluation=evaluation,
         recent_interviews=completed_sessions[:5],
+        layout=layout,
+        path=path,
+        enrolled=enrollment.is_enrolled(db, user, lang),
+        personal=paths.personal(user),
     )
 
 

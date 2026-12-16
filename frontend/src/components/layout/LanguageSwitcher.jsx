@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useLanguages } from '@/features/languages/hooks';
+import { useEnrolledTracks } from '@/features/languages/hooks';
 import { groupTracksByKind } from '@/features/languages/utils';
 import { routes } from '@/lib/routes';
 import { getLastTopic } from '@/lib/storage';
@@ -26,10 +26,10 @@ function switchTarget(currentPath, targetLanguageId) {
   return routes.track(targetLanguageId);
 }
 
-// Track picker showing each track's name and accent dot, grouped into Languages and Skills. Sizes to its content unless a width is
+// Track picker (the learner's tracks; every track for the team) showing each track's name and accent dot, grouped into Languages and Skills. Sizes to its content unless a width is
 // given (the track sidebar makes it full width).
 export function LanguageSwitcher({ currentLanguageId, className }) {
-  const { data: languages } = useLanguages();
+  const { data: languages } = useEnrolledTracks();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 

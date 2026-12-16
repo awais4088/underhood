@@ -11,8 +11,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.learner import (
+    MAX_ABOUT_CHARS,
     MAX_HEARD_FROM_OTHER_CHARS,
     MAX_PROFILE_NOTES_CHARS,
+    MAX_SUMMARY_CHARS,
+    MIN_ABOUT_CHARS,
     Experience,
     Focus,
     Goal,
@@ -26,6 +29,14 @@ MAX_LOGIN_PASSWORD_CHARS = 1024  # a longer one can't be right; don't spend Argo
 MAX_LAST_PATH_CHARS = 300
 # Pages that never make sense to return to after signing in.
 NOT_RETURNABLE_PATHS = frozenset({"/", "/login", "/signup", "/onboarding", "/terms", "/privacy"})
+# Chat onboarding (docs/LEARNING_PATHS.md)
+MAX_ONBOARDING_USER_MESSAGES = 4  # the description and at most 3 answers to follow-up questions
+MAX_ONBOARDING_MESSAGES = 2 * MAX_ONBOARDING_USER_MESSAGES
+MAX_ONBOARDING_MESSAGE_CHARS = MAX_ABOUT_CHARS
+MAX_TRACKS_PER_PROFILE = 20
+MAX_REQUESTED_SUBJECTS = 5
+MAX_REQUESTED_SUBJECT_CHARS = 60
+SHORT_DESCRIPTION_MESSAGE = f"Tell us a little more about yourself (at least {MIN_ABOUT_CHARS} characters)."
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 UNSAFE_PATH_CHARS = re.compile(r"[\\\s\x00-\x1f\x7f]")
 
@@ -152,9 +163,13 @@ class ProfileIn(BaseModel):
     goal: Goal
     experience: Experience
     focus: Focus
-    heard_from: HeardFrom
+    heard_from: HeardFrom | None = None
     heard_from_other: str | None = None
     notes: str | None = None
+    about: str | None = None  # the learner's own words (chat onboarding)
+    summary: str | None = None  # the sentence the AI wrote about them (from /onboarding/interpret)
+    tracks: list[str] | None = None  # track ids to add (checked against the tracks in the service)
+    requested_unavailable: list[str] | None = None  # subjects asked for that we don't offer
 
     @field_validator("goal", mode="before")
     @classmethod
@@ -173,8 +188,44 @@ class ProfileIn(BaseModel):
 
     @field_validator("heard_from", mode="before")
     @classmethod
-    def check_heard_from(cls, value: object) -> HeardFrom:
+    def check_heard_from(cls, value: object) -> HeardFrom | None:
+        if value is None or value == "":
+            return None
         return _choice(HeardFrom, value, "Pick where you heard about Underhood from the list.")
+
+    @field_validator("about")
+    @classmethod
+    def check_about(cls, value: str | None) -> str | None:
+        about = _optional_text(value, MAX_ABOUT_CHARS, f"Keep it to {MAX_ABOUT_CHARS} characters or fewer.")
+        if about is not None and len(about) < MIN_ABOUT_CHARS:
+            raise ValueError(SHORT_DESCRIPTION_MESSAGE)
+        return about
+
+    @field_validator("summary")
+    @classmethod
+    def check_summary(cls, value: str | None) -> str | None:
+        return _optional_text(value, MAX_SUMMARY_CHARS, "That summary is too long.")
+
+    @field_validator("tracks")
+    @classmethod
+    def check_tracks(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        if len(value) > MAX_TRACKS_PER_PROFILE:
+            raise ValueError("Pick tracks from the list.")
+        return list(dict.fromkeys(t.strip() for t in value if t.strip()))
+
+    @field_validator("requested_unavailable")
+    @classmethod
+    def check_requested(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        subjects = [s.strip() for s in value if s.strip()]
+        if len(subjects) > MAX_REQUESTED_SUBJECTS or any(
+            len(s) > MAX_REQUESTED_SUBJECT_CHARS for s in subjects
+        ):
+            raise ValueError("That list of subjects is too long.")
+        return subjects
 
     @field_validator("heard_from_other")
     @classmethod
@@ -195,6 +246,29 @@ class ProfileIn(BaseModel):
         )
 
 
+class OnboardingMessageIn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=MAX_ONBOARDING_MESSAGE_CHARS)
+
+
+class OnboardingIn(BaseModel):
+    """The onboarding chat so far: the learner's messages and the AI's follow-up questions."""
+
+    messages: list[OnboardingMessageIn] = Field(min_length=1, max_length=MAX_ONBOARDING_MESSAGES)
+
+    @field_validator("messages")
+    @classmethod
+    def check_messages(cls, value: list[OnboardingMessageIn]) -> list[OnboardingMessageIn]:
+        user_messages = [m.content.strip() for m in value if m.role == "user"]
+        if not user_messages or len(user_messages[0]) < MIN_ABOUT_CHARS:
+            raise ValueError(SHORT_DESCRIPTION_MESSAGE)
+        if len(user_messages) > MAX_ONBOARDING_USER_MESSAGES:
+            raise ValueError("That's enough answers for now. Go on with the profile you have.")
+        if not all(user_messages):
+            raise ValueError("That's empty. Write something first, then try again.")
+        return value
+
+
 # ---------------------------------------------------------------- responses
 
 
@@ -202,10 +276,30 @@ class ProfileOut(BaseModel):
     goal: Goal
     experience: Experience
     focus: Focus
-    heard_from: HeardFrom
+    heard_from: HeardFrom | None
     heard_from_other: str | None
     notes: str | None
+    about: str | None
+    summary: str | None
     completed_at: datetime
+
+
+class DraftProfileOut(BaseModel):
+    """A profile the AI read from the onboarding chat. Nothing is saved until PUT /me/profile."""
+
+    experience: Experience
+    goal: Goal
+    focus: Focus
+    summary: str
+    about: str  # the learner's messages joined
+    tracks: list[str]  # ids of available tracks, at least one
+    requested_unavailable: list[str]  # subjects asked for that we don't offer (e.g. "Java")
+
+
+class InterpretationOut(BaseModel):
+    status: Literal["ready", "needs_more"]
+    question: str | None = None  # needs_more: the one follow-up question
+    profile: DraftProfileOut | None = None  # ready: the draft
 
 
 class UserOut(BaseModel):
@@ -217,6 +311,7 @@ class UserOut(BaseModel):
     terms_version: str  # the version of the Terms and Privacy Policy the user accepted
     onboarded: bool  # the learner profile has been filled in
     profile: ProfileOut | None  # null until onboarding is done
+    is_internal: bool  # the team: sees every track in full, no personal learning paths
 
 
 class SessionOut(BaseModel):

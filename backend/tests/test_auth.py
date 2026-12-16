@@ -421,7 +421,16 @@ def rows_of_user(db, user_id: int) -> dict[str, int]:
 
 
 def fill_with_data(client):
-    client.put("/api/auth/me/profile", json={**PROFILE, "notes": "I like analogies."})
+    client.put(
+        "/api/auth/me/profile",
+        json={
+            **PROFILE,
+            "notes": "I like analogies.",
+            "tracks": ["alpha"],
+            "requested_unavailable": ["Java"],
+        },
+    )
+    assert client.post("/api/languages/alpha/path").status_code == 200
     client.get("/api/languages/alpha/topics/first/lesson")
     client.put("/api/languages/alpha/topics/first/learned")
     pass_assessment(client, "alpha", "first")

@@ -16,7 +16,8 @@ s ?=
 .PHONY: help setup up down restart logs ps build rebuild \
         shell-backend shell-frontend db-shell \
         test test-backend test-frontend lint format \
-        prod-up prod-down prod-logs db-reset clean
+        prod-up prod-down prod-logs db-reset clean \
+        migration migrate internal-user
 
 ## ----- Running the app (development, hot reload) -----
 
@@ -74,6 +75,19 @@ shell-frontend: ## Open a shell in the frontend container
 db-shell: ## Open psql in the database container
 	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
+## ----- Database and admin (run in the backend container)
+
+migration: ## Write a migration from the model changes: make migration m="add x to users" (review it!)
+	@test -n "$(m)" || { echo 'Usage: make migration m="what changed"'; exit 1; }
+	$(COMPOSE) exec backend alembic revision --autogenerate -m "$(m)"
+
+migrate: ## Apply pending migrations now (the backend also applies them when it starts)
+	$(COMPOSE) exec backend alembic upgrade head
+
+internal-user: ## Mark a user as internal (full tracks, no learning paths): make internal-user email=you@example.com [off=1]
+	@test -n "$(email)" || { echo 'Usage: make internal-user email=you@example.com [off=1]'; exit 1; }
+	$(COMPOSE) exec backend python -m app.cli internal-user "$(email)" $(if $(off),--off)
+
 ## ----- Quality checks (run inside containers) -----
 
 test: test-backend test-frontend ## Run all tests
@@ -85,11 +99,11 @@ test-frontend: ## Run frontend tests (Vitest)
 	$(COMPOSE) run --rm --no-deps frontend npm test
 
 lint: ## Lint and check formatting (Ruff, ESLint, Prettier)
-	$(COMPOSE) run --rm --no-deps backend sh -c 'ruff check app tests && ruff format --check app tests'
+	$(COMPOSE) run --rm --no-deps backend sh -c 'ruff check . && ruff format --check .'
 	$(COMPOSE) run --rm --no-deps frontend sh -c 'npm run lint && npm run format:check'
 
 format: ## Auto-format the code (Ruff, Prettier)
-	$(COMPOSE) run --rm --no-deps backend sh -c 'ruff check --fix app tests && ruff format app tests'
+	$(COMPOSE) run --rm --no-deps backend sh -c 'ruff check --fix . && ruff format .'
 	$(COMPOSE) run --rm --no-deps frontend npm run format
 
 ## ----- Production-like stack (nginx + built frontend) -----

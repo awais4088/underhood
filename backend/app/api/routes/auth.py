@@ -1,14 +1,27 @@
-"""Accounts: sign-up, sign-in, refresh, sign-out, the current user, the learner profile and deleting the
-account (docs/AUTH.md). The refresh token travels only in an httpOnly cookie scoped to /api/auth."""
+"""Accounts: sign-up, sign-in, refresh, sign-out, the current user, the learner profile (with the chat
+onboarding and the learner's tracks) and deleting the account (docs/AUTH.md, docs/LEARNING_PATHS.md). The
+refresh token travels only in an httpOnly cookie scoped to /api/auth."""
 
 from fastapi import APIRouter, Request, Response
 
 from app.api import serializers as ser
 from app.core.config import Settings
-from app.core.deps import DB, AppSettings, AuthLimiter, CurrentUser
+from app.core.deps import (
+    DB,
+    LLM,
+    AppSettings,
+    AuthLimiter,
+    CurrentUser,
+    OnboardingLimiter,
+    Registry,
+    require_track,
+)
 from app.core.errors import TooManyAttemptsError
 from app.schemas import auth as schemas
 from app.services import auth as svc
+from app.services import enrollment, onboarding
+
+ONBOARDING_LIMIT_MESSAGE = "You've sent a lot of messages in a short time. Wait a bit, then try again."
 
 REFRESH_COOKIE = "underhood_refresh"
 
@@ -113,8 +126,30 @@ def set_last_path(body: schemas.LastPathIn, user: CurrentUser, db: DB):
 
 
 @router.put("/me/profile", response_model=schemas.UserOut)
-def save_profile(body: schemas.ProfileIn, user: CurrentUser, db: DB):
-    return ser.user(svc.save_profile(db, user, body))
+def save_profile(body: schemas.ProfileIn, user: CurrentUser, db: DB, registry: Registry):
+    return ser.user(svc.save_profile(db, user, body, registry))
+
+
+@router.post("/me/onboarding/interpret", response_model=schemas.InterpretationOut)
+def interpret(
+    body: schemas.OnboardingIn, user: CurrentUser, llm: LLM, registry: Registry, limiter: OnboardingLimiter
+):
+    """Reads the onboarding chat: a draft profile, or one follow-up question. Nothing is saved."""
+    retry_after = limiter.hit(f"user:{user.id}")
+    if retry_after:
+        raise TooManyAttemptsError(retry_after, ONBOARDING_LIMIT_MESSAGE)
+    result = onboarding.interpret(llm, registry, [m.model_dump() for m in body.messages])
+    return ser.interpretation(result)
+
+
+@router.post("/me/tracks/{language_id}", status_code=204)
+def add_track(language_id: str, user: CurrentUser, db: DB, registry: Registry):
+    enrollment.add_track(db, user, registry, require_track(registry, language_id).id)
+
+
+@router.delete("/me/tracks/{language_id}", status_code=204)
+def remove_track(language_id: str, user: CurrentUser, db: DB, registry: Registry):
+    enrollment.remove_track(db, user, registry, require_track(registry, language_id).id)
 
 
 @router.delete("/me", status_code=204)

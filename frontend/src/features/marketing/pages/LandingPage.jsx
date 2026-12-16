@@ -5,10 +5,11 @@ import { HeroSection } from '../components/HeroSection';
 import { HowItWorksSection } from '../components/HowItWorksSection';
 import { MarketingFooter } from '../components/MarketingFooter';
 import { MarketingNav } from '../components/MarketingNav';
+import { PersonalPathSection } from '../components/PersonalPathSection';
 import { TracksSection } from '../components/TracksSection';
 import { useCatalog } from '../hooks';
 
-// The public website at "/": what Underhood is, how it works, the tracks, and "Start free".
+// The public website at "/": what Underhood is, the personal path, how it works, the tracks, and "Start free".
 export function LandingPage() {
   const catalogQuery = useCatalog();
   const tracks = catalogQuery.data;
@@ -24,6 +25,7 @@ export function LandingPage() {
       <MarketingNav />
       <main id="main">
         <HeroSection tracks={tracks} />
+        <PersonalPathSection tracks={tracks} />
         <HowItWorksSection />
         <TracksSection catalogQuery={catalogQuery} />
         <FeaturesSection />

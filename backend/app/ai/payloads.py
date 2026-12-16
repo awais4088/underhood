@@ -370,3 +370,58 @@ def parse_evaluation(
     if len(topic_ids) > 1 and (missing := set(topic_ids) - latest_per_topic.keys()):
         raise AIBadReplyError(f"The AI evaluation is missing scores for: {sorted(missing)}.")
     return reply
+
+
+# ---------------------------------------------------------------- chat onboarding
+
+MAX_FOLLOW_UP_CHARS = 300
+MAX_SUMMARY_CHARS = 300
+MAX_REQUESTED_SUBJECT_CHARS = 60
+
+
+class InterpretationReply(Payload):
+    """The AI's reading of the onboarding chat. Enum values stay raw text here: the service maps them to
+    the closest profile id (app.core.learner.closest_*), so an unknown value never rejects the reply."""
+
+    status: Text = ""
+    question: OptionalText = None
+    experience: Text = ""
+    goal: Text = ""
+    focus: Text = ""
+    tracks: TextList = []
+    requested_unavailable: TextList = []
+    summary: Prose = ""
+
+    @property
+    def asks(self) -> bool:
+        """It asks a follow-up (with an actual question)."""
+        return self.status.strip().lower().replace("-", "_") == "needs_more" and bool(self.question)
+
+
+def parse_interpretation(data: dict[str, Any]) -> InterpretationReply:
+    reply = _validate(InterpretationReply, data, "onboarding reply")
+    if reply.question:
+        reply.question = humanize(reply.question)[:MAX_FOLLOW_UP_CHARS].strip()
+    reply.summary = reply.summary.strip()[:MAX_SUMMARY_CHARS]
+    reply.requested_unavailable = [s[:MAX_REQUESTED_SUBJECT_CHARS] for s in reply.requested_unavailable]
+    return reply
+
+
+# ---------------------------------------------------------------- learning paths
+
+
+class PathStageReply(Payload):
+    title: Prose = ""
+    summary: Prose = ""
+    topic_ids: TextList = []
+
+
+class PathReply(Payload):
+    stages: list[PathStageReply] = Field(min_length=1)
+    rationale: Prose = ""
+
+
+def parse_path(data: dict[str, Any]) -> PathReply:
+    """Only the shape is checked here; the pick itself (known ids, size, order) is validated by the paths
+    service against the track."""
+    return _validate(PathReply, data, "learning path")

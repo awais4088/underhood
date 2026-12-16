@@ -5,6 +5,8 @@ import {
   filterCurriculum,
   findTopicModule,
   groupModulesBySection,
+  isEnrolled,
+  splitTracksByEnrollment,
   moduleCategoryLabel,
   moduleEntryTopic,
   moduleUnlockHint,
@@ -200,5 +202,29 @@ describe('Home summary', () => {
     expect(trackMonogram('Go')).toBe('Go');
     expect(trackMonogram('Data Science')).toBe('DS');
     expect(trackMonogram('')).toBe('?');
+  });
+});
+
+describe('enrollment', () => {
+  const tracks = [{ id: 'javascript', enrolled: true }, { id: 'python', enrolled: false }, { id: 'devops' }];
+
+  it('shows learners their chosen tracks and offers the rest', () => {
+    const { enrolled, others } = splitTracksByEnrollment(tracks, { is_internal: false });
+    expect(enrolled.map((track) => track.id)).toEqual(['javascript', 'devops']);
+    expect(others.map((track) => track.id)).toEqual(['python']);
+  });
+
+  it('gives internal users every track', () => {
+    expect(isEnrolled({ enrolled: false }, { is_internal: true })).toBe(true);
+    expect(splitTracksByEnrollment(tracks, { is_internal: true }).others).toEqual([]);
+    expect(splitTracksByEnrollment(undefined, null)).toEqual({ enrolled: undefined, others: [] });
+  });
+});
+
+describe('stages of a personal path', () => {
+  it('have no categories, so there are no filters and nothing breaks', () => {
+    const stages = [{ id: 'stage-1', title: 'Core', topics: [] }];
+    expect(categoryFilters(stages).map((filter) => filter.id)).toEqual(['all']);
+    expect(moduleUnlockHint({}, 'stage')).toBe('Unlocks when you complete the stages before this one.');
   });
 });

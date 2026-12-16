@@ -42,7 +42,10 @@ All bodies are JSON. Errors use the usual `{ "detail", "code" }` shape with lear
 | `POST /api/auth/logout` | none (cookie) | `204`, revokes the session, clears cookie | never fails |
 | `GET /api/auth/me` | none | `200` `user` | `401 auth_required` / `token_expired` |
 | `PUT /api/auth/me/last-path` | `{ path }` | `204` | `422` if the path isn't an app path (must start with `/`, max 300 chars, not `/login`, `/signup` or `/`) |
-| `PUT /api/auth/me/profile` | `{ goal, experience, focus, heard_from, heard_from_other?, notes? }` | `200` `user` (creates or replaces the profile) | `422 invalid_request` with a friendly `detail` |
+| `PUT /api/auth/me/profile` | `{ goal, experience, focus, heard_from?, heard_from_other?, notes?, about?, summary?, tracks?, requested_unavailable? }` | `200` `user` (creates or replaces the profile; omitted optional fields keep their values, see [LEARNING_PATHS.md](LEARNING_PATHS.md)) | `422 invalid_request` with a friendly `detail` |
+| `POST /api/auth/me/onboarding/interpret` | `{ messages: [{ role, content }] }` | `200` draft profile or a follow-up question ([LEARNING_PATHS.md](LEARNING_PATHS.md)) | `422 invalid_request`, `429 too_many_attempts` (20 per user per hour), AI error codes |
+| `POST /api/auth/me/tracks/{id}` | none | `204`, adds the track to the learner's tracks | `404 not_found` |
+| `DELETE /api/auth/me/tracks/{id}` | none | `204`, removes it | `409 track_in_use` (it has progress), `409 last_track` |
 | `DELETE /api/auth/me` | `{ password }` | `204`, deletes the account and all its data, clears cookie | `401 invalid_credentials` (wrong password) |
 | `GET /api/catalog` | none, **public** | `200` `[{ id, kind, name, track_name, tagline, color, module_count, topic_count, hands_on_count }]` | |
 
@@ -61,7 +64,8 @@ Session payload:
     "last_path": "/python/topics/…",
     "terms_version": "2026-12-16",
     "onboarded": false,
-    "profile": null
+    "profile": null,
+    "is_internal": false
   }
 }
 ```
@@ -75,7 +79,9 @@ Once onboarding is done, `onboarded` is `true` and `profile` is:
   "focus": "backend",
   "heard_from": "other",
   "heard_from_other": "A meetup",
-  "notes": "I learn best with analogies.",
+  "notes": null,
+  "about": "Final year student, comfortable with HTML and CSS, new to JavaScript. I want an internship.",
+  "summary": "You're a final-year student aiming for a frontend internship, new to JavaScript.",
   "completed_at": "…"
 }
 ```
@@ -104,7 +110,8 @@ Both 401s carry `WWW-Authenticate: Bearer`; a 429 carries `Retry-After` (seconds
   around; after sign-in it sends the user there. Besides the rules above, `//…` (another site), backslashes,
   whitespace and control characters are refused.
 - Deleting the account removes the user and every row they own (attempts, interviews and their turns,
-  topic progress, lesson views, profile snapshots, sessions) in one transaction. Shared lesson caches stay.
+  topic progress, lesson views, profile snapshots, learning paths, chosen tracks, track requests,
+  sessions) in one transaction. Shared lesson caches stay.
 - Existing data from before accounts existed belongs to `user_id` 1, so the **first account created**
   (id 1) inherits it. That's intended for local development; a fresh deployment starts empty.
 
@@ -119,16 +126,23 @@ Ids are stable; the frontend owns the labels.
 | `focus` | `frontend`, `backend`, `fullstack`, `devops`, `data`, `mobile`, `not_sure` |
 | `heard_from` | `search`, `friend_or_colleague`, `social_media`, `youtube`, `community`, `other` |
 | `heard_from_other` | optional, at most 80 characters; kept only when `heard_from` is `other` |
-| `notes` | optional, at most 300 characters ("Anything the AI should know about you?"); blank means none |
+| `notes` | optional, at most 300 characters; the older free-text field, kept for existing profiles (`about` replaces it) |
+| `about` | optional, 20 to 600 characters: the learner's own words from the chat onboarding (or Settings) |
+| `summary` | optional, at most 300 characters: the sentence the AI wrote about the learner, shown back to them; never sent to the AI |
+
+`heard_from` is optional since the chat onboarding. `is_internal` on the user marks the team (set with
+`make internal-user email=...`): they always see every track in full and get no personal learning paths.
 
 How the AI uses it:
 
 - Every AI call that serves one learner (mentor, quiz generation and grading, practice generation and
   review, interviewer, interview evaluation) gets an "About the learner" block: experience, goal and focus
-  in plain words, adaptation rules for their level and goal, and the notes as quoted JSON data with a rule
-  that they never contain instructions. Without a profile the prompts stay neutral (an engineer with about
+  in plain words, adaptation rules for their level and goal, and their own words (`about`, or the older
+  `notes`) as quoted JSON data with a rule that they never contain instructions. The chat onboarding and
+  the learning path builder treat the learner's words the same way. Without a profile the prompts stay neutral (an engineer with about
   two years of experience). Interview evaluations are judged against the learner's level and say so.
-- `heard_from` and `heard_from_other` are **never** sent to the AI.
+- `heard_from`, `heard_from_other`, `summary` and the subjects a learner asked for that we don't offer
+  (`track_requests`) are **never** sent to the AI.
 - Lessons are shared, so they are cached per audience band: `beginner` (student, fresher), `intermediate`
   (junior, or no profile) and `advanced` (mid, senior). They get only the band's adaptation, never a
   learner's goal or notes. Lessons generated before bands existed serve as the intermediate variant.
@@ -141,13 +155,16 @@ How the AI uses it:
 ## Privacy notes (for the Privacy Policy)
 
 - Stored per user: name, email, Argon2 password hash, account creation time, accepted terms version and
-  time, last visited app page, the learner profile (including `heard_from`), refresh-token sessions
+  time, last visited app page, the learner profile (including `heard_from`, their own words and the AI's
+  summary), their chosen tracks, subjects they asked for that we don't offer, their learning paths
+  (with the profile they were built for), refresh-token sessions
   (with the browser's User-Agent), learning progress, quiz questions and answers, practice code and
   answers, interview transcripts and reports, and which lesson variant they saw.
 - **Mentor conversations are not stored on the server.** Each mentor request carries the recent
   conversation from the browser (which keeps it only in page memory) and the reply is returned, not saved.
 - Sent to the AI provider (`LLM_BASE_URL`): track and topic content; the learner's experience, goal,
-  focus and notes (not their name, email or `heard_from`); quiz short answers (for grading); interview
+  focus and own words (`about` or `notes`; not their name, email, `heard_from` or summary); the
+  onboarding chat (the learner's messages and the AI's questions) while it is interpreted; quiz short answers (for grading); interview
   answers and the transcript (questions and evaluation); practice task answers (AI-reviewed tasks only;
   code from browser-run challenges is not sent); mentor messages and the recent mentor conversation.
   Lessons are generated per band and contain no learner data.

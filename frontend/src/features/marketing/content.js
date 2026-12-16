@@ -50,6 +50,18 @@ export const FAQ_ITEMS = [
       'No. Lessons, quizzes and interviews happen in the browser, and so does your code: exercises run right in the page.',
   },
   {
+    id: 'path',
+    question: 'How is my path chosen?',
+    answer:
+      'You describe yourself in your own words: what you do, your experience and what you want. The AI turns that into a level, a goal and a focus, then picks the topics of each track you need and keeps them in curriculum order, so every topic builds on the ones before it. It also tells you, in a few sentences, why it chose them.',
+  },
+  {
+    id: 'change',
+    question: 'Can I change it?',
+    answer:
+      "Yes. Edit your learning profile in Settings at any time. Tracks you haven't started get a new path for the new profile; tracks you've already started keep theirs, so your progress never moves under you. You can also add or remove tracks.",
+  },
+  {
     id: 'tracks',
     question: 'Which tracks are there?',
     answer:
@@ -64,7 +76,7 @@ export const FAQ_ITEMS = [
     id: 'ai',
     question: 'What does the AI do?',
     answer:
-      'It writes each lesson the first time a topic is opened, writes and grades quizzes, answers your questions as the mentor, reviews practice tasks that cannot run in the browser, and runs and scores your mock interviews. AI can make mistakes, so treat it as a study partner, not an authority.',
+      'It builds your learning path from what you tell us, writes each lesson the first time a topic is opened, writes and grades quizzes, answers your questions as the mentor, reviews practice tasks that cannot run in the browser, and runs and scores your mock interviews. AI can make mistakes, so treat it as a study partner, not an authority.',
   },
   {
     id: 'privacy',

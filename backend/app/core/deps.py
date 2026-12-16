@@ -68,6 +68,14 @@ def get_auth_limiter(request: Request) -> SlidingWindowLimiter:
 AuthLimiter = Annotated[SlidingWindowLimiter, Depends(get_auth_limiter)]
 
 
+def get_onboarding_limiter(request: Request) -> SlidingWindowLimiter:
+    """The app's per-user limiter for the chat onboarding's AI calls (created in main.py)."""
+    return request.app.state.onboarding_limiter
+
+
+OnboardingLimiter = Annotated[SlidingWindowLimiter, Depends(get_onboarding_limiter)]
+
+
 def require_track(registry: ContentRegistry, language_id: str) -> LanguageTrack:
     track = registry.get(language_id)
     if track is None:

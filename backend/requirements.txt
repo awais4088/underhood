@@ -7,3 +7,4 @@ httpx>=0.28
 psycopg[binary]>=3.2  # PostgreSQL driver (Docker); SQLite needs nothing extra
 argon2-cffi>=23.1  # password hashing (Argon2id)
 PyJWT>=2.9  # access and refresh tokens (HS256)
+alembic>=1.14  # database migrations (migrations/, applied at startup)

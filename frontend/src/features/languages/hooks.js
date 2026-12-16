@@ -1,7 +1,9 @@
 import { createContext, useContext } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCurrentUser } from '@/features/auth/hooks';
 import { queryKeys } from '@/lib/queryKeys';
 import { languagesApi } from './api';
+import { splitTracksByEnrollment } from './utils';
 
 // Every language track with its progress summary.
 export function useLanguages() {
@@ -27,6 +29,33 @@ export function useLanguageSummary(languageId) {
     ...languagesQuery,
     data: languagesQuery.data?.find((language) => language.id === languageId),
   };
+}
+
+// The tracks the learner sees in lists (Home, the track switcher): the ones they chose, or every track for
+// internal users. `others` are the tracks they can add. Same query as useLanguages.
+export function useEnrolledTracks() {
+  const user = useCurrentUser();
+  const languagesQuery = useLanguages();
+  const { enrolled, others } = splitTracksByEnrollment(languagesQuery.data, user);
+  return { ...languagesQuery, data: enrolled, others };
+}
+
+// Adds a track to the learner's list; every track view then refreshes.
+export function useAddTrack() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: languagesApi.addTrack,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.languages.all }),
+  });
+}
+
+// Removes a track the learner hasn't started (409 track_in_use otherwise).
+export function useRemoveTrack() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: languagesApi.removeTrack,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.languages.all }),
+  });
 }
 
 // ---- client state ----

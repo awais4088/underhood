@@ -10,7 +10,7 @@ import { getLastTrackPath } from '@/lib/storage';
 import { HomeHero } from '../components/HomeHero';
 import { HomeTrackGroups, HomeTrackGroupsSkeleton } from '../components/HomeTrackGroups';
 import { ResumeCard } from '../components/ResumeCard';
-import { useLanguages } from '../hooks';
+import { useEnrolledTracks } from '../hooks';
 import { hasAnyProgress } from '../utils';
 
 // The signed-in home (/home): a hero with the greeting and real progress (or where to start), the slim AI
@@ -18,7 +18,7 @@ import { hasAnyProgress } from '../utils';
 // server), the "How it works" strip until dismissed, and every track grouped into Languages and Skills.
 export function HomePage() {
   const user = useCurrentUser();
-  const languagesQuery = useLanguages();
+  const languagesQuery = useEnrolledTracks();
   const { data: catalog } = useCatalog();
   const languages = languagesQuery.data;
   const [isGuideDismissed, setGuideDismissed] = useLocalStorage(HOW_IT_WORKS_DISMISSED_STORAGE_KEY, false);
@@ -46,7 +46,11 @@ export function HomePage() {
             {!isGuideDismissed && languages.length > 0 && (
               <HowItWorksStrip language={languages[0]} onDismiss={() => setGuideDismissed(true)} />
             )}
-            <HomeTrackGroups tracks={languages} handsOnCounts={handsOnCounts} />
+            <HomeTrackGroups
+              tracks={languages}
+              otherTracks={languagesQuery.others}
+              handsOnCounts={handsOnCounts}
+            />
           </>
         )}
       </div>

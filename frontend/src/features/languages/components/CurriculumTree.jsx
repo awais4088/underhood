@@ -13,16 +13,18 @@ import { categoryFilters, filterCurriculum } from '../utils';
 import { CurriculumFilter } from './CurriculumFilter';
 import { CurriculumModule } from './CurriculumModule';
 
-// The track's modules and topics in learning order, with search and category filter. While searching,
-// every module with a match is expanded. The current topic is scrolled into view.
-export function CurriculumTree({ languageId, modules, currentTopicId }) {
+// The track's modules (or a personal path's stages, `unit`) and topics in learning order, with search and
+// category filter (modules only: a path's stages follow the learner's order, not categories). While searching, every
+// module with a match is expanded. The current topic is scrolled into view.
+export function CurriculumTree({ languageId, modules, currentTopicId, unit }) {
   const { openModuleIds, setOpenModuleIds, filterId, setFilterId, searchText, setSearchText } =
     useCurriculumTree();
   const { openMobile } = useSidebar();
   const listRef = useRef(null);
 
   const filters = useMemo(() => categoryFilters(modules), [modules]);
-  const selectedFilter = filters.find((filter) => filter.id === filterId);
+  const showsFilters = unit.lower === 'module' && filters.length > 1;
+  const selectedFilter = showsFilters ? filters.find((filter) => filter.id === filterId) : undefined;
   const visibleModules = filterCurriculum(modules, selectedFilter, searchText);
   const isSearching = searchText.trim() !== '';
 
@@ -47,7 +49,7 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel asChild>
-        <h2>Curriculum</h2>
+        <h2>{unit.lower === 'stage' ? 'Your learning path' : 'Curriculum'}</h2>
       </SidebarGroupLabel>
       <SidebarGroupContent className="space-y-2">
         <p className="px-2 text-xs leading-snug text-sidebar-foreground/70">
@@ -69,13 +71,15 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
             className="pl-8"
           />
         </div>
-        <CurriculumFilter filters={filters} selectedFilterId={filterId} onSelect={setFilterId} />
+        {showsFilters && (
+          <CurriculumFilter filters={filters} selectedFilterId={filterId} onSelect={setFilterId} />
+        )}
         {visibleModules.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground" role="status">
             No topics match {isSearching ? `"${searchText.trim()}"` : 'this filter'}.
           </p>
         ) : (
-          <SidebarMenu ref={listRef} aria-label="Modules and topics">
+          <SidebarMenu ref={listRef} aria-label={`${unit.plural} and topics`}>
             {visibleModules.map(({ module, position, topics }) => (
               <CurriculumModule
                 key={module.id}
@@ -86,6 +90,7 @@ export function CurriculumTree({ languageId, modules, currentTopicId }) {
                 isOpen={isSearching || openModuleIds.includes(module.id)}
                 onOpenChange={(isOpen) => setModuleOpen(module.id, isOpen)}
                 currentTopicId={currentTopicId}
+                unitWord={unit.lower}
               />
             ))}
           </SidebarMenu>

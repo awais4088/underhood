@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = True  # set COOKIE_SECURE=false only for local http
     auth_rate_limit_attempts: int = 10  # sign-in and sign-up attempts per IP and per email...
     auth_rate_limit_window_seconds: int = 900  # ...in this sliding window
+    # Chat onboarding (AI calls), per user (docs/LEARNING_PATHS.md)
+    onboarding_rate_limit_attempts: int = 20
+    onboarding_rate_limit_window_seconds: int = 3600
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", env_nested_delimiter="__"

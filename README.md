@@ -80,6 +80,8 @@ reload automatically.
 | `make rebuild` | Rebuild images after changing dependencies |
 | `make test` / `make lint` / `make format` | Tests, lint checks and formatting, run in the containers |
 | `make shell-backend` / `make db-shell` | Shell in the backend, or `psql` in the database |
+| `make migration m="what changed"` / `make migrate` | Write a database migration from model changes / apply pending ones |
+| `make internal-user email=you@example.com` | Mark a user as internal: full tracks, no personal learning paths (`off=1` to undo) |
 | `make prod-up` / `make prod-down` | Production-like stack: built frontend behind nginx on http://localhost:8080 |
 | `make db-reset` / `make clean` | Delete all data / remove containers, volumes and images (both ask first) |
 
@@ -104,6 +106,21 @@ reload automatically.
 
 Learning rules, interview and scoring settings are listed in `backend/.env.example`. After adding a
 backend dependency, rebuild the image: `make rebuild s=backend`.
+
+### Database migrations
+
+**Every schema change is a migration** (Alembic, `backend/migrations/versions/`). The backend applies
+pending migrations when it starts; a database created before migrations existed is first stamped at the
+baseline revision (which matches that schema exactly), then upgraded. To change the schema:
+
+1. Change the models in `backend/app/models/__init__.py`.
+2. `make migration m="add x to users"` writes a migration from the difference; review it (renames and
+   data changes need a hand edit).
+3. Restart the backend (or `make migrate`). `tests/test_migrations.py` fails if the migrations and the
+   models drift apart.
+
+Without Docker: `cd backend && .venv/bin/alembic revision --autogenerate -m "..."` and
+`.venv/bin/alembic upgrade head` (they use `DATABASE_URL`, or the SQLite file).
 
 ## Running without Docker
 
@@ -133,7 +150,7 @@ make test && make lint        # in Docker
 Without Docker:
 
 ```bash
-cd backend  && .venv/bin/python -m pytest && .venv/bin/ruff check app tests
+cd backend  && .venv/bin/python -m pytest && .venv/bin/ruff check . && .venv/bin/ruff format --check .
 cd frontend && npm test && npm run lint && npm run format:check && npm run build
 ```
 
@@ -148,4 +165,6 @@ topics, and there is no track-specific code in `backend/app/`.
 - [docs/SCORING.md](docs/SCORING.md): how scores, mastery and readiness are calculated
 - [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md): adding a new track (a language or a skill)
 - [docs/AUTH.md](docs/AUTH.md): accounts, sign-in tokens, the learner profile, what reaches the AI
+- [docs/LEARNING_PATHS.md](docs/LEARNING_PATHS.md): chat onboarding, chosen tracks, personal learning
+  paths, internal users (and how to evaluate them with `backend/scripts/eval_personas.py`)
 - [frontend/README.md](frontend/README.md): frontend structure and conventions

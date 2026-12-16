@@ -98,6 +98,63 @@ class TooManyAttemptsError(AppError):
     status_code = 429
     code = "too_many_attempts"
 
-    def __init__(self, retry_after_seconds: int) -> None:
-        super().__init__("Too many attempts. Wait a few minutes, then try again.")
+    def __init__(
+        self,
+        retry_after_seconds: int,
+        message: str = "Too many attempts. Wait a few minutes, then try again.",
+    ) -> None:
+        super().__init__(message)
         self.headers = {"Retry-After": str(max(1, retry_after_seconds))}
+
+
+# ---------------------------------------------------------------- learning paths, tracks (LEARNING_PATHS.md)
+
+
+class NotInPathError(NotFoundError):
+    """The topic exists in the track but not in the learner's personal path."""
+
+    code = "not_in_path"
+
+    def __init__(self, message: str = "This topic isn't part of your learning path.") -> None:
+        super().__init__(message)
+
+
+class PathNotBuiltError(NotFoundError):
+    """The learner gets a personal path for this track, but it hasn't been built yet (POST builds it)."""
+
+    code = "path_not_built"
+
+    def __init__(self, message: str = "Your learning path for this track isn't ready yet.") -> None:
+        super().__init__(message)
+
+
+class TrackNotAddedError(ConflictError):
+    """The learner hasn't added this track (it isn't one of their tracks)."""
+
+    code = "track_not_added"
+
+    def __init__(self, message: str = "Add this track to start it.") -> None:
+        super().__init__(message)
+
+
+class LastTrackError(ConflictError):
+    """Removing the learner's only track."""
+
+    code = "last_track"
+
+    def __init__(
+        self, message: str = "Keep at least one track. Add another before removing this one."
+    ) -> None:
+        super().__init__(message)
+
+
+class TrackInUseError(ConflictError):
+    """Removing a track the learner already has progress in."""
+
+    code = "track_in_use"
+
+    def __init__(
+        self,
+        message: str = "You've already started this track, so it stays in your list. Your progress is kept.",
+    ) -> None:
+        super().__init__(message)

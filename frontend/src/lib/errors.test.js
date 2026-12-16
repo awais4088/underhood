@@ -117,6 +117,22 @@ describe('errorCode', () => {
   });
 });
 
+describe('learning path and track errors', () => {
+  it('keeps the learner on track with friendly words', () => {
+    const notInPath = describeError(
+      apiError(404, { code: 'not_in_path', detail: "This topic isn't part of your learning path." }),
+      "Couldn't open the topic",
+    );
+    expect(notInPath.code).toBe('not_in_path');
+    expect(notInPath.message).toBe("This topic isn't part of your learning path.");
+    expect(notInPath.action).toBe(ERROR_ACTIONS.NONE);
+    expect(errorCode(apiError(404, { code: 'path_not_built' }))).toBe('path_not_built');
+    expect(describeError(apiError(409, { code: 'track_in_use' })).action).toBe(ERROR_ACTIONS.NONE);
+    expect(describeError(apiError(409, { code: 'track_not_added' })).title).toBe('Add this track first');
+    expect(describeError(apiError(503, { code: 'ai_unavailable' })).action).toBe(ERROR_ACTIONS.RETRY);
+  });
+});
+
 describe('KNOWN_ERRORS', () => {
   it('follows the message rules: short title, at most two sentences, no jargon', () => {
     for (const [code, { title, message }] of Object.entries(KNOWN_ERRORS)) {

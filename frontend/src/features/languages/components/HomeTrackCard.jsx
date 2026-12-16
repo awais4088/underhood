@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTheme } from '@/app/ThemeProvider';
 import { Button } from '@/components/ui/button';
 import { TrackScoreLine } from '@/features/evaluation/components/TrackScoreLine';
+import { isPersonalPath } from '@/features/paths/utils';
 import { routes } from '@/lib/routes';
 import { trackThemeStyle } from '@/lib/trackTheme';
 import { ProgressRing } from './ProgressRing';
@@ -15,6 +16,7 @@ export function HomeTrackCard({ language, handsOnCount }) {
   const { theme } = useTheme();
   const { next_topic: nextTopic } = language;
   const hasStarted = language.completed_topics > 0 || language.learned_topics > 0;
+  const hasPath = isPersonalPath(language);
 
   return (
     <article
@@ -49,11 +51,17 @@ export function HomeTrackCard({ language, handsOnCount }) {
         </div>
         <p className="text-pretty text-muted-foreground">{language.tagline}</p>
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <TrackStat value={language.module_count} label="modules" />
-          <TrackStat value={language.total_topics} label="topics" />
-          <TrackStat value={handsOnCount} label="hands-on" />
+          <TrackStat value={language.module_count} label={hasPath ? 'stages' : 'modules'} />
+          {/* A path's topic count is in the line below; the catalog's hands-on count is for the full track. */}
+          {!hasPath && <TrackStat value={language.total_topics} label="topics" />}
+          {!hasPath && <TrackStat value={handsOnCount} label="hands-on" />}
           {hasStarted && <TrackStat value={language.completed_topics} label="complete" />}
         </dl>
+        {hasPath && (
+          <p className="-mt-2 text-sm font-medium text-track-ink">
+            Your path: {language.path.topic_count} of {language.path.full_topic_count} topics
+          </p>
+        )}
         <TrackScoreLine language={language} />
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4">
           {nextTopic ? (

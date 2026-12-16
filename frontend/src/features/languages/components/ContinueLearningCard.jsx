@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, History, PartyPopper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { unitLabels } from '@/features/paths/utils';
 import { routes } from '@/lib/routes';
 
 // The one main action of the track overview: the next topic to study, plus a way back to the topic
@@ -24,7 +25,9 @@ export function ContinueLearningCard({ language, lastVisitedTopic }) {
             {hasStarted ? 'Continue learning' : 'Start here'}
           </h2>
           <p className="text-lg font-semibold">{nextTopic.title}</p>
-          <p className="text-sm text-muted-foreground">Module: {nextTopic.module_title}</p>
+          <p className="text-sm text-muted-foreground">
+            {unitLabels(language).singular}: {nextTopic.module_title}
+          </p>
         </div>
       ) : (
         <div className="flex min-w-0 items-center gap-3">

@@ -4,15 +4,15 @@ Every row is keyed by (user_id, language_id, topic_id) where relevant. Language 
 topic ids are the string ids from the content files, so a new language needs no
 schema change.
 
-Tables are created by `create_all`, which never adds columns to an existing table: new data goes into
-new tables (users, auth_sessions, lesson_variants, user_lessons, learner_snapshots).
+Every schema change is an Alembic migration (backend/migrations/versions/, applied at startup; see
+app/core/migrations.py). Change a model, then run `make migration m="what changed"` and review the file.
 """
 
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UTCDateTime, utcnow
@@ -40,6 +40,8 @@ class User(Base):
     terms_accepted_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     # The onboarding answers (app.core.learner.LearnerProfile as JSON); null until onboarding is done.
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # The team: always sees every track in full (no personal learning paths). `make internal-user`.
+    is_internal: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class AuthSession(Base):
@@ -214,3 +216,44 @@ class InterviewTurn(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     session: Mapped[InterviewSession] = relationship(back_populates="turns")
+
+
+class LearningPath(UserOwned):
+    """A learner's personal path through one track: the topics picked for them, in stages
+    (docs/LEARNING_PATHS.md). `stages` is [{"title", "summary", "topic_ids"}], in curriculum order."""
+
+    __tablename__ = "learning_paths"
+    __table_args__ = (UniqueConstraint("user_id", "language_id"),)
+    display_name = "learning path"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    language_id: Mapped[str] = mapped_column(String(64))
+    stages: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    rationale: Mapped[str] = mapped_column(Text)
+    profile: Mapped[dict[str, Any]] = mapped_column(JSON)  # the profile the path was built for
+    model: Mapped[str] = mapped_column(String(128))  # the AI model, or "fallback" (deterministic pick)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class UserTrack(UserOwned):
+    """A track the learner added (chose in onboarding or added later)."""
+
+    __tablename__ = "user_tracks"
+    __table_args__ = (UniqueConstraint("user_id", "language_id"),)
+    display_name = "track"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    language_id: Mapped[str] = mapped_column(String(64))
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class TrackRequest(UserOwned):
+    """A subject the learner asked for that we don't offer yet (demand for new tracks). Never sent to the
+    AI and never shown to other users."""
+
+    __tablename__ = "track_requests"
+    display_name = "track request"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

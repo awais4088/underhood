@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
 from app.api import serializers as ser
-from app.core.deps import DB, LLM, AppSettings, Learner, Registry, Track, UserId
+from app.core.deps import DB, LLM, AppSettings, CurrentUser, Learner, Registry, Track, UserId
+from app.core.errors import TrackNotAddedError
 from app.schemas import api
-from app.services import lessons, progress
+from app.services import enrollment, lessons, paths, progress
 
 router = APIRouter(prefix="/languages", tags=["languages"])
 
@@ -19,6 +20,27 @@ def get_language(track: Track, db: DB, user_id: UserId, settings: AppSettings):
     return ser.language_detail(progress.build_track_state(db, user_id, track, settings), settings)
 
 
+# Personal learning paths (docs/LEARNING_PATHS.md). Internal users and learners without a profile get the
+# full track ({"kind": "full"}), never a 404.
+
+
+def _require_enrolled(db: DB, user: CurrentUser, track: Track) -> None:
+    if not enrollment.is_enrolled(db, user, track.id):
+        raise TrackNotAddedError()
+
+
+@router.get("/{language_id}/path", response_model=api.PathOut)
+def get_path(track: Track, db: DB, user: CurrentUser):
+    _require_enrolled(db, user, track)
+    return ser.path(track, paths.require_path(db, user, track))
+
+
+@router.post("/{language_id}/path", response_model=api.PathOut)
+def build_path(track: Track, db: DB, llm: LLM, user: CurrentUser):
+    _require_enrolled(db, user, track)
+    return ser.path(track, paths.build_path(db, llm, user, track))
+
+
 @router.get("/{language_id}/evaluation", response_model=api.EvaluationOut)
 def get_evaluation(track: Track, db: DB, user_id: UserId, settings: AppSettings):
     return ser.evaluation(progress.build_track_state(db, user_id, track, settings).evaluation)
@@ -28,9 +50,9 @@ def get_evaluation(track: Track, db: DB, user_id: UserId, settings: AppSettings)
 def get_topic(
     topic_id: str, track: Track, db: DB, user_id: UserId, registry: Registry, settings: AppSettings
 ):
-    ref = track.require_topic(topic_id)
     state = progress.build_track_state(db, user_id, track, settings)
-    return ser.topic_detail(state, ref, registry.equivalents(track, ref))
+    concept = progress.require_topic(state, topic_id)
+    return ser.topic_detail(state, concept, registry.equivalents(track, concept.ref))
 
 
 # A locked topic is fully locked: no lesson (so no AI call), no "mark as read". `require_unlocked`

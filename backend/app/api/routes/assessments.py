@@ -15,6 +15,7 @@ from app.core.deps import (
 from app.models import AssessmentAttempt
 from app.schemas import api
 from app.services import assessments as svc
+from app.services.progress import build_track_state, require_topic
 
 router = APIRouter(tags=["assessments"])
 
@@ -35,8 +36,8 @@ def start_assessment(
     "/languages/{language_id}/topics/{topic_id}/assessments",
     response_model=list[api.AssessmentAttemptSummary],
 )
-def list_assessments(topic_id: str, track: Track, db: DB, user_id: UserId):
-    track.require_topic(topic_id)
+def list_assessments(topic_id: str, track: Track, db: DB, user_id: UserId, settings: AppSettings):
+    require_topic(build_track_state(db, user_id, track, settings), topic_id)
     return [ser.assessment_summary(a) for a in svc.list_assessments(db, user_id, track.id, topic_id)]
 
 

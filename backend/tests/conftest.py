@@ -159,8 +159,9 @@ class FakeLLM:
         # call kind -> how many of the next calls of that kind are cut off at the output limit
         self.cut_offs: dict[str, int] = {}
         self.calls_messages: list[list[dict]] = []  # the messages of every call, in order
+        self.queued: dict[str, list[str]] = {}  # call kind -> raw replies for the next calls, in order
 
-    def complete(self, messages, *, json_output=False, temperature=0.4):
+    def complete(self, messages, *, json_output=False, temperature=0.4, **options):
         if not self.configured:
             raise AINotConfiguredError("No AI provider configured.")
         self.last_messages = messages
@@ -170,12 +171,44 @@ class FakeLLM:
         if self.cut_offs.get(kind, 0) > 0:
             self.cut_offs[kind] -= 1
             raise AIReplyCutOffError(f"fake {kind} reply cut off at the output limit")
+        if self.queued.get(kind):
+            return self.queued[kind].pop(0)
         return self.overrides.get(kind, reply)
 
     def _canned_reply(self, messages) -> str:
         system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
         last = messages[-1]["content"]
 
+        if "Interpret this onboarding conversation" in last:
+            self.calls.append("interpret")
+            return json.dumps(
+                {
+                    "status": "ready",
+                    "question": None,
+                    "experience": "fresher",
+                    "goal": "interview_prep",
+                    "focus": "backend",
+                    "tracks": ["alpha"],
+                    "requested_unavailable": [],
+                    "summary": "You're a fresher aiming for a backend job, new to Alpha.",
+                }
+            )
+        if "Pick the learning path for this learner" in last:
+            self.calls.append("path")
+            ids = re.findall(r"^- (\S+) \|", last, re.MULTILINE)
+            _low, high = (int(n) for n in re.search(r"Pick between (\d+) and (\d+) topics", last).groups())
+            ids = ids[:high]
+            third = max(1, len(ids) // 3)
+            chunks = [ids[:third], ids[third : 2 * third], ids[2 * third :]]
+            return json.dumps(
+                {
+                    "stages": [
+                        {"title": f"Stage {n + 1}", "summary": "A step.", "topic_ids": chunk}
+                        for n, chunk in enumerate(chunks)
+                    ],
+                    "rationale": "You need these.",
+                }
+            )
         if "lesson for this topic of the" in last:
             self.calls.append("lesson")
             return "## Why it matters\n\nBecause."

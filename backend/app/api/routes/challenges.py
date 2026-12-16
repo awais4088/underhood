@@ -15,6 +15,7 @@ from app.core.deps import (
 from app.models import ChallengeAttempt
 from app.schemas import api
 from app.services import challenges as svc
+from app.services.progress import build_track_state, require_topic
 
 router = APIRouter(tags=["challenges"])
 
@@ -31,8 +32,8 @@ def start_challenge(
 
 
 @router.get("/languages/{language_id}/topics/{topic_id}/challenges", response_model=list[api.ChallengeOut])
-def list_challenges(topic_id: str, track: Track, db: DB, user_id: UserId):
-    track.require_topic(topic_id)
+def list_challenges(topic_id: str, track: Track, db: DB, user_id: UserId, settings: AppSettings):
+    require_topic(build_track_state(db, user_id, track, settings), topic_id)
     return [ser.challenge(c) for c in svc.list_challenges(db, user_id, track.id, topic_id)]
 
 

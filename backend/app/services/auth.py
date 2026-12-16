@@ -14,6 +14,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.content.registry import ContentRegistry
 from app.core.config import TERMS_VERSION, Settings
 from app.core.db import Base, utcnow
 from app.core.errors import (
@@ -21,6 +22,7 @@ from app.core.errors import (
     EmailTakenError,
     InvalidCredentialsError,
     SessionExpiredError,
+    ValidationError,
 )
 from app.core.learner import LearnerProfile
 from app.core.security import (
@@ -37,6 +39,7 @@ from app.core.security import (
 )
 from app.models import AuthSession, InterviewSession, InterviewTurn, User
 from app.schemas.auth import ProfileIn
+from app.services import enrollment, paths
 
 REUSE_GRACE_SECONDS = 15
 MAX_USER_AGENT_CHARS = 255
@@ -129,17 +132,46 @@ def set_last_path(db: Session, user: User, path: str) -> None:
     db.commit()
 
 
-def save_profile(db: Session, user: User, answers: ProfileIn) -> User:
-    """Create or replace the learner profile. Attempts already started keep the profile they started with
-    (services/learners.py); lessons already opened keep their audience band (services/lessons.py)."""
-    profile = LearnerProfile(
-        **answers.model_dump(exclude={"heard_from_other"}),
-        heard_from_other=answers.heard_from_other if answers.heard_from == "other" else None,
-        completed_at=utcnow(),
-    )
+def save_profile(db: Session, user: User, answers: ProfileIn, registry: ContentRegistry) -> User:
+    """Create or replace the learner profile, add the chosen tracks and note the subjects asked for that
+    we don't offer. Attempts already started keep the profile they started with (services/learners.py);
+    lessons already opened keep their audience band (services/lessons.py). A change the AI would see
+    deletes the learning paths of tracks not started yet, so they are rebuilt for the new profile."""
+    unknown = [t for t in answers.tracks or [] if registry.get(t) is None]
+    if unknown:
+        raise ValidationError("Pick tracks from the list.")
+    before = learner_profile(user)
+    fields = _profile_fields(answers, before)
+    if fields["heard_from"] != "other":
+        fields["heard_from_other"] = None
+    profile = LearnerProfile(**fields, completed_at=utcnow())
     user.profile = profile.model_dump(mode="json")
+    if before is not None and before.for_ai() != profile.for_ai():
+        paths.delete_unstarted_paths(db, user.id)
+    if answers.tracks:
+        enrollment.choose_tracks(db, user, answers.tracks)
+    if answers.requested_unavailable:
+        enrollment.record_requests(db, user, answers.requested_unavailable)
     db.commit()
     return user
+
+
+KEPT_WHEN_OMITTED = ("notes", "about", "summary", "heard_from", "heard_from_other")
+
+
+def _profile_fields(answers: ProfileIn, before: LearnerProfile | None) -> dict:
+    """The new profile's fields. Optional fields left out of the request keep their saved values (null
+    clears them); a changed `about` without a new `summary` clears the summary, which described the old
+    words."""
+    sent = answers.model_fields_set
+    fields = answers.model_dump(include={"goal", "experience", "focus", *KEPT_WHEN_OMITTED})
+    if before is not None:
+        for name in KEPT_WHEN_OMITTED:
+            if name not in sent:
+                fields[name] = getattr(before, name)
+        if "about" in sent and answers.about != before.about and "summary" not in sent:
+            fields["summary"] = None
+    return fields
 
 
 def learner_profile(user: User) -> LearnerProfile | None:

@@ -1,23 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/features/auth/components/SubmitButton';
-import { EMPTY_PROFILE, PROFILE_QUESTIONS, PROFILE_REASSURANCE } from '../constants';
-import { useSaveProfile } from '../hooks';
+import { EMPTY_PROFILE, PROFILE_CHOICE_QUESTIONS, PROFILE_REASSURANCE } from '../constants';
 import { isAnswered } from '../utils';
-import { NotesField } from './NotesField';
 import { OnboardingProgress } from './OnboardingProgress';
 import { ProfileQuestionFields } from './ProfileQuestionFields';
 
-// The learning profile, one question per screen, with the optional note on the last one. Saving it
-// updates the user, and the onboarding page then moves on.
-export function OnboardingFlow() {
+// The learning profile as choice cards, one question per screen (goal, experience, focus): the fallback of
+// the onboarding chat when the AI can't read it. Calls `onComplete(values)` after the last question; the
+// chat then shows the same summary card as after a conversation.
+export function OnboardingFlow({ onComplete }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [values, setValues] = useState(EMPTY_PROFILE);
-  const saveProfile = useSaveProfile();
-  const question = PROFILE_QUESTIONS[stepIndex];
-  const isLastStep = stepIndex === PROFILE_QUESTIONS.length - 1;
+  const question = PROFILE_CHOICE_QUESTIONS[stepIndex];
+  const isLastStep = stepIndex === PROFILE_CHOICE_QUESTIONS.length - 1;
   const canContinue = isAnswered(values, question.field);
   const headingId = `onboarding-${question.field}`;
   const headingRef = useRef(null);
@@ -34,23 +31,23 @@ export function OnboardingFlow() {
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!canContinue) return;
-    if (isLastStep) saveProfile.mutate(values);
+    if (isLastStep) onComplete({ goal: values.goal, experience: values.experience, focus: values.focus });
     else setStepIndex((index) => index + 1);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <OnboardingProgress current={stepIndex + 1} total={PROFILE_QUESTIONS.length} />
+      <OnboardingProgress current={stepIndex + 1} total={PROFILE_CHOICE_QUESTIONS.length} />
       <div key={question.field} className="space-y-6 motion-safe:animate-rise">
         <div className="space-y-2">
-          <h1
+          <h2
             id={headingId}
             ref={headingRef}
             tabIndex={-1}
-            className="text-3xl font-semibold tracking-tight text-balance outline-none"
+            className="text-2xl font-semibold tracking-tight text-balance outline-none sm:text-3xl"
           >
             {question.title}
-          </h1>
+          </h2>
           <p className="text-muted-foreground">{question.description ?? PROFILE_REASSURANCE}</p>
         </div>
         <ProfileQuestionFields
@@ -59,9 +56,7 @@ export function OnboardingFlow() {
           onChange={setValue}
           headingId={headingId}
         />
-        {isLastStep && <NotesField value={values.notes} onChange={(value) => setValue('notes', value)} />}
       </div>
-      <ErrorBanner error={saveProfile.error} title="Couldn't save your answers" />
       <div className="flex items-center justify-between gap-3">
         {stepIndex > 0 ? (
           <Button type="button" variant="ghost" size="lg" onClick={() => setStepIndex((index) => index - 1)}>
@@ -70,13 +65,8 @@ export function OnboardingFlow() {
         ) : (
           <span />
         )}
-        <SubmitButton
-          isPending={saveProfile.isPending}
-          pendingLabel="Saving…"
-          disabled={!canContinue}
-          className="w-auto min-w-36 px-6"
-        >
-          {isLastStep ? 'Finish' : 'Continue'} {!isLastStep && <ArrowRight aria-hidden />}
+        <SubmitButton isPending={false} disabled={!canContinue} className="w-auto min-w-36 px-6">
+          Continue <ArrowRight aria-hidden />
         </SubmitButton>
       </div>
     </form>

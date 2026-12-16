@@ -205,6 +205,8 @@ def run_every_ai_flow(client):
     pass_assessment(client, "alpha", "first")  # quiz generation and grading
     answer_all_questions(client, start_interview(client, "alpha", ["first"]))  # questions and evaluation
     client.post("/api/languages/alpha/topics/first/challenges")
+    for track in (QUERY_TRACK, REVIEW_TRACK):  # a learner with a profile adds tracks before starting them
+        assert client.post(f"/api/auth/me/tracks/{track}").status_code == 204
     client.post(f"/api/languages/{QUERY_TRACK}/topics/first/challenges")
     task = client.post(f"/api/languages/{REVIEW_TRACK}/topics/first/challenges").json()
     client.post(f"/api/challenges/{task['id']}/submit", json={"code": "x: 1"})

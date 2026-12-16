@@ -7,7 +7,9 @@ const titleCase = (text) =>
     .join(' ');
 
 // Readable label for a module category; unknown categories are title-cased ("new-thing" -> "New Thing").
-export const moduleCategoryLabel = (category) => MODULE_CATEGORY_LABELS[category] ?? titleCase(category);
+// Stages of a personal path may have none.
+export const moduleCategoryLabel = (category) =>
+  category ? (MODULE_CATEGORY_LABELS[category] ?? titleCase(category)) : '';
 
 // The category filters of a track, from the categories its modules use: "All" first, then one filter
 // per group (CATEGORY_FILTER_GROUPS) or per ungrouped category, in the learning order of their first
@@ -15,6 +17,7 @@ export const moduleCategoryLabel = (category) => MODULE_CATEGORY_LABELS[category
 export function categoryFilters(modules) {
   const filters = [ALL_FILTER];
   for (const { category } of modules) {
+    if (!category) continue;
     const label = moduleCategoryLabel(category);
     const group = CATEGORY_FILTER_GROUPS[category] ?? { id: category, label, title: label };
     const existing = filters.find((filter) => filter.id === group.id);
@@ -54,10 +57,11 @@ export function moduleEntryTopic(module) {
   );
 }
 
-// Why a module is locked: "Unlocks when you complete “A” and “B”." (its prerequisites).
-export function moduleUnlockHint(module) {
-  const names = module.prerequisites.map((prerequisite) => `“${prerequisite.title}”`);
-  if (names.length === 0) return 'Unlocks when you complete the modules before this one.';
+// Why a module is locked: "Unlocks when you complete “A” and “B”." (its prerequisites). `unitWord` is
+// "stage" in a personal path.
+export function moduleUnlockHint(module, unitWord = 'module') {
+  const names = (module.prerequisites ?? []).map((prerequisite) => `“${prerequisite.title}”`);
+  if (names.length === 0) return `Unlocks when you complete the ${unitWord}s before this one.`;
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return `Unlocks when you complete ${list}.`;
 }
@@ -153,4 +157,17 @@ export function trackMonogram(name) {
   const capitals = words[0].match(/[A-Z]/g) ?? [];
   if (capitals.length >= 2) return capitals.slice(0, 2).join('');
   return `${words[0][0].toUpperCase()}${words[0][1] ?? ''}`;
+}
+
+// A track the learner has chosen. Internal users have every track; a list without `enrolled` (an older
+// backend) counts as chosen, so nobody loses their tracks.
+export const isEnrolled = (track, user) => Boolean(user?.is_internal) || track.enrolled !== false;
+
+// The tracks a learner sees in lists, and the ones they can still add: { enrolled, others }.
+export function splitTracksByEnrollment(tracks, user) {
+  if (!tracks) return { enrolled: undefined, others: [] };
+  return {
+    enrolled: tracks.filter((track) => isEnrolled(track, user)),
+    others: tracks.filter((track) => !isEnrolled(track, user)),
+  };
 }

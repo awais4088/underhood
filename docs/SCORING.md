@@ -1,7 +1,16 @@
 # How scores work
 
 Every track is scored on its own. A JavaScript result never affects a Python
-score, and the other way round. All numbers are percentages (0–100). The defaults
+score, and the other way round.
+
+**Personal learning paths.** A learner with a personal path for a track
+([LEARNING_PATHS.md](LEARNING_PATHS.md)) is scored over **the path's topics only**:
+statuses, progress, category scores, the early-estimate counts (including the number of
+hands-on topics) and the track score all ignore topics outside the path, and attempts on
+such topics (from before the path existed) are not counted. Topics unlock in path order: the
+first topic is open, each next one opens when the previous quiz is passed, and a stage opens
+when the previous stage is complete. Internal users and learners without a profile are
+scored over the whole track, as described below. All numbers are percentages (0–100). The defaults
 below can be changed in `backend/.env` (see `backend/.env.example`).
 
 The code is in `backend/app/services/scoring.py` (the formulas) and

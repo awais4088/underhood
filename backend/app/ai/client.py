@@ -105,7 +105,7 @@ class LLMClient(Protocol):
     model: str
 
     def complete(
-        self, messages: list[Message], *, json_output: bool = False, temperature: float = 0.4
+        self, messages: list[Message], *, json_output: bool = False, temperature: float = 0.4, **options: Any
     ) -> str: ...
 
 
@@ -136,15 +136,24 @@ class OpenAICompatibleClient:
         self.reasoning_effort = reasoning_effort  # None: not sent (only reasoning models accept it)
         self._http = http  # None: a one-off connection per request
         self._sleep = sleep
+        self.last_usage: dict[str, Any] | None = None  # token usage of the last reply, if the provider said
 
     def complete(
-        self, messages: list[Message], *, json_output: bool = False, temperature: float = 0.4
+        self,
+        messages: list[Message],
+        *,
+        json_output: bool = False,
+        temperature: float = 0.4,
+        max_tokens: int | None = None,
     ) -> str:
+        """`max_tokens`: the output budget this call needs. It caps the reply when LLM_MAX_OUTPUT_TOKENS
+        isn't set, and raises a lower configured cap (a configured cap is never lowered)."""
         if not self.api_key:
             raise AINotConfiguredError("LLM_API_KEY is not set in backend/.env.")
         payload: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": temperature}
-        if self.max_output_tokens:
-            payload["max_tokens"] = self.max_output_tokens
+        output_cap = max(max_tokens or 0, self.max_output_tokens or 0)
+        if output_cap:
+            payload["max_tokens"] = output_cap
         if self.reasoning_effort:
             payload["reasoning_effort"] = self.reasoning_effort
         if json_output:
@@ -156,6 +165,7 @@ class OpenAICompatibleClient:
             payload.pop("response_format")
             res = self._post_with_retries(payload)
         if res.status_code < BAD_REQUEST:
+            self.last_usage = _usage(res)
             return _reply_text(res)
         preview = res.text[:ERROR_TEXT_PREVIEW_CHARS]
         details = f"{self.model} at {self.base_url} returned {res.status_code}: {preview}"
@@ -214,6 +224,14 @@ def _is_retryable(status_code: int) -> bool:
     return status_code == TOO_MANY_REQUESTS or status_code >= FIRST_SERVER_ERROR
 
 
+def _usage(res: httpx.Response) -> dict[str, Any] | None:
+    try:
+        usage = res.json().get("usage")
+    except (ValueError, AttributeError):
+        return None
+    return usage if isinstance(usage, dict) else None
+
+
 def _reply_text(res: httpx.Response) -> str:
     try:
         choice = res.json()["choices"][0]
@@ -238,14 +256,17 @@ def _reply_text(res: httpx.Response) -> str:
     return content
 
 
-def complete_json(client: LLMClient, messages: list[Message], temperature: float = 0.3) -> dict[str, Any]:
+def complete_json(
+    client: LLMClient, messages: list[Message], temperature: float = 0.3, *, max_tokens: int | None = None
+) -> dict[str, Any]:
     """Ask for a JSON object and parse it, tolerating text around it. Tries twice: again as is after
     invalid JSON, or asking for a shorter reply after one cut off at the output limit."""
     last_error: Exception | None = None
+    options = {"max_tokens": max_tokens} if max_tokens else {}
     for attempt in range(JSON_PARSE_ATTEMPTS):
         is_last_attempt = attempt == JSON_PARSE_ATTEMPTS - 1
         try:
-            raw = client.complete(messages, json_output=True, temperature=temperature)
+            raw = client.complete(messages, json_output=True, temperature=temperature, **options)
         except AIReplyCutOffError:
             if is_last_attempt:
                 raise

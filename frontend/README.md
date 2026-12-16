@@ -38,12 +38,21 @@ src/
     auth/               Accounts (docs/AUTH.md): AuthProvider (session restore, token in memory), route guards
                         (RequireAuth, RequireOnboarded, PublicOnly), sign-in and sign-up pages, user menu,
                         last-page tracking, delete-account dialog
-    profile/            Learning profile: onboarding flow (/onboarding) and the Settings form, sharing OptionCards
-    settings/           Settings page (/settings): learning profile, account, danger zone
+    profile/            Learning profile (docs/LEARNING_PATHS.md): the onboarding chat at /onboarding (chatReducer in
+                        utils.js; the AI may ask questions, then "Here's what I understood" with level/goal/focus chips
+                        and the chosen tracks, the optional "How did you hear about us?", then "Building your profile"),
+                        the choice cards (OnboardingFlow) as its fallback when the AI can't read it, and the Settings form
+                        (the learner's own words, re-read by the AI on save)
+    paths/              Personal learning paths: LearningPathGate (opening a track builds the learner's path first,
+                        "Building your learning path"), the overview's path card with its stages, and the "not on your
+                        path" topic state. Internal users (`is_internal`) and `kind: full` keep the full track
+    settings/           Settings page (/settings): learning profile, the learner's tracks (remove / add), account, danger zone
     legal/              Terms of Service and Privacy Policy (/terms, /privacy); all wording in content.js
     languages/          Home (/home: hero with greeting and real progress or a first-track CTA, featured "Continue where
-                        you left off" with the topic's steps, HomeTrackCard grid grouped Languages / Skills by `kind`), track overview, TrackLayout (accent, sidebar, mentor), track sidebar
-                        with the curriculum tree, module grid
+                        you left off" with the topic's steps, HomeTrackCard grid grouped Languages / Skills by `kind`, "Add a
+                        track"), track overview, TrackLayout (accent, enrollment check, path gate) and TrackShell (sidebar,
+                        mentor), track sidebar with the curriculum tree, module grid. Learners see the tracks they chose
+                        (`enrolled`, `useEnrolledTracks`); a track not on their list shows "Add this track"
     topics/             Topic page: TopicPath (Read → Quiz → Practice → Interview, one primary action), tabs in
                         the same order, lesson reader (sections + "On this page"), TopicLockedState, ReadToggle,
                         links to the same topic in other tracks
@@ -241,9 +250,12 @@ The contract is [docs/AUTH.md](../docs/AUTH.md). Routes (`app/router.jsx`):
   (`createLastPathSaver`); it is flushed with `keepalive` when the tab is hidden or closed, and before signing out.
 - **Forms:** field errors show from the first submit attempt (not on blur: a message appearing as focus leaves a
   field shifts the layout under the pointer). Server errors use `ErrorBanner` with the auth codes in `lib/errors.js`.
-- **Learning profile:** goal, experience, focus and the optional note go to the AI; "how you heard about us"
-  doesn't, so that question never says it does. Settings saves the same fields (`ProfileSettingsForm`) and asks
-  before leaving with unsaved changes.
+- **Learning profile:** the learner's own words (`about`), goal, experience and focus go to the AI; "how you heard
+  about us" doesn't, so that question never says it does. Onboarding is a chat (`POST /api/auth/me/onboarding/interpret`);
+  any AI failure there switches to the choice cards, so onboarding never blocks. Settings edits the same fields
+  (`ProfileSettingsForm`, `useProfileSettingsForm`) and asks before leaving with unsaved changes.
+- **Personal paths:** a learner's track view has the path's stages as its `modules` and a `path` object; the UI calls
+  them stages (`unitLabels`), hides the category filter and shows the path card instead of the module grid.
 - **Public pages** use the brand accent (`--brand`, `--brand-ink`, `--brand-deep` in `index.css`, from the
   logo's cursor) and the tracks' colors from the catalog as decoration. No social proof is shown that we can't back.
   Motion uses `motion-safe:` only.
@@ -357,7 +369,9 @@ table (`topics/utils`), curriculum filtering, grouping and unlock hints (`langua
 and status (`evaluation/utils`), error titles, text and actions per code (`lib/errors`), quiz review order (`assessments/utils`), per-topic interview scores
 (`interviews/utils`), mentor quoting (`mentor/utils`), safe `next` paths, redirect targets and the last-page saver
 (`auth/utils`), the route guards and the sign-up terms checkbox (`auth/components`), token refresh in the API
-client (`lib/apiClient`, mocked fetch) and the learning profile form (`profile/utils`).
+client (`lib/apiClient`, mocked fetch), the learning profile, the onboarding chat's state machine and "Building your
+profile" steps (`profile/utils`), the path gate states and stage wording (`paths/utils`) and enrollment
+(`languages/utils`).
 
 ## Theme
 

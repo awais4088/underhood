@@ -14,9 +14,10 @@ export function CurriculumModule({
   isOpen,
   onOpenChange,
   currentTopicId,
+  unitWord,
 }) {
   const completeCount = module.topics.filter((topic) => topic.assessment_passed).length;
-  const unlockHint = module.unlocked ? null : moduleUnlockHint(module);
+  const unlockHint = module.unlocked ? null : moduleUnlockHint(module, unitWord);
   return (
     <Collapsible asChild open={isOpen} onOpenChange={onOpenChange}>
       <SidebarMenuItem id={moduleAnchorId(module.id)} className="group/collapsible scroll-mt-2">

@@ -9,11 +9,11 @@ const CARD_CLASS =
 
 // A module on the track overview, linking to the topic to continue with. A locked module looks muted,
 // says what unlocks it and links to its first topic, whose page says which topic to complete first.
-export function ModuleCard({ languageId, module, position }) {
+export function ModuleCard({ languageId, module, position, unitWord }) {
   const completeCount = module.topics.filter((topic) => topic.assessment_passed).length;
   const isComplete = completeCount === module.topics.length;
   const entryTopic = moduleEntryTopic(module);
-  const unlockHint = module.unlocked ? null : moduleUnlockHint(module);
+  const unlockHint = module.unlocked ? null : moduleUnlockHint(module, unitWord);
 
   if (!entryTopic) return null;
   return (

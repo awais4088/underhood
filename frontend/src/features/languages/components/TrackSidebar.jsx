@@ -6,6 +6,7 @@ import {
   SidebarRail,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
+import { unitLabels } from '@/features/paths/utils';
 import { useLanguage } from '../hooks';
 import { CurriculumTree } from './CurriculumTree';
 import { TrackSidebarHeader } from './TrackSidebarHeader';
@@ -35,6 +36,7 @@ export function TrackSidebar({ languageId, currentTopicId }) {
             languageId={languageId}
             modules={language.modules}
             currentTopicId={currentTopicId}
+            unit={unitLabels(language)}
           />
         )}
       </SidebarContent>

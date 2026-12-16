@@ -1,9 +1,9 @@
-import { BookOpen, Check, ClipboardCheck, MessagesSquare } from 'lucide-react';
+import { Check, ClipboardCheck, MessagesSquare, Route } from 'lucide-react';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { PUNCH_LINE } from '@/features/marketing/constants';
 
 const POINTS = [
-  { icon: BookOpen, text: 'Lessons that explain how things really work' },
+  { icon: Route, text: 'A learning path built from what you tell us' },
   { icon: ClipboardCheck, text: 'Quizzes that unlock the next topic' },
   { icon: MessagesSquare, text: 'AI interviews with a scored report' },
 ];

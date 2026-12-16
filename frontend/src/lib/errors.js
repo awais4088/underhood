@@ -69,6 +69,11 @@ export const KNOWN_ERRORS = {
     message: "The AI didn't accept the API key. Check LLM_API_KEY in backend/.env, then restart the backend.",
     action: ERROR_ACTIONS.NONE,
   },
+  ai_unavailable: {
+    title: "The AI isn't available",
+    message: "The AI isn't available right now. Try again in a moment.",
+    action: ERROR_ACTIONS.RETRY,
+  },
   ai_not_configured: {
     title: "AI isn't set up",
     message: "The AI isn't set up yet. Add LLM_API_KEY to backend/.env, then restart the backend.",
@@ -78,6 +83,29 @@ export const KNOWN_ERRORS = {
   not_found: { message: "We couldn't find that. Go back and pick it again.", action: ERROR_ACTIONS.BACK },
   locked: {
     message: 'This is locked for now. Complete the earlier topics to unlock it.',
+    action: ERROR_ACTIONS.NONE,
+  },
+  // Personal learning paths (docs/LEARNING_PATHS.md). `path_not_built` is part of opening a track (the
+  // path is built, then the track shows); it only reaches the learner if building it fails.
+  path_not_built: {
+    title: 'Your learning path is not ready',
+    message: "Your learning path for this track isn't ready yet. Try again in a moment.",
+    action: ERROR_ACTIONS.RETRY,
+  },
+  not_in_path: {
+    title: 'Not part of your path',
+    message: "This topic isn't part of your learning path.",
+    action: ERROR_ACTIONS.NONE,
+  },
+  // Tracks a learner has chosen (docs/LEARNING_PATHS.md, "Chosen tracks").
+  track_not_added: {
+    title: 'Add this track first',
+    message: "This track isn't on your list yet. Add it to start learning.",
+    action: ERROR_ACTIONS.NONE,
+  },
+  track_in_use: {
+    title: "Couldn't remove the track",
+    message: "You've already started this track, so it stays on your list.",
     action: ERROR_ACTIONS.NONE,
   },
   conflict: {

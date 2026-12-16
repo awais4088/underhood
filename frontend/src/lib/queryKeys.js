@@ -8,6 +8,8 @@ export const queryKeys = {
   languages: {
     all: ['languages'],
     detail: (languageId) => ['languages', languageId],
+    // The learner's personal learning path in a track (docs/LEARNING_PATHS.md).
+    path: (languageId) => ['languages', languageId, 'path'],
     topic: (languageId, topicId) => ['languages', languageId, 'topics', topicId],
     topicAssessments: (languageId, topicId) => ['languages', languageId, 'topics', topicId, 'assessments'],
     topicChallenges: (languageId, topicId) => ['languages', languageId, 'topics', topicId, 'challenges'],

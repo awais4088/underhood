@@ -87,6 +87,15 @@ class EditorOut(BaseModel):
     runner: str | None
 
 
+class PathInfoOut(BaseModel):
+    """How the learner sees the track: their personal path, or the full track."""
+
+    kind: Literal["personal", "full"]
+    rationale: str | None  # personal: why these topics, addressed to the learner
+    topic_count: int
+    full_topic_count: int
+
+
 class LanguageSummaryOut(BaseModel):
     id: str
     kind: TrackKindOut  # "language" (a programming language) or "skill" (DevOps, databases...)
@@ -111,6 +120,12 @@ class LanguageSummaryOut(BaseModel):
     pass_threshold: float  # assessment score (percent) that passes a topic
     interview_ready_threshold: float  # interview score (percent) that makes a concept "interview ready"
     evaluation: EvaluationOut
+    # How the learner sees the track: their personal path, the full track (internal users, no profile), or
+    # null when they get a personal path that isn't built yet (POST /api/languages/{id}/path builds it).
+    path: PathInfoOut | None
+    # One of the learner's tracks (always true for internal users). Topic and path endpoints of a track
+    # that isn't answer 409 track_not_added until it is added (POST /api/auth/me/tracks/{id}).
+    enrolled: bool
 
 
 class ModuleLink(BaseModel):
@@ -119,10 +134,13 @@ class ModuleLink(BaseModel):
 
 
 class ModuleOut(BaseModel):
+    """A curriculum module, or a stage of the learner's personal path (id "stage-1", ...)."""
+
     id: str
     title: str
     category: str
     description: str
+    summary: str | None = None  # a path stage's one-line summary (same as description); null for modules
     unlocked: bool
     prerequisites: list[ModuleLink]  # modules that must be complete before this one unlocks
     completed_topics: int
@@ -154,6 +172,19 @@ class ReadinessCounts(BaseModel):
     interview_attempted: int
     awaiting_interview: int
     needs_improvement: int
+
+
+class PathStageOut(BaseModel):
+    title: str
+    summary: str
+    topic_ids: list[str]
+
+
+class PathOut(PathInfoOut):
+    """GET/POST /api/languages/{id}/path. Full kind: no stages, rationale and created_at are null."""
+
+    stages: list[PathStageOut]
+    created_at: datetime | None
 
 
 class LanguageDetailOut(LanguageSummaryOut):
