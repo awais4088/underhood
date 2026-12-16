@@ -180,7 +180,7 @@ Every error the learner sees follows the same rules:
    and wording. **Nothing is red.** Inside a track the whole UI takes the track's color (`lib/trackTheme.js`
    sets `--primary`, `--ring`, `--accent`, `--muted`, `--sidebar-*` and `--destructive` from it), so even system
    errors (`ErrorBanner`, a failed save, an over-limit `CharacterCount`) use the track color with an alert icon;
-   outside a track they use the neutral foreground. Toasts are neutral (no `richColors`). Track-colored text always uses `text-track-ink`, which keeps 4.5:1 contrast
+   outside a track they use the neutral foreground. Toasts are neutral (no `richColors`). **The one exception:** a form field the user must fix (sign-up, sign-in, the delete-account password) turns red (`field-error` token, `FIELD_ERROR_CLASSES` in `features/auth/components/FieldError.jsx`) and shakes on each failed submit (`hooks/useShake.js`, skipped with reduced motion). Track-colored text always uses `text-track-ink`, which keeps 4.5:1 contrast
    in both themes, even for yellow (JavaScript) or orange tracks. Amber (`warning`) is only for the AI
    setup notice.
 4. **Cards** hold one idea with a title and at most one action. Hide empty widgets.

@@ -23,6 +23,8 @@ export function DeleteAccountDialog() {
   const [isOpen, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const deleteAccount = useDeleteAccount();
+  const [shakeSignal, setShakeSignal] = useState(0);
+  const isWrongPassword = deleteAccount.error?.code === 'invalid_credentials';
 
   const handleOpenChange = (open) => {
     if (deleteAccount.isPending) return;
@@ -36,7 +38,13 @@ export function DeleteAccountDialog() {
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!canConfirmDeletion(password, deleteAccount.isPending)) return;
-    deleteAccount.mutate({ password }, { onSuccess: () => toast('Your account and data were deleted.') });
+    deleteAccount.mutate(
+      { password },
+      {
+        onSuccess: () => toast('Your account and data were deleted.'),
+        onError: () => setShakeSignal((signal) => signal + 1),
+      },
+    );
   };
 
   return (
@@ -60,7 +68,12 @@ export function DeleteAccountDialog() {
             label="Enter your password to confirm"
             autoComplete="current-password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            invalid={isWrongPassword}
+            shakeSignal={shakeSignal}
+            onChange={(event) => {
+              if (deleteAccount.error) deleteAccount.reset();
+              setPassword(event.target.value);
+            }}
           />
           <ErrorBanner error={deleteAccount.error} title="Couldn't delete your account" />
           <AlertDialogFooter className="gap-2">

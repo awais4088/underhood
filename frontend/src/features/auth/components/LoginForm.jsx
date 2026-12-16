@@ -14,15 +14,22 @@ export function LoginForm() {
   const form = useFormFields(INITIAL_VALUES, validateLogin);
   const { values, errors } = form;
 
+  const isWrongPair = login.error?.code === 'invalid_credentials';
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (form.submit()) login.mutate(values);
+    if (form.submit()) login.mutate(values, { onError: form.shake });
   };
 
   const fieldProps = (field) => ({
     value: values[field],
     error: errors[field],
-    onChange: (event) => form.setValue(field, event.target.value),
+    invalid: Boolean(errors[field]) || isWrongPair,
+    shakeSignal: form.shakeSignal,
+    onChange: (event) => {
+      if (login.error) login.reset();
+      form.setValue(field, event.target.value);
+    },
   });
 
   return (

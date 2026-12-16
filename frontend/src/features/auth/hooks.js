@@ -129,6 +129,7 @@ export function useLastPathTracking(user) {
 export function useFormFields(initialValues, validate) {
   const [values, setValues] = useState(initialValues);
   const [wasSubmitted, setWasSubmitted] = useState(false);
+  const [shakeSignal, setShakeSignal] = useState(0);
   const allErrors = validate(values);
   const errors = wasSubmitted ? allErrors : {};
 
@@ -136,10 +137,15 @@ export function useFormFields(initialValues, validate) {
     (field, value) => setValues((current) => ({ ...current, [field]: value })),
     [],
   );
+  // Bumped on every failed submit (and by `shake()` when the server rejects the form) so the fields
+  // in error shake again.
+  const shake = useCallback(() => setShakeSignal((signal) => signal + 1), []);
   const submit = () => {
     setWasSubmitted(true);
-    return Object.keys(allErrors).length === 0;
+    const isValid = Object.keys(allErrors).length === 0;
+    if (!isValid) shake();
+    return isValid;
   };
 
-  return { values, errors, setValue, submit };
+  return { values, errors, setValue, submit, shake, shakeSignal };
 }

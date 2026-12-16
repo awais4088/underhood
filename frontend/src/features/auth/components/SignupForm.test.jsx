@@ -45,4 +45,21 @@ describe('SignupForm', () => {
     expect(screen.getByText('Enter your name.')).toBeTruthy();
     expect(screen.getByText('Use at least 8 characters.')).toBeTruthy();
   });
+
+  it('marks the fields to fix as invalid and shakes them on a failed submit', () => {
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
+    renderForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(screen.getByLabelText('Name').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true');
+    const shakesAfterFirstTry = animate.mock.calls.length;
+    expect(shakesAfterFirstTry).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(animate.mock.calls.length).toBeGreaterThan(shakesAfterFirstTry);
+    delete HTMLElement.prototype.animate;
+  });
 });

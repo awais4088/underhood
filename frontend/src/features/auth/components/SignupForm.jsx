@@ -20,16 +20,22 @@ export function SignupForm() {
   const [hasAcceptedTerms, setAcceptedTerms] = useState(false);
   const { values, errors } = form;
 
+  const isEmailTaken = signup.error?.code === 'email_taken';
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!form.submit() || !hasAcceptedTerms) return;
-    signup.mutate({ ...values, acceptTerms: true });
+    signup.mutate({ ...values, acceptTerms: true }, { onError: form.shake });
   };
 
   const fieldProps = (field) => ({
     value: values[field],
     error: errors[field],
-    onChange: (event) => form.setValue(field, event.target.value),
+    shakeSignal: form.shakeSignal,
+    onChange: (event) => {
+      if (signup.error) signup.reset();
+      form.setValue(field, event.target.value);
+    },
   });
 
   return (
@@ -50,6 +56,7 @@ export function SignupForm() {
         autoComplete="email"
         maxLength={EMAIL_MAX_LENGTH}
         {...fieldProps('email')}
+        invalid={Boolean(errors.email) || isEmailTaken}
       />
       <PasswordField
         id="signup-password"
@@ -59,7 +66,7 @@ export function SignupForm() {
       />
       <TermsCheckbox checked={hasAcceptedTerms} onCheckedChange={setAcceptedTerms} />
       <ErrorBanner error={signup.error} title="Couldn't create your account" />
-      {signup.error?.code === 'email_taken' && (
+      {isEmailTaken && (
         <p className="text-sm">
           <Link to={routes.login()} className="font-medium underline underline-offset-4">
             Sign in to your account
