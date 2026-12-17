@@ -8,7 +8,9 @@ import pytest
 
 from app.ai.prompts import (
     CONCEPTUAL_QUESTION_KINDS,
+    FAIR_GRADING,
     QUESTION_KINDS,
+    QUESTION_QUALITY,
     UNTRUSTED_CANDIDATE_RULE,
     assessment_messages,
     evaluation_messages,
@@ -135,6 +137,28 @@ def test_hands_on_topics_use_code(tracks):
     assert "simple words" not in grading_messages(track, ref, [])[-1]["content"]
     interviewer = interviewer_system_prompt(track, [ref], 0, 6)
     assert "code to read or predict" in interviewer and "No live coding" not in interviewer
+
+
+@pytest.mark.parametrize("topic", ["first", "second"])
+def test_quiz_questions_have_one_reading_and_fair_rubrics(tracks, topic):
+    """A question must have exactly one defensible answer, test understanding over name recall,
+    and its rubric may only hold what the question asks for."""
+    track = tracks.get("alpha")
+    quiz = assessment_messages(track, track.require_topic(topic), 10)[-1]["content"]
+    assert QUESTION_QUALITY in quiz
+    assert "Exactly one option is correct" in QUESTION_QUALITY
+    assert "not recall of names, dates" in QUESTION_QUALITY
+    assert "Never add points the question does not ask for" in QUESTION_QUALITY
+    assert "only the core idea(s) the question itself asks for" in quiz
+
+
+@pytest.mark.parametrize("topic", ["first", "second"])
+def test_short_answers_lose_marks_only_for_what_was_asked(tracks, topic):
+    track = tracks.get("alpha")
+    grading = grading_messages(track, track.require_topic(topic), [])[-1]["content"]
+    assert FAIR_GRADING in grading
+    assert "never for leaving out an extra detail the question did not ask for" in FAIR_GRADING
+    assert "Also worth knowing:" in grading
 
 
 def test_mixed_interview_covers_both_styles(tracks):

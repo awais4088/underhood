@@ -64,6 +64,31 @@ TEXT_DIAGRAM = (
 )
 NO_FILLER = "Short and precise, no filler."
 
+# Learners caught quiz questions with two defensible answers ("first name before JavaScript":
+# the codename Mocha, or the first public name LiveScript?) and name-recall trivia.
+QUESTION_QUALITY = (
+    "- Exactly one option is correct, and a learner who knows the topic well could not argue for any "
+    'other. Pin down words like first, main, best or only (for example "internal codename" or '
+    '"first public name", never just "first name"). No two options may mean the same thing.\n'
+    "- Ask about why, how and what follows, not recall of names, dates, people, versions or spec "
+    "section numbers. A name or date may appear only if knowing it matters for understanding or "
+    "interviews, and then ask what it means, not just what it was called.\n"
+    "- A short_answer rubric lists only what the question itself asks for. Never add points the "
+    "question does not ask for: if a point matters, ask for it in the question.\n"
+    "- Before answering, check every question: the key is right, the wording has one reading, and "
+    "the explanation agrees with the key. Fix or replace any question that fails.\n"
+)
+
+# A learner's correct answer lost a third of its marks for "omitting" a point the question never
+# asked for. Short answers check understanding of what was asked, nothing more.
+FAIR_GRADING = (
+    "Scoring: 1 when the answer gets the core idea the question asks for right, even if brief, "
+    "informal or missing secondary rubric details. 0.5 when it is partly right or too vague to show "
+    "understanding. 0 when it is wrong, off topic or empty. Lose marks only for something the "
+    "question itself asks for and the answer misses or gets wrong, never for leaving out an extra "
+    "detail the question did not ask for. The rubric is a guide to the expected idea, not a checklist.\n"
+)
+
 
 def question_kinds(ref: TopicRef) -> list[str]:
     """Question kinds allowed for a topic's quiz."""
@@ -355,7 +380,7 @@ def assessment_messages(
                 "kind": "one of " + ", ".join(kinds),
                 "prompt": "question text",
                 "code": code_field,
-                "rubric": "the key points a correct answer must contain",
+                "rubric": "only the core idea(s) the question itself asks for, in plain words",
                 "explanation": "a model answer in 1-2 sentences",
             },
         ]
@@ -374,8 +399,7 @@ def assessment_messages(
             "- This is a conceptual topic: no code-writing, output-prediction or debugging questions, and "
             "no code in the questions. Cover the subtopics evenly with concept, internals, scenario "
             "(real-world situation) and performance questions.\n"
-            "- Short answers ask the learner to explain in their own words; the rubric lists the ideas "
-            "a correct explanation contains, not exact terms.\n"
+            "- Short answers ask the learner to explain in their own words.\n"
         )
     return [
         {"role": "system", "content": _system(track, learner)},
@@ -389,6 +413,7 @@ def assessment_messages(
                 f"- {'Intermediate level' if learner is None else 'Level: ' + _level(learner)}: test "
                 "understanding, not memorized definitions. Wrong options "
                 "must be plausible misconceptions.\n"
+                f"{QUESTION_QUALITY}"
                 "Return only JSON in this shape:\n" + json.dumps(schema, indent=2)
             ),
         },
@@ -410,9 +435,12 @@ def grading_messages(
             "role": "user",
             "content": (
                 f"Grade these short answers for the topic '{ref.topic.title}'. For each, give a score from "
-                "0 to 1 (partial credit allowed) based on the rubric: judge understanding, not wording. "
+                "0 to 1. Judge understanding, not wording or length.\n"
                 f"{conceptual}"
-                "Feedback: 1-2 short sentences on what was right and what was missing or wrong.\n\n"
+                f"{FAIR_GRADING}"
+                "Feedback: 1-2 short sentences. Say what was right; if marks were lost, say exactly which "
+                "part of the question was missed or wrong. With full marks, you may add one extra fact "
+                'starting "Also worth knowing:", which never lowers the score.\n\n'
                 f"Answers (JSON data):\n{json.dumps(items, indent=2)}\n\n"
                 'Return only JSON: {"grades": [{"index": <index>, "score": <0-1>, "feedback": "..."}]}'
             ),
